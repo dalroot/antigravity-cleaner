@@ -23,7 +23,7 @@ import (
 	"github.com/dalroot/antigravity-cleaner/pkg/updater"
 )
 
-const Version = "5.4.10"
+const Version = "5.5.0"
 
 func init() {
 	patcher.RegisterPostInstallHook(func(logger patcher.LogFunc) {
@@ -275,6 +275,24 @@ func handleSubcommand(cmd string, args []string) {
 		}
 		appPath := proxy.FindTargetExecutable(preference)
 		_ = proxy.LaunchAntigravityWithProxy(appPath, proxyURL, remaining)
+	case "cli", "agy":
+		var proxyURL string
+		remaining := args
+		if len(remaining) >= 2 && (remaining[0] == "--proxy" || remaining[0] == "-proxy") {
+			proxyURL = remaining[1]
+			remaining = remaining[2:]
+		} else if len(remaining) >= 1 && strings.HasPrefix(remaining[0], "--proxy=") {
+			proxyURL = strings.TrimPrefix(remaining[0], "--proxy=")
+			remaining = remaining[1:]
+		}
+		agyPath := patcher.FindAgy()
+		if err := proxy.LaunchAgyWithProxy(agyPath, remaining, proxyURL); err != nil {
+			if exitErr, ok := err.(*exec.ExitError); ok {
+				os.Exit(exitErr.ExitCode())
+			}
+			ui.PrintStatus("FAIL", "agy CLI Proxy", err.Error())
+			os.Exit(1)
+		}
 	case "gui":
 		runGui()
 	case "clean":
@@ -307,9 +325,10 @@ func handleSubcommand(cmd string, args []string) {
 }
 
 func printUsage() {
-	fmt.Printf("Usage: antigravity-cleaner [autofix|gui|doctor|report|update|patch|launch|clean|quota|account|enterprise|kill|create-launcher|about|version]\n\n" +
+	fmt.Printf("Usage: antigravity-cleaner [autofix|gui|doctor|report|update|patch|launch|cli|clean|quota|account|enterprise|kill|create-launcher|about|version]\n\n" +
 		"Subcommands:\n" +
 		"  autofix, fix     One-click auto-fix: patch all targets and create desktop launcher\n" +
+		"  cli, agy         Run agy CLI with auto-detected local proxy environment\n" +
 		"  gui              Launch retro Win95 desktop GUI window\n" +
 		"  doctor [-v]      Run health and connectivity audit\n" +
 		"  report           Generate and copy full diagnostic report for support\n" +
@@ -414,11 +433,14 @@ func runQuickAutoFix() {
 		coreSuccess = true
 	}
 
-	// Optional components (do not warn if not installed, show clean INFO)
-	if res, err := patcher.PatchAgy(""); err != nil {
+	// Optional components (only show INFO when genuinely not installed; surface real errors if patching fails)
+	if len(patcher.FindAllAgyBinaries()) == 0 {
 		ui.PrintStatus("INFO", "Antigravity CLI (agy)", "Standalone Mode (CLI not installed, optional)")
+	} else if res, err := patcher.PatchAgy(""); err != nil {
+		ui.PrintStatus("FAIL", "Antigravity CLI (agy)", err.Error())
 	} else {
 		ui.PrintStatus("OK", "Antigravity CLI (agy)", res)
+		coreSuccess = true
 	}
 
 	if res, err := patcher.PatchIdeMainJs(""); err != nil {
@@ -428,8 +450,10 @@ func runQuickAutoFix() {
 		coreSuccess = true
 	}
 
-	if res, err := patcher.PatchVsCodeExtension(""); err != nil {
+	if len(patcher.FindAllVsCodeExtensions()) == 0 {
 		ui.PrintStatus("INFO", "VS Code / IDE Extension", "No external extensions folder found (optional)")
+	} else if res, err := patcher.PatchVsCodeExtension(""); err != nil {
+		ui.PrintStatus("FAIL", "VS Code / IDE Extension", err.Error())
 	} else {
 		ui.PrintStatus("OK", "VS Code / IDE Extension", res)
 	}
@@ -446,6 +470,9 @@ func runQuickAutoFix() {
 		ui.PrintStatus("WARN", "Desktop Launcher", err.Error())
 	} else {
 		ui.PrintStatus("OK", "Desktop Launcher", "Created at "+path)
+	}
+	if updatedEditors, err := proxy.ConfigureEditorProxies(""); err == nil && len(updatedEditors) > 0 {
+		ui.PrintStatus("OK", "Editor Proxy Config", "Configured "+strings.Join(updatedEditors, ", "))
 	}
 
 	fmt.Println()

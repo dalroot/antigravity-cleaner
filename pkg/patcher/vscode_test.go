@@ -90,3 +90,34 @@ func TestPatchVsCodeExtensionReal110File(t *testing.T) {
 		t.Errorf("expected already patched on real 1.10.0, got: %s (err: %v)", res2, err2)
 	}
 }
+
+func TestPatchVsCodeExtensionV114Minified(t *testing.T) {
+	tempDir := t.TempDir()
+	extJs := filepath.Join(tempDir, "extension.js")
+
+	fakeContent := "let rh=sa&&Ud&&a&&!Mi&&!g;rh&&(Ld&&ii&&m.appendLine(`[INSTALL] Custom release URL override active ('${Cj}' -> '${kb}'); allowing downgrade from v${Ic} to v${ac}.`),m.appendLine(`[INSTALL] Release channel change detected (last installed URL: '${Cj}', target URL: '${kb}'). Forcing backend binary re-download.`));"
+	if err := os.WriteFile(extJs, []byte(fakeContent), 0644); err != nil {
+		t.Fatalf("failed to write fake v1.14.0 extension.js: %v", err)
+	}
+
+	res, err := PatchVsCodeExtension(extJs)
+	if err != nil {
+		t.Fatalf("PatchVsCodeExtension failed on v1.14.0 minified: %v", err)
+	}
+	if !strings.Contains(res, "Successfully patched") {
+		t.Errorf("unexpected result: %s", res)
+	}
+
+	patchedBytes, err := os.ReadFile(extJs)
+	if err != nil {
+		t.Fatalf("failed to read patched file: %v", err)
+	}
+	if !strings.Contains(string(patchedBytes), "let rh = false; /*patched:channel_lock*/") {
+		t.Errorf("expected channel lock replacement, got: %s", string(patchedBytes))
+	}
+
+	res2, err2 := PatchVsCodeExtension(extJs)
+	if err2 != nil || !strings.Contains(res2, "Already patched") {
+		t.Errorf("expected already patched on v1.14.0, got res: %s, err: %v", res2, err2)
+	}
+}

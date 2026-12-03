@@ -11,15 +11,15 @@ import (
 
 var (
 	channelChangedRe         = regexp.MustCompile(`const\s+isChannelChanged\s*=\s*manifestFetched\s*&&\s*lastInstalledUrl\s*!==\s*releaseBaseUrl;`)
-	channelChangedMinifiedRe = regexp.MustCompile(`let\s+([a-zA-Z0-9_$]+)\s*=\s*[^;]+;\s*([a-zA-Z0-9_$]+\s*&&\s*[a-zA-Z0-9_$]+\.appendLine\(\s*[` + "`" + `'"]\[INSTALL\]\s*Release channel change detected)`)
+	channelChangedMinifiedRe = regexp.MustCompile(`let\s+([a-zA-Z0-9_$]+)\s*=\s*[^;]+;(\s*[a-zA-Z0-9_$]+\s*&&.{0,400}?\[INSTALL\]\s*Release channel change detected)`)
 	channelPatched           = `const isChannelChanged = false; /*patched:channel_lock*/`
 
 	downloadGuardTarget = regexp.MustCompile(`([a-zA-Z0-9_$]+\.appendLine\(\s*['"]\[INSTALL\]\s*Checking Antigravity releases\.\.\.['"]\s*\);)`)
 	downloadGuardCode   = `{const __primary=options.targetPathOverride||getInstalledTargetPath(); const __candidates=[__primary, (0,path_1.join)((0,path_1.dirname)(__primary),'antigravity'+((0,path_1.extname)(__primary)||''))]; for(const __p of __candidates){if(__p&&await pathExists(__p)){ outputChannel.appendLine('[INSTALL] Existing binary found at '+__p+'. Skipping version check and re-download.');return __p;}}}`
 )
 
-// FindVsCodeExtension finds the extension.js of google.google-antigravity or related forks (Cursor, Windsurf, VSCodium)
-func FindVsCodeExtension() string {
+// FindAllVsCodeExtensions finds all extension.js files of google.google-antigravity or related forks (Cursor, Windsurf, VSCodium, Remote SSH)
+func FindAllVsCodeExtensions() []string {
 	home, _ := os.UserHomeDir()
 	candidateDirs := []string{
 		filepath.Join(home, ".vscode", "extensions"),
@@ -54,8 +54,15 @@ func FindVsCodeExtension() string {
 		)
 	}
 
-	var latestExtJs string
-	var latestModTime int64
+	seen := make(map[string]bool)
+	var results []string
+	add := func(p string) {
+		clean := filepath.Clean(p)
+		if !seen[clean] {
+			seen[clean] = true
+			results = append(results, clean)
+		}
+	}
 
 	for _, dir := range candidateDirs {
 		// 1. Direct subfolder check for 'agy' extension in bundled builds
@@ -64,10 +71,7 @@ func FindVsCodeExtension() string {
 			for _, sub := range []string{filepath.Join("vscode", "extension.js"), filepath.Join("dist", "extension.js"), "extension.js"} {
 				target := filepath.Join(directAgy, sub)
 				if fiTarget, errTarget := os.Stat(target); errTarget == nil && !fiTarget.IsDir() {
-					if fiTarget.ModTime().Unix() > latestModTime {
-						latestModTime = fiTarget.ModTime().Unix()
-						latestExtJs = target
-					}
+					add(target)
 				}
 			}
 		}
@@ -82,26 +86,56 @@ func FindVsCodeExtension() string {
 				for _, sub := range []string{filepath.Join("vscode", "extension.js"), filepath.Join("dist", "extension.js"), "extension.js"} {
 					extJs := filepath.Join(dir, e.Name(), sub)
 					if fi, err := os.Stat(extJs); err == nil && !fi.IsDir() {
-						if fi.ModTime().Unix() > latestModTime {
-							latestModTime = fi.ModTime().Unix()
-							latestExtJs = extJs
-						}
+						add(extJs)
 					}
 				}
 			}
 		}
 	}
-	return latestExtJs
+	return results
 }
 
-// PatchVsCodeExtension patches extension.js to disable re-download and lock channel
+// FindVsCodeExtension finds the primary extension.js of google.google-antigravity or related forks
+func FindVsCodeExtension() string {
+	all := FindAllVsCodeExtensions()
+	if len(all) > 0 {
+		return all[0]
+	}
+	return ""
+}
+
+// PatchVsCodeExtension patches all detected extension.js files (or a specific one) to disable re-download and lock channel
 func PatchVsCodeExtension(extPath string) (string, error) {
-	if extPath == "" {
-		extPath = FindVsCodeExtension()
-		if extPath == "" {
-			return "", fmt.Errorf("VS Code extension google.google-antigravity not found")
+	if extPath != "" {
+		return patchSingleVsCodeExtension(extPath)
+	}
+
+	targets := FindAllVsCodeExtensions()
+	if len(targets) == 0 {
+		return "", fmt.Errorf("VS Code extension google.google-antigravity not found")
+	}
+
+	var results []string
+	var errs []string
+	for _, target := range targets {
+		res, err := patchSingleVsCodeExtension(target)
+		if err != nil {
+			errs = append(errs, fmt.Sprintf("%s: %v", filepath.Base(filepath.Dir(target)), err))
+		} else {
+			results = append(results, res)
 		}
 	}
+
+	if len(errs) > 0 {
+		return "", fmt.Errorf("extension patch failed (%s)", strings.Join(errs, "; "))
+	}
+	if len(results) == 1 {
+		return results[0], nil
+	}
+	return fmt.Sprintf("Patched %d VS Code / IDE extensions (%s)", len(results), strings.Join(results, ", ")), nil
+}
+
+func patchSingleVsCodeExtension(extPath string) (string, error) {
 
 	data, err := os.ReadFile(extPath)
 	if err != nil {
@@ -123,7 +157,7 @@ func PatchVsCodeExtension(extPath string) (string, error) {
 		patched = channelChangedRe.ReplaceAllString(patched, channelPatched)
 		channelApplied = true
 	} else if channelChangedMinifiedRe.MatchString(patched) {
-		patched = channelChangedMinifiedRe.ReplaceAllString(patched, "let $1 = false; /*patched:channel_lock*/ $2")
+		patched = channelChangedMinifiedRe.ReplaceAllString(patched, "let $1 = false; /*patched:channel_lock*/$2")
 		channelApplied = true
 	} else if strings.Contains(content, channelPatched) || strings.Contains(content, "/*patched:channel_lock*/") {
 		channelApplied = true
@@ -150,7 +184,7 @@ func PatchVsCodeExtension(extPath string) (string, error) {
 
 	// Also patch ~/.gemini/bin/agy and agy.exe if it exists
 	home, _ := os.UserHomeDir()
-	for _, binName := range []string{"agy", "agy.exe", "antigravity", "antigravity.exe"} {
+	for _, binName := range []string{"agy", "agy.exe"} {
 		downloadedBin := filepath.Join(home, ".gemini", "bin", binName)
 		if fi, err := os.Stat(downloadedBin); err == nil && !fi.IsDir() {
 			_, _ = PatchAgy(downloadedBin)

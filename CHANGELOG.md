@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.5.0] - 2026-12-04
+
+### 🚀 Smart CLI Proxy Runner, VS Code v1.14.0 Extension Support & Multi-Install Patching
+
+#### 🔌 `agy` CLI Proxy Runner & Headless Server Support (#50, #55, #56)
+- **New `cli` / `agy` Subcommand (`cmd/antigravity/main.go`, `pkg/proxy/cli_proxy.go`):** Run `antigravity-cleaner cli [args...]` (or `agc cli ...`) to launch `agy` with `HTTP_PROXY`, `HTTPS_PROXY`, and `ALL_PROXY` automatically injected from the active local proxy port, eliminating terminal eligibility/region errors.
+- **Headless Server Auto-Fix (`cmd/antigravity/main.go`):** `Auto-Fix` now marks `coreSuccess = true` when `agy` is successfully patched on headless servers without a desktop IDE installed (#56).
+- **Real Error Reporting & Multi-Binary `agy` Patching (`pkg/patcher/cli.go`, `cmd/antigravity/main.go`):** Stopped masking actual patch errors as `"CLI not installed"` or `"No external extensions folder found"`. Removed desktop `antigravity` / `antigravity.exe` from `exec.LookPath` in `FindAllAgyBinaries`, and aggregated errors across all `agy` binaries in `PatchAgy`.
+
+#### 🧩 VS Code Extension v1.14.0 & Editor Proxy Auto-Configuration (#50)
+- **VS Code Extension `v1.14.0` Compatibility (`pkg/patcher/vscode.go`):** Updated `channelChangedMinifiedRe` to match modern `v1.14.0` minified channel-change guards containing inline override log strings.
+- **Patch All Installed Extensions:** Replaced single-extension `FindVsCodeExtension` selection with `FindAllVsCodeExtensions()` to patch all detected VS Code, Cursor, Windsurf, VSCodium, and Remote SSH extensions in one pass.
+- **Automatic Editor Proxy Injection (`pkg/proxy/cli_proxy.go`):** `Auto-Fix` now safely configures `"http.proxy"` and `"http.proxySupport": "override"` in installed VS Code / Cursor / Windsurf / VSCodium `settings.json` files when a local proxy is active.
+
+#### 🔄 Self-Updater & Code Quality
+- **Windows `agc.exe` Sync (`pkg/updater/updater.go`):** `DownloadAndSelfUpdate` now automatically synchronizes sibling alias binaries (`agc.exe`, `antigravity-cleaner.exe`, or non-symlink `agc`) so aliases never lag behind on older versions.
+- **IPv6-Safe Dial Formatting (`pkg/proxy/detector.go`):** Switched `ProbeHttpConnect` and `ProbeSocks5Handshake` to `net.JoinHostPort`, resolving `go vet` warnings.
+
+---
+
 ## [5.4.10] - 2026-11-26
 
 ### 🔐 Session Persistence Fix, Full Windows Shortcut Patching & Zero-Hardcode Dynamic Proxy

@@ -109,7 +109,7 @@ func FindAllAgyBinaries() []string {
 		}
 	}
 
-	names := []string{"agy", "agy.exe", "antigravity", "antigravity.exe"}
+	names := []string{"agy", "agy.exe"}
 	for _, n := range names {
 		if p, err := exec.LookPath(n); err == nil && p != "" {
 			add(p)
@@ -236,7 +236,7 @@ func PatchAgy(binPath string) (string, error) {
 	}
 
 	var patchedCount int
-	var lastErr error
+	var errs []string
 	var results []string
 
 	for _, target := range targets {
@@ -245,15 +245,18 @@ func PatchAgy(binPath string) (string, error) {
 			patchedCount++
 			results = append(results, res)
 		} else {
-			lastErr = err
+			errs = append(errs, fmt.Sprintf("%s: %v", target, err))
 		}
 	}
 
-	if patchedCount == 0 && lastErr != nil {
-		return "", lastErr
+	if len(errs) > 0 {
+		if patchedCount > 0 {
+			return "", fmt.Errorf("partially patched (%d/%d): %s", patchedCount, len(targets), strings.Join(errs, "; "))
+		}
+		return "", fmt.Errorf("%s", strings.Join(errs, "; "))
 	}
-	if len(results) > 0 {
+	if len(results) == 1 {
 		return results[0], nil
 	}
-	return "Successfully patched agy CLI", nil
+	return fmt.Sprintf("Patched %d agy CLI binaries (%s)", len(results), strings.Join(results, ", ")), nil
 }
