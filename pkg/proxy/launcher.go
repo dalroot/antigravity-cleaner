@@ -326,11 +326,9 @@ func GenerateNoTunDesktopLauncher(proxyURL string) (string, error) {
 	}
 
 	if proxyURL == "" {
-		best, err := GetBestProxy()
-		if err != nil {
+		if _, err := GetBestProxy(); err != nil {
 			return "", err
 		}
-		proxyURL = best.URL
 	}
 
 	home, _ := os.UserHomeDir()
