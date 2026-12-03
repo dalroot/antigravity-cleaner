@@ -234,13 +234,49 @@ func DownloadAndSelfUpdate(release *GitHubRelease, progressCb func(downloaded, t
 			_ = os.Rename(oldFile, currentExe)
 			return fmt.Errorf("failed to commit new binary: %w", err)
 		}
+		syncSiblingExecutable(currentExe, exeDir, "agc.exe")
+		syncSiblingExecutable(currentExe, exeDir, "antigravity-cleaner.exe")
 	} else {
 		// POSIX atomic replacement
 		if err := os.Rename(tmpFile, currentExe); err != nil {
 			_ = os.Remove(tmpFile)
 			return fmt.Errorf("failed to replace binary in-place: %w", err)
 		}
+		syncSiblingExecutable(currentExe, exeDir, "agc")
 	}
 
 	return nil
+}
+
+// syncSiblingExecutable keeps copied alias binaries (such as agc.exe on Windows) in sync after self-update.
+func syncSiblingExecutable(srcExe, dir, siblingName string) {
+	dst := filepath.Join(dir, siblingName)
+	if filepath.Clean(dst) == filepath.Clean(srcExe) {
+		return
+	}
+	fi, err := os.Lstat(dst)
+	if err != nil {
+		return
+	}
+	// If it's already a symlink, it automatically points to the updated binary.
+	if fi.Mode()&os.ModeSymlink != 0 {
+		return
+	}
+	data, err := os.ReadFile(srcExe)
+	if err != nil {
+		return
+	}
+	tmp := dst + ".tmp"
+	if err := os.WriteFile(tmp, data, 0755); err != nil {
+		_ = os.Remove(tmp)
+		return
+	}
+	if runtime.GOOS == "windows" {
+		old := dst + ".old"
+		_ = os.Remove(old)
+		_ = os.Rename(dst, old)
+	}
+	if err := os.Rename(tmp, dst); err != nil {
+		_ = os.Remove(tmp)
+	}
 }

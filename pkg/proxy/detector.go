@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -63,7 +64,7 @@ func ProbeHttpConnect(host string, port int, targetHostPort string, timeout time
 	if targetHostPort == "" {
 		targetHostPort = "cloudcode-pa.googleapis.com:443"
 	}
-	addr := fmt.Sprintf("%s:%d", host, port)
+	addr := net.JoinHostPort(host, strconv.Itoa(port))
 	conn, err := net.DialTimeout("tcp", addr, timeout)
 	if err != nil {
 		return false, false, fmt.Sprintf("dial err: %v", err)
@@ -94,7 +95,7 @@ func ProbeHttpConnect(host string, port int, targetHostPort string, timeout time
 
 // ProbeSocks5Handshake performs an RFC 1928 SOCKS5 greeting handshake to verify SOCKS5 protocol support
 func ProbeSocks5Handshake(host string, port int, timeout time.Duration) (bool, bool, string) {
-	addr := fmt.Sprintf("%s:%d", host, port)
+	addr := net.JoinHostPort(host, strconv.Itoa(port))
 	conn, err := net.DialTimeout("tcp", addr, timeout)
 	if err != nil {
 		return false, false, fmt.Sprintf("dial err: %v", err)
