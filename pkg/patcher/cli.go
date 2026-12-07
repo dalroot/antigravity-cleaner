@@ -88,6 +88,19 @@ var (
 			Offset:      0,
 		}
 	}()
+
+	cliGateHandleAuthX64 = func() BinaryGate {
+		u, _ := ParsePattern("48 85 c9 0f 84 ?? ?? ?? ?? 80 79 08 00 0f 85 ?? ?? ?? ??")
+		p, _ := ParsePattern("48 85 c9 0f 84 ?? ?? ?? ?? 48 85 c9 90 0f 85 ?? ?? ?? ??")
+		r, _ := hex.DecodeString("4885c990")
+		return BinaryGate{
+			Name:        "agy handleAuthResult bypass (x64)",
+			Unpatched:   u,
+			Patched:     p,
+			Replacement: r,
+			Offset:      9,
+		}
+	}()
 )
 
 // FindAllAgyBinaries dynamically searches for all agy binaries in PATH, user environments, and dynamic runtime locations
@@ -171,6 +184,7 @@ func PatchSingleAgy(binPath string) (string, error) {
 	gates := []BinaryGate{
 		cliGateX64,
 		cliGateAuthX64,
+		cliGateHandleAuthX64,
 		cliGateARM64,
 		cliGateARM64_W4,
 		cliGateARM64_W2,
@@ -184,6 +198,7 @@ func PatchSingleAgy(binPath string) (string, error) {
 			cliGateAuthARM64,
 			cliGateX64,
 			cliGateAuthX64,
+			cliGateHandleAuthX64,
 		}
 	}
 

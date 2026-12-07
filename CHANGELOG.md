@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.5.2] - 2026-12-07
+
+### 🔓 `agy` CLI `handleAuthResult` Eligibility Bypass (`v1.5.25+`)
+- **Additional `agy` Eligibility Gate (`pkg/patcher/cli.go`):** Added `cliGateHandleAuthX64` targeting `backend.(*ServerBackend).handleAuthResult.func1` (`48 85 c9 0f 84 ?? ?? ?? ?? 80 79 08 00 0f 85 ?? ?? ?? ??` -> `48 85 c9 90` at offset +9). Fixes the empty `error: Eligibility check failed:` failure in `Antigravity CLI v1.5.25` when `handleAuthResult` evaluates `[rcx+0x8] == 0` after `IneligibilityFromResult` has already been neutralized.
+
+---
+
 ## [5.5.1] - 2026-12-07
 
 ### 🔌 Seamless Direct `agy` CLI Proxy Wrapper & Security Hardening
