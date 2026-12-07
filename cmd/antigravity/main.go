@@ -23,7 +23,7 @@ import (
 	"github.com/dalroot/antigravity-cleaner/pkg/updater"
 )
 
-const Version = "5.5.0"
+const Version = "5.5.1"
 
 func init() {
 	patcher.RegisterPostInstallHook(func(logger patcher.LogFunc) {
@@ -474,6 +474,9 @@ func runQuickAutoFix() {
 	if updatedEditors, err := proxy.ConfigureEditorProxies(""); err == nil && len(updatedEditors) > 0 {
 		ui.PrintStatus("OK", "Editor Proxy Config", "Configured "+strings.Join(updatedEditors, ", "))
 	}
+	if updatedShells, err := proxy.ConfigureAgyShellProxy(); err == nil && len(updatedShells) > 0 {
+		ui.PrintStatus("OK", "CLI Shell Proxy", "Configured "+strings.Join(updatedShells, ", ")+" (agy → agc cli)")
+	}
 
 	fmt.Println()
 	fmt.Println(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFB800")).Render("  Step 3: Enterprise License Wrapper & Zero-Telemetry..."))
@@ -684,6 +687,9 @@ func runRestore() {
 		if err := patcher.RestoreFile(agyPath); err == nil {
 			ui.PrintStatus("OK", "Antigravity CLI", "Restored original backup")
 		}
+	}
+	if removedShells, err := proxy.RemoveAgyShellProxy(); err == nil && len(removedShells) > 0 {
+		ui.PrintStatus("OK", "CLI Shell Proxy", "Removed agy shell wrapper from "+strings.Join(removedShells, ", "))
 	}
 	idePath := patcher.FindIdeMainJs()
 	if idePath != "" {

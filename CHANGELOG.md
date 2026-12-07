@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.5.1] - 2026-12-07
+
+### 🔌 Seamless Direct `agy` CLI Proxy Wrapper & Security Hardening
+
+#### 🖥️ Direct `agy` Shell Proxy Integration (#55)
+- **Automatic Shell Proxy Wrapper (`pkg/proxy/cli_proxy.go`, `cmd/antigravity/main.go`):** `Auto-Fix` / `patch all` now installs a clean, idempotent `agy` shell wrapper in `.bashrc` / `.zshrc` (Linux & macOS) and PowerShell `$PROFILE` (Windows) so running `agy` directly automatically routes through `agc cli` with active local proxy injection — no manual `HTTP_PROXY`/`HTTPS_PROXY` exports required.
+- **Smart System-VPN Fallback (`AGC_AUTO_FALLBACK=1`):** When invoked via the shell wrapper without an active local proxy port (e.g., system-wide TUN/WireGuard VPN or direct connection), `agc cli` seamlessly falls back to direct `agy` execution instead of failing.
+- **Clean Restore Support:** `antigravity-cleaner restore` cleanly removes the `agy` shell wrapper block alongside binary `.agybak` backups.
+
+#### 🛡️ Security & Launcher Polish
+- **CodeQL Fix (`pkg/proxy/launcher.go`):** Removed unused local assignment in `GenerateNoTunDesktopLauncher` (CodeQL alert #7).
+
+---
+
 ## [5.5.0] - 2026-12-04
 
 ### 🚀 Smart CLI Proxy Runner, VS Code v1.14.0 Extension Support & Multi-Install Patching

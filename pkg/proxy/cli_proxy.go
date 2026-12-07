@@ -53,6 +53,13 @@ func LaunchAgyWithProxy(agyPath string, args []string, customProxy string) error
 
 	httpProxy, allProxy, err := ResolveProxyEnvURLs(customProxy)
 	if err != nil {
+		if os.Getenv("AGC_AUTO_FALLBACK") == "1" {
+			cmd := exec.Command(agyPath, args...)
+			cmd.Stdin = os.Stdin
+			cmd.Stdout = os.Stdout
+			cmd.Stderr = os.Stderr
+			return cmd.Run()
+		}
 		return fmt.Errorf("no active local proxy found: %w", err)
 	}
 
@@ -180,4 +187,177 @@ func ConfigureEditorProxies(customProxy string) ([]string, error) {
 	}
 
 	return updated, nil
+}
+
+const (
+	agyShellBlockStart = "# >>> antigravity-cleaner agy proxy >>>"
+	agyShellBlockEnd   = "# <<< antigravity-cleaner agy proxy <<<"
+)
+
+const unixAgyShellBlock = agyShellBlockStart + `
+agy() {
+  if command -v agc >/dev/null 2>&1; then
+    AGC_AUTO_FALLBACK=1 agc cli "$@"
+  else
+    command agy "$@"
+  fi
+}
+` + agyShellBlockEnd
+
+const windowsAgyShellBlock = agyShellBlockStart + `
+function agy {
+    if (Get-Command agc -ErrorAction SilentlyContinue) {
+        $env:AGC_AUTO_FALLBACK = "1"
+        try { agc cli @args } finally { Remove-Item Env:AGC_AUTO_FALLBACK -ErrorAction SilentlyContinue }
+    } else {
+        $exe = (Get-Command agy -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+        if ($exe) { & $exe @args }
+    }
+}
+` + agyShellBlockEnd
+
+func agyShellProfileTargets() ([]struct {
+	Name  string
+	Path  string
+	Block string
+}, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+
+	type target struct {
+		Name  string
+		Path  string
+		Block string
+	}
+	var targets []struct {
+		Name  string
+		Path  string
+		Block string
+	}
+
+	if runtime.GOOS == "windows" {
+		docs := filepath.Join(home, "Documents")
+		targets = append(targets,
+			target{"PowerShell 5", filepath.Join(docs, "WindowsPowerShell", "Microsoft.PowerShell_profile.ps1"), windowsAgyShellBlock},
+			target{"PowerShell 7", filepath.Join(docs, "PowerShell", "Microsoft.PowerShell_profile.ps1"), windowsAgyShellBlock},
+		)
+		return targets, nil
+	}
+
+	bashrc := filepath.Join(home, ".bashrc")
+	zshrc := filepath.Join(home, ".zshrc")
+	_, hasBash := os.Stat(bashrc)
+	_, hasZsh := os.Stat(zshrc)
+	if hasBash == nil || hasZsh != nil {
+		targets = append(targets, target{".bashrc", bashrc, unixAgyShellBlock})
+	}
+	if hasZsh == nil {
+		targets = append(targets, target{".zshrc", zshrc, unixAgyShellBlock})
+	}
+	return targets, nil
+}
+
+func upsertMarkedBlock(content, startMarker, endMarker, block string) (string, bool) {
+	if s := strings.Index(content, startMarker); s != -1 {
+		if e := strings.Index(content[s:], endMarker); e != -1 {
+			endIdx := s + e + len(endMarker)
+			existing := content[s:endIdx]
+			if existing == block {
+				return content, false
+			}
+			updated := content[:s] + block + content[endIdx:]
+			return updated, true
+		}
+	}
+	if content != "" && !strings.HasSuffix(content, "\n") {
+		content += "\n"
+	}
+	if content != "" && !strings.HasSuffix(content, "\n\n") {
+		content += "\n"
+	}
+	return content + block + "\n", true
+}
+
+func removeMarkedBlock(content, startMarker, endMarker string) (string, bool) {
+	s := strings.Index(content, startMarker)
+	if s == -1 {
+		return content, false
+	}
+	e := strings.Index(content[s:], endMarker)
+	if e == -1 {
+		return content, false
+	}
+	endIdx := s + e + len(endMarker)
+	if endIdx < len(content) && content[endIdx] == '\r' {
+		endIdx++
+	}
+	if endIdx < len(content) && content[endIdx] == '\n' {
+		endIdx++
+	}
+	updated := strings.TrimRight(content[:s], "\r\n")
+	rest := strings.TrimLeft(content[endIdx:], "\r\n")
+	if updated != "" && rest != "" {
+		return updated + "\n\n" + rest, true
+	}
+	if updated != "" {
+		return updated + "\n", true
+	}
+	return rest, true
+}
+
+// ConfigureAgyShellProxy installs an idempotent shell wrapper so running `agy` directly
+// automatically routes through `agc cli` when a local proxy is active.
+func ConfigureAgyShellProxy() ([]string, error) {
+	targets, err := agyShellProfileTargets()
+	if err != nil {
+		return nil, err
+	}
+
+	var configured []string
+	for _, t := range targets {
+		raw, err := os.ReadFile(t.Path)
+		if err != nil && !os.IsNotExist(err) {
+			continue
+		}
+		updated, changed := upsertMarkedBlock(string(raw), agyShellBlockStart, agyShellBlockEnd, t.Block)
+		if !changed {
+			configured = append(configured, t.Name+" (already set)")
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(t.Path), 0755); err != nil {
+			continue
+		}
+		if err := os.WriteFile(t.Path, []byte(updated), 0644); err != nil {
+			continue
+		}
+		configured = append(configured, t.Name)
+	}
+	return configured, nil
+}
+
+// RemoveAgyShellProxy removes the shell wrapper installed by ConfigureAgyShellProxy.
+func RemoveAgyShellProxy() ([]string, error) {
+	targets, err := agyShellProfileTargets()
+	if err != nil {
+		return nil, err
+	}
+
+	var removed []string
+	for _, t := range targets {
+		raw, err := os.ReadFile(t.Path)
+		if err != nil {
+			continue
+		}
+		updated, changed := removeMarkedBlock(string(raw), agyShellBlockStart, agyShellBlockEnd)
+		if !changed {
+			continue
+		}
+		if err := os.WriteFile(t.Path, []byte(updated), 0644); err != nil {
+			continue
+		}
+		removed = append(removed, t.Name)
+	}
+	return removed, nil
 }
