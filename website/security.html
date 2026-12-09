@@ -4,23 +4,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Security, Anti-Ban & Supply-Chain Audit — Antigravity Cleaner</title>
+    <title>Security, Anti-Ban &amp; Supply-Chain Audit — Antigravity Cleaner</title>
 
     <!-- SEO & GEO Meta Tags -->
     <meta name="description"
-        content="How Antigravity Cleaner prevents account flags with Zero-Telemetry, how binaries are transparently built on GitHub Actions with SHA-256 checksums, CodeQL, govulncheck, and -race tests.">
+        content="Full technical security audit of Antigravity Cleaner: how 5-layer local patching and Go runtime flags prevent account bans, bypass 403/400 region locks safely, and verify builds via GitHub Actions, CodeQL, govulncheck, -race, and SHA-256.">
     <meta name="keywords"
-        content="Antigravity Cleaner security, Antigravity ban safe, Antigravity Zero Telemetry, GitHub Actions reproducible build, CodeQL govulncheck, antigravity-cleaner audit">
+        content="Antigravity Cleaner security, Antigravity ban safe, Antigravity Zero Telemetry, language_server binary patch, GitHub Actions reproducible build, CodeQL govulncheck, antigravity-cleaner audit">
     <meta name="author" content="dalroot">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dalroot.github.io/antigravity-cleaner/security.html">
+    <link rel="alternate" hreflang="en" href="https://dalroot.github.io/antigravity-cleaner/security.html">
+    <link rel="alternate" hreflang="fa" href="https://dalroot.github.io/antigravity-cleaner/security-fa.html">
 
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://dalroot.github.io/antigravity-cleaner/security.html">
-    <meta property="og:title" content="Security, Anti-Ban & Supply-Chain Audit — Antigravity Cleaner">
+    <meta property="og:title" content="Security, Anti-Ban &amp; Supply-Chain Audit — Antigravity Cleaner">
     <meta property="og:description"
-        content="Why Antigravity Cleaner protects your account from telemetry leaks and why every release binary is verifiable via GitHub Actions, CodeQL, govulncheck, and SHA-256 checksums.">
+        content="Complete technical breakdown of Antigravity Cleaner's 5-layer local patches, Zero-Telemetry Go flags, anti-ban protections, and automated GitHub Actions security audits.">
     <meta property="og:image" content="https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/website/og-image.png">
 
     <!-- Fonts & Icons -->
@@ -31,43 +33,145 @@
     <link rel="stylesheet" href="styles.css?v=5.3.1-pro">
 
     <style>
-        .article-container {
-            max-width: 920px;
+        .audit-container {
+            max-width: 1020px;
             margin: 0 auto;
             padding: calc(var(--vp-nav-height) + 36px) 24px 80px;
         }
-        .article-body {
-            color: var(--vp-c-text-1);
-            line-height: 1.85;
-            font-size: 1.04rem;
+        .audit-hero {
+            background: var(--vp-c-bg-soft);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 32px;
         }
-        .article-body h2 {
+        .audit-hero-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .audit-kicker {
+            color: var(--vp-c-brand);
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .lang-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: var(--vp-c-bg-alt);
+            border: 1px solid var(--vp-c-divider);
             color: var(--vp-c-text-1);
-            margin: 42px 0 16px;
-            font-size: 1.55rem;
+            text-decoration: none;
+            font-family: 'Vazirmatn', 'Inter', sans-serif;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .lang-pill:hover {
+            border-color: var(--vp-c-brand);
+            transform: translateY(-1px);
+        }
+        .audit-hero h1 {
+            font-size: clamp(1.8rem, 3.4vw, 2.45rem);
+            color: var(--vp-c-text-1);
+            margin: 0 0 14px;
+            line-height: 1.25;
+        }
+        .audit-lead {
+            color: var(--vp-c-text-2);
+            font-size: 1.05rem;
+            line-height: 1.75;
+            margin: 0 0 22px;
+        }
+        .badge-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .sec-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            background: var(--vp-c-bg-alt);
+            border: 1px solid var(--vp-c-divider);
+            color: var(--vp-c-text-1);
+            text-decoration: none;
+            transition: border-color 0.2s, color 0.2s;
+        }
+        .sec-badge:hover {
+            border-color: var(--vp-c-brand);
+            color: var(--vp-c-brand);
+        }
+        .audit-toc {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            margin-bottom: 36px;
+        }
+        .toc-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            background: var(--vp-c-bg-soft);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 10px;
+            color: var(--vp-c-text-1);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: border-color 0.2s;
+        }
+        .toc-link:hover {
+            border-color: var(--vp-c-brand);
+        }
+        .audit-body {
+            color: var(--vp-c-text-1);
+            line-height: 1.8;
+            font-size: 1.01rem;
+        }
+        .audit-body h2 {
+            color: var(--vp-c-text-1);
+            margin: 44px 0 16px;
+            font-size: 1.5rem;
             border-bottom: 1px solid var(--vp-c-divider);
             padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
-        .article-body h3 {
+        .audit-body h3 {
             color: var(--vp-c-brand);
-            margin: 26px 0 10px;
-            font-size: 1.2rem;
+            margin: 28px 0 12px;
+            font-size: 1.15rem;
         }
-        .article-body p, .article-body li {
+        .audit-body p, .audit-body li {
             color: var(--vp-c-text-2);
         }
-        .article-body ul {
+        .audit-body ul {
             padding-left: 22px;
             margin: 12px 0 20px;
         }
-        .article-body li {
+        .audit-body li {
             margin-bottom: 10px;
         }
         .trust-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 16px;
-            margin: 24px 0 32px;
+            margin: 22px 0 30px;
         }
         .trust-card {
             background: var(--vp-c-bg-soft);
@@ -78,16 +182,65 @@
         .trust-card h4 {
             margin: 0 0 8px;
             color: var(--vp-c-text-1);
-            font-size: 1.05rem;
+            font-size: 1.03rem;
             display: flex;
             align-items: center;
             gap: 8px;
         }
         .trust-card p {
             margin: 0;
-            font-size: 0.93rem;
+            font-size: 0.92rem;
             color: var(--vp-c-text-2);
             line-height: 1.65;
+        }
+        .audit-table-wrap {
+            overflow-x: auto;
+            margin: 18px 0 28px;
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 12px;
+            background: var(--vp-c-bg-soft);
+        }
+        .audit-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+            text-align: left;
+        }
+        .audit-table th, .audit-table td {
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--vp-c-divider);
+            vertical-align: top;
+        }
+        .audit-table th {
+            background: var(--vp-c-bg-alt);
+            color: var(--vp-c-text-1);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .audit-table tr:last-child td {
+            border-bottom: none;
+        }
+        .audit-table td {
+            color: var(--vp-c-text-2);
+        }
+        .audit-table code {
+            font-size: 0.85em;
+        }
+        .callout-box {
+            background: var(--vp-c-bg-soft);
+            border-left: 4px solid var(--vp-c-brand);
+            border-top: 1px solid var(--vp-c-divider);
+            border-right: 1px solid var(--vp-c-divider);
+            border-bottom: 1px solid var(--vp-c-divider);
+            border-radius: 10px;
+            padding: 18px 22px;
+            margin: 22px 0;
+        }
+        .callout-box.success {
+            border-left-color: #10b981;
+        }
+        .callout-box strong {
+            color: var(--vp-c-text-1);
         }
         .code-card {
             background: var(--vp-c-bg-alt);
@@ -95,50 +248,54 @@
             border-radius: 10px;
             padding: 16px 20px;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             overflow-x: auto;
             color: var(--vp-c-text-1);
             margin: 16px 0 24px;
+            line-height: 1.7;
         }
-        .badge-row {
+        .ci-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin: 22px 0 28px;
+        }
+        .ci-card {
+            background: var(--vp-c-bg-soft);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .ci-card h4 {
+            margin: 0 0 8px;
+            color: var(--vp-c-text-1);
+            font-size: 1.03rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ci-card p {
+            margin: 0;
+            font-size: 0.91rem;
+            line-height: 1.65;
+        }
+        .ci-links {
             display: flex;
             flex-wrap: wrap;
             gap: 10px;
-            margin: 18px 0 28px;
-        }
-        .sec-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            border-radius: 999px;
             font-size: 0.84rem;
-            font-weight: 600;
-            background: var(--vp-c-bg-soft);
-            border: 1px solid var(--vp-c-divider);
-            color: var(--vp-c-text-1);
+        }
+        .ci-links a {
+            color: var(--vp-c-brand);
             text-decoration: none;
+            font-weight: 600;
         }
-        .sec-badge:hover {
-            border-color: var(--vp-c-brand);
-        }
-        .fa-section {
-            font-family: 'Vazirmatn', 'Inter', sans-serif;
-            background: var(--vp-c-bg-soft);
-            border: 1px solid var(--vp-c-divider);
-            border-radius: 14px;
-            padding: 24px 26px;
-            margin-top: 42px;
-            line-height: 2;
-        }
-        .fa-section h2 {
-            margin-top: 0;
-            border-bottom: 1px solid var(--vp-c-divider);
-            padding-bottom: 10px;
-        }
-        .fa-section ul {
-            padding-right: 22px;
-            padding-left: 0;
+        .ci-links a:hover {
+            text-decoration: underline;
         }
     </style>
 </head>
@@ -187,107 +344,264 @@
         </div>
     </header>
 
-    <main class="article-container">
-        <span style="color: var(--vp-c-brand); font-weight: 600; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Security &amp; Privacy Architecture</span>
-        <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.5rem); color: var(--vp-c-text-1); margin: 14px 0 18px; line-height: 1.3;">
-            Security Audit, Zero-Telemetry &amp; Why Antigravity Cleaner Prevents Account Flags
-        </h1>
-
-        <div class="badge-row">
-            <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/actions" target="_blank" rel="noopener noreferrer">
-                <i class="fas fa-cogs" style="color: var(--vp-c-brand);"></i> Built on GitHub Actions
-            </a>
-            <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer">
-                <i class="fas fa-shield-alt" style="color: #10b981;"></i> CodeQL &amp; Security Tab
-            </a>
-            <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/workflows/security.yml" target="_blank" rel="noopener noreferrer">
-                <i class="fas fa-bug" style="color: #f59e0b;"></i> govulncheck + Race Tests
-            </a>
-            <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/releases" target="_blank" rel="noopener noreferrer">
-                <i class="fas fa-fingerprint" style="color: #8b5cf6;"></i> SHA-256 Checksums
-            </a>
-        </div>
-
-        <article class="article-body">
-            <p>
-                Developers rightly ask two critical questions before running any system utility alongside Google Antigravity:
-                <strong>1) Can it trigger an account ban?</strong> and <strong>2) Is the binary itself safe and free of backdoors?</strong>
-                Here is the exact technical answer, backed by our open-source codebase and automated CI/CD security pipelines.
+    <main class="audit-container">
+        <section class="audit-hero">
+            <div class="audit-hero-top">
+                <span class="audit-kicker">Security, Anti-Ban &amp; Supply-Chain Audit</span>
+                <a href="security-fa.html" class="lang-pill" hreflang="fa">
+                    <i class="fas fa-language"></i> نسخه فارسی (ممیزی کامل امنیت)
+                </a>
+            </div>
+            <h1>Why Antigravity Cleaner Is Safe &amp; How It Prevents Account Bans</h1>
+            <p class="audit-lead">
+                A complete, code-verified security audit of how Antigravity Cleaner operates 100% offline on local files, exactly what bytes and Go runtime flags it applies to bypass client-side region gates, why it reduces account-flag risk, and how every release binary is publicly built and audited on GitHub Actions.
             </p>
+            <div class="badge-row">
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-shield-alt" style="color: #10b981;"></i> GitHub Security Tab
+                </a>
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/security/code-scanning" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-search" style="color: #3b82f6;"></i> CodeQL Code Scanning
+                </a>
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/security.yml" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-bug" style="color: #f59e0b;"></i> govulncheck + -race
+                </a>
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/release.yml" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-cogs" style="color: var(--vp-c-brand);"></i> Public Release CI
+                </a>
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/releases" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-fingerprint" style="color: #8b5cf6;"></i> SHA-256 Checksums
+                </a>
+            </div>
+        </section>
 
-            <h2>1. Why Antigravity Cleaner Prevents Account Flags (Instead of Causing Them)</h2>
+        <nav class="audit-toc" aria-label="Audit Sections">
+            <a class="toc-link" href="#anti-ban"><i class="fas fa-user-shield" style="color:#10b981;"></i> 1. Anti-Ban Architecture</a>
+            <a class="toc-link" href="#patch-layers"><i class="fas fa-microchip" style="color:var(--vp-c-brand);"></i> 2. 5-Layer Patch Audit</a>
+            <a class="toc-link" href="#go-flags"><i class="fas fa-terminal" style="color:#3b82f6;"></i> 3. Go Runtime Flags</a>
+            <a class="toc-link" href="#supply-chain"><i class="fas fa-check-double" style="color:#8b5cf6;"></i> 4. CI/CD &amp; Verification</a>
+        </nav>
+
+        <article class="audit-body">
+            <h2 id="anti-ban"><i class="fas fa-user-shield" style="color: #10b981;"></i> 1. Why Antigravity Cleaner Prevents Account Flags (Instead of Causing Them)</h2>
             <p>
-                Antigravity Cleaner does <strong>not</strong> inject fake tokens, share accounts, or abuse upstream APIs. Instead, it eliminates the exact client-side telemetry leaks and unstable network patterns that get developer accounts flagged:
+                Account flags and bans happen when clients leak mismatched regional telemetry, cycle through unstable VPN IPs mid-stream, share accounts, or abuse upstream endpoints with forged tokens. Antigravity Cleaner does <strong>none</strong> of those. You authenticate with your own legitimate Google account over your own proxy, while the tool eliminates client-side signals that trigger false-positive flags:
             </p>
 
             <div class="trust-grid">
                 <div class="trust-card">
-                    <h4><i class="fas fa-eye-slash" style="color: #10b981;"></i> Zero-Telemetry Enforcement</h4>
+                    <h4><i class="fas fa-eye-slash" style="color: #10b981;"></i> Zero-Telemetry &amp; Log Silencing</h4>
                     <p>
-                        Passes <code>--disable_telemetry=true</code> to <code>language_server</code> and applies the Zero-Log ASAR shield to <code>app.asar</code>, preventing verbose error dumps, git logs, and local environment fingerprints from phoning home.
+                        Injects <code>--disable_telemetry=true</code> and <code>--disable_log_to_disk=true</code> into <code>language_server</code>, and patches <code>app.asar</code> so verbose <code>silly</code> console logs and <code>write EIO</code> stack traces never phone home with local git/environment metadata.
                     </p>
                 </div>
                 <div class="trust-card">
-                    <h4><i class="fas fa-network-wired" style="color: #3b82f6;"></i> Clean Process-Level Proxy</h4>
+                    <h4><i class="fas fa-network-wired" style="color: #3b82f6;"></i> No-TUN Process Socket Proxy</h4>
                     <p>
-                        Routes Antigravity via clean local socket forwarding (<code>--proxy-server=socks5://127.0.0.1:&lt;port&gt;</code>) rather than leaky system-wide TUN adapters that drop SSE/gRPC streams and trigger IP-mismatch anomalies.
+                        System-wide TUN VPNs frequently drop gRPC/SSE streams or switch exit IPs mid-session—causing sudden IP-mismatch flags. Antigravity Cleaner isolates traffic via <code>--proxy-server=socks5://127.0.0.1:&lt;port&gt;</code> and loopback env vars.
                     </p>
                 </div>
                 <div class="trust-card">
-                    <h4><i class="fas fa-user-shield" style="color: #8b5cf6;"></i> Session-Preserving Clean</h4>
+                    <h4><i class="fas fa-key" style="color: #8b5cf6;"></i> Session-Preserving Clean</h4>
                     <p>
-                        <code>Auto-Fix</code> and <code>Surgical Clean</code> clear corrupted 429 quota/DIPS/GPU caches while preserving active <code>Cookies</code>, <code>Preferences</code>, and OAuth sessions — avoiding suspicious repeated fresh logins.
+                        <code>SurgicalResetCacheOnly</code> (used by <code>Auto-Fix</code>) clears corrupted GPU/DIPS/network caches while strictly preserving <code>Cookies</code>, <code>Local State</code>, <code>app_storage.json</code>, <code>Session Storage</code>, and <code>state.vscdb</code> OAuth tokens—avoiding suspicious repeated logins.
                     </p>
                 </div>
                 <div class="trust-card">
-                    <h4><i class="fas fa-wifi" style="color: #f59e0b;"></i> 100% Offline Operation</h4>
+                    <h4><i class="fas fa-lock" style="color: #f59e0b;"></i> 100% Offline &amp; Credential-Blind</h4>
                     <p>
-                        All patches operate strictly on local files on your disk. Antigravity Cleaner has zero telemetry, zero remote command servers, and never reads or transmits your Google credentials.
+                        Every operation runs locally on disk. Antigravity Cleaner has zero telemetry, zero remote C2 servers, never reads your Google password or OAuth tokens to transmit anywhere, and is licensed under <strong>Apache-2.0</strong>.
                     </p>
                 </div>
             </div>
 
-            <h2>2. Verifiable Supply-Chain Security (GitHub Actions &amp; Security Tab)</h2>
+            <h2 id="patch-layers"><i class="fas fa-microchip" style="color: var(--vp-c-brand);"></i> 2. Exact Patching Levels &amp; How Region Locks Are Bypassed</h2>
             <p>
-                You do not have to trust any developer's word or a binary compiled on a private machine. Every release of Antigravity Cleaner is built, tested, and scanned publicly on GitHub infrastructure:
+                Google Antigravity enforces regional restrictions in two distinct places: <strong>client-side eligibility gates</strong> (which throw <code>HTTP 403: Your current account is not eligible</code> even when your proxy works) and <strong>upstream edge GeoIP checks</strong> (<code>HTTP 400: User location is not supported</code>). Antigravity Cleaner addresses both transparently across 5 auditable layers:
             </p>
 
-            <ul>
-                <li><strong>Public GitHub-Hosted Release Builds (<code>.github/workflows/release.yml</code>):</strong> Every binary for Linux (<code>amd64</code>/<code>arm64</code>), macOS (<code>amd64</code>/<code>arm64</code>), and Windows (<code>amd64</code>) is compiled cleanly from public source using <code>CGO_ENABLED=0</code> on GitHub's <code>ubuntu-latest</code> runners after running <code>go test -v ./...</code>.</li>
-                <li><strong>SHA-256 Verification (<code>checksums.txt</code>):</strong> Every GitHub Release publishes a <code>checksums.txt</code> generated directly inside the CI job so anyone can verify binary integrity.</li>
-                <li><strong>GitHub CodeQL Static Analysis (<code>.github/workflows/codeql.yml</code>):</strong> Runs CodeQL with <code>security-extended</code> and <code>security-and-quality</code> queries on every push, pull request, and weekly cron, reporting directly to the repository's <strong>Security</strong> tab.</li>
-                <li><strong>Vulnerability &amp; Concurrency Audit (<code>.github/workflows/security.yml</code>):</strong> Runs <code>go vet ./...</code>, <code>go test -v -race ./...</code> (race detector), and <code>govulncheck -mode=source ./...</code> on every push, PR, and weekly schedule.</li>
-                <li><strong>Atomic Backups &amp; Instant Rollback:</strong> Every patched asset gets a side-by-side <code>.agybak</code> backup. Running <code>antigravity-cleaner restore</code> restores 100% pristine files in seconds.</li>
-            </ul>
+            <div class="audit-table-wrap">
+                <table class="audit-table">
+                    <thead>
+                        <tr>
+                            <th>Layer &amp; Target</th>
+                            <th>Source Module</th>
+                            <th>Exact Modification</th>
+                            <th>Security &amp; Reversibility</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>1. Core Binary</strong><br><code>language_server</code></td>
+                            <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/manager.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/manager.go</code></a></td>
+                            <td>Pattern-matches the conditional jump for <code>hasValidAuth</code> and patches only those few bytes:<br><code>x64</code> (<code>managerGateX64</code>): <code>c6 40 08 01 90 90</code><br><code>ARM64</code> (<code>managerGateARM64</code>): <code>23 00 80 52 03 20 00 39</code></td>
+                            <td>99.99% of Google's original binary stays intact. Atomic write + <code>.agybak</code> backup.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>2. CLI Binary</strong><br><code>agy</code></td>
+                            <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/cli.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/cli.go</code></a></td>
+                            <td>Patches client-side eligibility gates in <code>agy</code>: <code>cliGateX64</code>, <code>cliGateARM64</code> (<code>w4</code>/<code>w2</code>), <code>cliGateAuthX64</code>/<code>ARM64</code>, and <code>cliGateHandleAuthX64</code> (fixes <code>handleAuthResult</code> in CLI <code>v1.5.25+</code>).</td>
+                            <td>Prevents <code>Eligibility check failed</code> in headless/terminal workflows. Reversible via <code>.agybak</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>3. Transparent Wrapper</strong><br><code>language_server</code> wrapper</td>
+                            <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/wrapper.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/wrapper.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/flags.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/flags.go</code></a></td>
+                            <td>Renames original binary to <code>.bin</code> / <code>.bin.exe</code> and injects supported Go runtime flags (probed dynamically via <code>DetectSupportedFlags</code>) before launching the original binary.</td>
+                            <td>No crashes on newer/older builds (Issue #48). Restored cleanly on <code>restore</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>4. Electron &amp; IDE</strong><br><code>app.asar</code>, <code>main.js</code>, VS Code ext</td>
+                            <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/asar.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/asar.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/ide.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/ide.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/vscode.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/vscode.go</code></a></td>
+                            <td>Exact-length in-place byte replacement in <code>app.asar</code>: <code>level: 'silly'</code> &rarr; <code>level: false</code>, wraps <code>writeFn</code> in <code>try/catch</code>, neutralizes <code>initAutoUpdater</code> (<code>return;</code>). Sets <code>resetIsTierGCPTos(),true</code> in <code>main.js</code> and patches VS Code extension <code>v1.14.0+</code> channel guard.</td>
+                            <td>Preserves ASAR header offsets without unpacking/repacking. <code>.agybak</code> snapshot created first.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>5. Network Edge</strong><br>Launcher &amp; <code>agc cli</code></td>
+                            <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/proxy/cli_proxy.go" target="_blank" rel="noopener noreferrer"><code>pkg/proxy/cli_proxy.go</code></a></td>
+                            <td>Detects active local proxy (<code>10808</code>, <code>2080</code>, <code>7890</code>, <code>1080</code>) and injects <code>--proxy-server</code>, <code>--proxy-bypass-list="&lt;-loopback&gt;"</code>, <code>HTTP_PROXY</code>/<code>HTTPS_PROXY</code>/<code>ALL_PROXY</code>, and optional <code>agy</code> shell wrapper (<code>AGC_AUTO_FALLBACK=1</code>).</td>
+                            <td>Bypasses upstream <code>400</code> GeoIP checks without global TUN routing.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
 
-            <h3>Verify Any Downloaded Binary Yourself</h3>
+            <h2 id="go-flags"><i class="fas fa-terminal" style="color: #3b82f6;"></i> 3. Go Runtime Flags Injected into <code>language_server</code></h2>
+            <p>
+                In <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/flags.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/flags.go</code></a>, <code>DefaultEnterpriseFlagsOptions()</code> and <code>BuildServerFlags()</code> pass only flags verified against the binary's <code>--help</code> output via <code>DetectSupportedFlags()</code>:
+            </p>
+
+            <div class="audit-table-wrap">
+                <table class="audit-table">
+                    <thead>
+                        <tr>
+                            <th>Flag</th>
+                            <th>Value</th>
+                            <th>Exact Purpose</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>--disable_telemetry</code></td>
+                            <td><code>true</code></td>
+                            <td>Halts client telemetry, Git history logging, and automated error-trace uploads.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--disable_log_to_disk</code></td>
+                            <td><code>true</code></td>
+                            <td>Prevents multi-gigabyte local log dumps and <code>write EIO</code> stream crashes.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--disable_unleash</code></td>
+                            <td><code>true</code></td>
+                            <td>Halts remote Unleash feature-gating and dynamic geographic lockouts.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--use_snapshot_mendelfp</code></td>
+                            <td><code>true</code></td>
+                            <td>Forces the embedded Mendel experiment snapshot instead of polling remote servers.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--is_google_internal</code></td>
+                            <td><code>true</code></td>
+                            <td>Enables internal metadata mode and bypasses client-side URL denylist blocks.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--jetbox_release_channel</code></td>
+                            <td><code>insiders</code></td>
+                            <td>Selects the insiders release channel for model/runtime capability parity.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--stubby_auth_mode</code></td>
+                            <td><code>business_licensed_enterprise</code></td>
+                            <td>Configures local RPC auth mode to enterprise-licensed behavior.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--allow_all_sidecars</code> &amp; <code>--bypass_sidecar_user_config</code></td>
+                            <td><code>true</code></td>
+                            <td>Permits local AI companion processes and MCP servers without signature blocks.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--use_local_chrome</code> / <code>--browser_eval_env</code> / <code>--local_chrome_headless</code></td>
+                            <td><code>true</code> / <code>true</code> / <code>false</code></td>
+                            <td>Integrates local Chrome in standard non-headless mode for browser evaluation tasks.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="callout-box success">
+                <strong>Instant 100% Rollback:</strong> Every patched binary and asset gets an automatic side-by-side <code>.agybak</code> backup via <code>BackupFile()</code> and <code>AtomicWrite()</code>. Running <code>antigravity-cleaner restore</code> removes the <code>agy</code> shell wrapper and restores all original files in seconds.
+            </div>
+
+            <h2 id="supply-chain"><i class="fas fa-check-double" style="color: #8b5cf6;"></i> 4. Verifiable Supply-Chain &amp; Automated Security Audits</h2>
+            <p>
+                You never have to trust a binary compiled on a developer's private laptop. Every release and commit is publicly built, tested, and scanned on GitHub infrastructure:
+            </p>
+
+            <div class="ci-grid">
+                <div class="ci-card">
+                    <div>
+                        <h4><i class="fas fa-cogs" style="color: var(--vp-c-brand);"></i> Public Release Builds &amp; SHA-256</h4>
+                        <p>
+                            Compiles Linux (<code>amd64</code>/<code>arm64</code>), macOS (<code>amd64</code>/<code>arm64</code>), and Windows (<code>amd64</code>) binaries cleanly on GitHub-hosted <code>ubuntu-latest</code> runners with <code>CGO_ENABLED=0</code> after running <code>go test -v ./...</code>, and publishes <code>checksums.txt</code>.
+                        </p>
+                    </div>
+                    <div class="ci-links">
+                        <a href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/release.yml" target="_blank" rel="noopener noreferrer">View Workflow Runs &rarr;</a>
+                        <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/workflows/release.yml" target="_blank" rel="noopener noreferrer">Inspect release.yml &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="ci-card">
+                    <div>
+                        <h4><i class="fas fa-shield-alt" style="color: #10b981;"></i> GitHub CodeQL Static Analysis</h4>
+                        <p>
+                            Runs <code>github/codeql-action</code> for Go with <code>security-extended</code> and <code>security-and-quality</code> query suites on every push to <code>main</code>, pull request, and weekly cron, publishing results to the Security tab.
+                        </p>
+                    </div>
+                    <div class="ci-links">
+                        <a href="https://github.com/dalroot/antigravity-cleaner/security/code-scanning" target="_blank" rel="noopener noreferrer">Code Scanning Alerts &rarr;</a>
+                        <a href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/codeql.yml" target="_blank" rel="noopener noreferrer">CodeQL Runs &rarr;</a>
+                        <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/workflows/codeql.yml" target="_blank" rel="noopener noreferrer">codeql.yml &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="ci-card">
+                    <div>
+                        <h4><i class="fas fa-bug" style="color: #f59e0b;"></i> govulncheck, go vet &amp; Race Detector</h4>
+                        <p>
+                            Runs <code>go vet ./...</code>, <code>go test -v -race ./...</code>, and <code>govulncheck -mode=source ./...</code> on every push, PR, and weekly schedule to catch dependency CVEs and data races.
+                        </p>
+                    </div>
+                    <div class="ci-links">
+                        <a href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/security.yml" target="_blank" rel="noopener noreferrer">Security Audit Runs &rarr;</a>
+                        <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/workflows/security.yml" target="_blank" rel="noopener noreferrer">Inspect security.yml &rarr;</a>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Verify Any Downloaded Binary or Build From Source</h3>
             <div class="code-card">
-# Download checksums.txt from the GitHub Release and verify:<br>
+# 1. Verify your downloaded release binary against GitHub's CI checksums.txt:<br>
 sha256sum -c checksums.txt --ignore-missing<br><br>
-# Or build directly from source in 10 seconds:<br>
+# 2. Or compile directly from the open-source Go repository:<br>
 git clone https://github.com/dalroot/antigravity-cleaner.git<br>
 cd antigravity-cleaner &amp;&amp; go build -o antigravity-cleaner ./cmd/antigravity
             </div>
 
-            <div class="fa-section" dir="rtl">
-                <h2><i class="fas fa-shield-alt" style="color: #10b981;"></i> خلاصه فارسی: چرا Antigravity Cleaner امن است و جلوی بن شدن را می‌گیرد؟</h2>
-                <ul>
-                    <li><strong>نه تنها باعث بن نمی‌شود، بلکه ریسک فلگ شدن را کم می‌کند:</strong> با فعال‌سازی <code>--disable_telemetry=true</code> و پچ <strong>Zero-Log ASAR</strong> جلوی ارسال لاگ‌های خطا، اطلاعات محیطی و تله‌متری به سرورهای گوگل را می‌گیرد و به جای VPNهای ناپایدار TUN از پراکسی مستقیم سوکت (<code>127.0.0.1</code>) استفاده می‌کند تا IP و سشن شما وسط کار دچار پرش و ناهماهنگی نشود.</li>
-                    <li><strong>حفظ سشن به جای لاگین‌های مکرر مشکوک:</strong> پاکسازی هوشمند فقط کش‌های خراب 429 و DIPS را حذف می‌کند و کوکی‌ها و لاگین معتبر شما را دست‌نخورده نگه می‌دارد.</li>
-                    <li><strong>ساخت شفاف روی GitHub Actions (نه سیستم شخصی):</strong> تمام باینری‌های ویندوز، مک و لینوکس مستقیماً از روی سورس عمومی داخل سرورهای گیت‌هاب همراه با تست کامل و فایل <code>checksums.txt</code> (SHA-256) بیلد می‌شوند.</li>
-                    <li><strong>اسکن‌های امنیتی خودکار در تب Security گیت‌هاب:</strong> پروژه به صورت خودکار روی هر آپدیت و به شکل هفتگی با <strong>GitHub CodeQL</strong>، <strong>govulncheck</strong>، <code>go vet</code> و تست‌های <code>-race</code> بررسی می‌شود و هیچ کد بسته یا دسترسی به اطلاعات اکانت شما ندارد.</li>
-                    <li><strong>بازگشت آنی:</strong> قبل از هر تغییر بکاپ خودکار <code>.agybak</code> ساخته می‌شود و با دستور <code>antigravity-cleaner restore</code> همه‌چیز به حالت اورجینال برمی‌گردد.</li>
-                </ul>
-            </div>
-
             <div class="star-banner" style="margin-top: 40px;">
                 <div>
-                    <strong style="color: var(--vp-c-text-1);">Inspect the Workflows &amp; Security Tab Yourself</strong>
-                    <p style="color: var(--vp-c-text-2); margin-top: 5px; font-size: 0.9rem;">100% Apache-2.0 Open Source — Audit every commit, workflow run, and security check on GitHub.</p>
+                    <strong style="color: var(--vp-c-text-1);">Inspect All Security Workflows &amp; Audits on GitHub</strong>
+                    <p style="color: var(--vp-c-text-2); margin-top: 5px; font-size: 0.9rem;">100% Apache-2.0 Open Source — Audit every commit, CI run, CodeQL scan, and release checksum yourself.</p>
                 </div>
-                <a href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="white-space: nowrap;">
-                    <i class="fab fa-github"></i> View Security Tab
-                </a>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <a href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="white-space: nowrap;">
+                        <i class="fab fa-github"></i> Security Tab
+                    </a>
+                    <a href="https://github.com/dalroot/antigravity-cleaner/actions" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="white-space: nowrap;">
+                        <i class="fas fa-cogs"></i> All Actions
+                    </a>
+                </div>
             </div>
         </article>
     </main>
@@ -319,6 +633,7 @@ cd antigravity-cleaner &amp;&amp; go build -o antigravity-cleaner ./cmd/antigrav
                     <a href="index.html#docs" class="f-link">Documentation</a>
                     <a href="troubleshooting.html" class="f-link">Error Clinic</a>
                     <a href="security.html" class="f-link">Security</a>
+                    <a href="security-fa.html" class="f-link">امنیت (فارسی)</a>
                     <a href="blog.html" class="f-link">Blog</a>
                     <a href="https://github.com/dalroot/antigravity-cleaner" target="_blank" rel="noopener noreferrer" class="f-link">GitHub</a>
                     <a href="https://t.me/dallrep" target="_blank" rel="noopener noreferrer" class="f-link telegram-link">📢 Telegram: @dallrep</a>

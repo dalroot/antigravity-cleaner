@@ -26,9 +26,17 @@
     <priority>0.90</priority>
   </url>
 
-  <!-- Security, Zero-Telemetry & Supply-Chain Audit -->
+  <!-- Security, Zero-Telemetry & Supply-Chain Audit (English) -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/security.html</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.92</priority>
+  </url>
+
+  <!-- Security, Anti-Ban & Supply-Chain Audit (Persian) -->
+  <url>
+    <loc>https://dalroot.github.io/antigravity-cleaner/security-fa.html</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.92</priority>

@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ممیزی کامل امنیت، ضدبن و زنجیره تامین — Antigravity Cleaner</title>
+
+    <!-- SEO & GEO Meta Tags -->
+    <meta name="description"
+        content="ممیزی فنی و کامل امنیت Antigravity Cleaner: چرا جلوی بن شدن اکانت را می‌گیرد، در چه ۵ لایه‌ای پچ انجام می‌دهد، چه فلگ‌های Go تزریق می‌شوند و چطور با GitHub Actions، CodeQL، govulncheck و SHA-256 تایید می‌شود.">
+    <meta name="keywords"
+        content="امنیت Antigravity Cleaner, آیا آنتی گرویتی کلینر بن دارد, دور زدن تحریم آنتی گرویتی, Zero Telemetry, پچ باینری language_server, CodeQL govulncheck, بررسی امنیتی antigravity-cleaner">
+    <meta name="author" content="dalroot">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dalroot.github.io/antigravity-cleaner/security-fa.html">
+    <link rel="alternate" hreflang="fa" href="https://dalroot.github.io/antigravity-cleaner/security-fa.html">
+    <link rel="alternate" hreflang="en" href="https://dalroot.github.io/antigravity-cleaner/security.html">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://dalroot.github.io/antigravity-cleaner/security-fa.html">
+    <meta property="og:title" content="ممیزی کامل امنیت، ضدبن و زنجیره تامین — Antigravity Cleaner">
+    <meta property="og:description"
+        content="توضیح دقیق فنی درباره سطح پچ‌های باینری، فلگ‌های Go، جلوگیری از بن شدن اکانت و لینک‌های مستقیم بررسی GitHub Actions، CodeQL، govulncheck و SHA-256.">
+    <meta property="og:image" content="https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/website/og-image.png">
+
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" type="image/png" href="assets/icon.png">
+    <link rel="stylesheet" href="styles.css?v=5.3.1-pro">
+
+    <style>
+        body {
+            font-family: 'Vazirmatn', 'Inter', sans-serif;
+        }
+        code, pre, .code-card {
+            font-family: 'JetBrains Mono', monospace;
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+        .audit-container {
+            max-width: 1020px;
+            margin: 0 auto;
+            padding: calc(var(--vp-nav-height) + 36px) 24px 80px;
+        }
+        .audit-hero {
+            background: var(--vp-c-bg-soft);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 32px;
+        }
+        .audit-hero-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .audit-kicker {
+            color: var(--vp-c-brand);
+            font-weight: 700;
+            font-size: 0.88rem;
+        }
+        .lang-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: var(--vp-c-bg-alt);
+            border: 1px solid var(--vp-c-divider);
+            color: var(--vp-c-text-1);
+            text-decoration: none;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .lang-pill:hover {
+            border-color: var(--vp-c-brand);
+            transform: translateY(-1px);
+        }
+        .audit-hero h1 {
+            font-size: clamp(1.7rem, 3.2vw, 2.3rem);
+            color: var(--vp-c-text-1);
+            margin: 0 0 14px;
+            line-height: 1.4;
+        }
+        .audit-lead {
+            color: var(--vp-c-text-2);
+            font-size: 1.03rem;
+            line-height: 1.9;
+            margin: 0 0 22px;
+        }
+        .badge-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .sec-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            background: var(--vp-c-bg-alt);
+            border: 1px solid var(--vp-c-divider);
+            color: var(--vp-c-text-1);
+            text-decoration: none;
+            transition: border-color 0.2s, color 0.2s;
+        }
+        .sec-badge:hover {
+            border-color: var(--vp-c-brand);
+            color: var(--vp-c-brand);
+        }
+        .audit-toc {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            margin-bottom: 36px;
+        }
+        .toc-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            background: var(--vp-c-bg-soft);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 10px;
+            color: var(--vp-c-text-1);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: border-color 0.2s;
+        }
+        .toc-link:hover {
+            border-color: var(--vp-c-brand);
+        }
+        .audit-body {
+            color: var(--vp-c-text-1);
+            line-height: 1.95;
+            font-size: 1.01rem;
+        }
+        .audit-body h2 {
+            color: var(--vp-c-text-1);
+            margin: 44px 0 16px;
+            font-size: 1.42rem;
+            border-bottom: 1px solid var(--vp-c-divider);
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .audit-body h3 {
+            color: var(--vp-c-brand);
+            margin: 28px 0 12px;
+            font-size: 1.15rem;
+        }
+        .audit-body p, .audit-body li {
+            color: var(--vp-c-text-2);
+        }
+        .audit-body ul {
+            padding-right: 22px;
+            padding-left: 0;
+            margin: 12px 0 20px;
+        }
+        .audit-body li {
+            margin-bottom: 10px;
+        }
+        .trust-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin: 22px 0 30px;
+        }
+        .trust-card {
+            background: var(--vp-c-bg-soft);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .trust-card h4 {
+            margin: 0 0 8px;
+            color: var(--vp-c-text-1);
+            font-size: 1.02rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .trust-card p {
+            margin: 0;
+            font-size: 0.92rem;
+            color: var(--vp-c-text-2);
+            line-height: 1.75;
+        }
+        .audit-table-wrap {
+            overflow-x: auto;
+            margin: 18px 0 28px;
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 12px;
+            background: var(--vp-c-bg-soft);
+        }
+        .audit-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.91rem;
+            text-align: right;
+        }
+        .audit-table th, .audit-table td {
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--vp-c-divider);
+            vertical-align: top;
+        }
+        .audit-table th {
+            background: var(--vp-c-bg-alt);
+            color: var(--vp-c-text-1);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .audit-table tr:last-child td {
+            border-bottom: none;
+        }
+        .audit-table td {
+            color: var(--vp-c-text-2);
+            line-height: 1.75;
+        }
+        .audit-table code {
+            font-size: 0.84em;
+        }
+        .callout-box {
+            background: var(--vp-c-bg-soft);
+            border-right: 4px solid var(--vp-c-brand);
+            border-top: 1px solid var(--vp-c-divider);
+            border-left: 1px solid var(--vp-c-divider);
+            border-bottom: 1px solid var(--vp-c-divider);
+            border-radius: 10px;
+            padding: 18px 22px;
+            margin: 22px 0;
+        }
+        .callout-box.success {
+            border-right-color: #10b981;
+        }
+        .callout-box strong {
+            color: var(--vp-c-text-1);
+        }
+        .code-card {
+            background: var(--vp-c-bg-alt);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 10px;
+            padding: 16px 20px;
+            font-size: 0.88rem;
+            overflow-x: auto;
+            color: var(--vp-c-text-1);
+            margin: 16px 0 24px;
+            line-height: 1.7;
+            text-align: left;
+        }
+        .ci-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin: 22px 0 28px;
+        }
+        .ci-card {
+            background: var(--vp-c-bg-soft);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .ci-card h4 {
+            margin: 0 0 8px;
+            color: var(--vp-c-text-1);
+            font-size: 1.02rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ci-card p {
+            margin: 0;
+            font-size: 0.91rem;
+            line-height: 1.75;
+        }
+        .ci-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.84rem;
+        }
+        .ci-links a {
+            color: var(--vp-c-brand);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .ci-links a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-animation"></div>
+
+    <header class="VPNav">
+        <div class="VPNav-wrapper">
+            <div class="VPNav-container">
+                <a href="index.html" class="VPNavBarTitle">
+                    <img src="assets/logo.png" alt="Antigravity Cleaner Logo" class="VPImage logo" width="24" height="24">
+                    <span class="title">Antigravity Cleaner</span>
+                    <span class="version-badge">v5</span>
+                </a>
+
+                <div class="VPNavBarContent">
+                    <nav class="VPNavBarMenu" aria-label="Main Navigation">
+                        <a href="index.html" class="VPLink nav-link">خانه</a>
+                        <a href="index.html#docs" class="VPLink nav-link">مستندات</a>
+                        <a href="troubleshooting.html" class="VPLink nav-link">کلینیک خطاها</a>
+                        <a href="security-fa.html" class="VPLink nav-link active">امنیت و ضدبن</a>
+                        <a href="blog.html" class="VPLink nav-link">وبلاگ</a>
+                    </nav>
+                </div>
+
+                <div class="VPNavBarExtra">
+                    <button class="VPSwitch VPSwitchAppearance" id="themeToggle" type="button" aria-label="Toggle theme">
+                        <span class="check">
+                            <span class="icon">
+                                <svg class="sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                                <svg class="moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                            </span>
+                        </span>
+                    </button>
+
+                    <a href="https://github.com/dalroot/antigravity-cleaner" target="_blank" rel="noopener noreferrer" class="VPNavBarSocialLink" aria-label="GitHub">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                    </a>
+
+                    <a href="index.html#download" class="VPButton medium brand">
+                        دانلود رایگان
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="audit-container">
+        <section class="audit-hero">
+            <div class="audit-hero-top">
+                <span class="audit-kicker">ممیزی کامل امنیت، معماری ضدبن و زنجیره تامین (Supply-Chain Audit)</span>
+                <a href="security.html" class="lang-pill" hreflang="en">
+                    <i class="fas fa-language"></i> English Security Audit
+                </a>
+            </div>
+            <h1>چرا Antigravity Cleaner خطر ندارد و چطور جلوی بن شدن اکانت را می‌گیرد؟</h1>
+            <p class="audit-lead">
+                گزارش فنی و شفاف از نحوه عملکرد ۱۰۰٪ آفلاین Antigravity Cleaner: در چه ۵ لایه‌ای پچ انجام می‌شود، دقیقاً چه بایت‌ها و فلگ‌های Go تزریق می‌شوند، چگونه بدون دستکاری توکن‌ها تحریم ۴۰۳ و ۴۰۰ دور زده می‌شود، چرا ریسک فلگ‌شدن اکانت را کاهش می‌دهد و چطور تمام باینری‌ها در GitHub Actions همراه با CodeQL، govulncheck و SHA-256 بررسی می‌شوند.
+            </p>
+            <div class="badge-row">
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-shield-alt" style="color: #10b981;"></i> تب Security گیت‌هاب
+                </a>
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/security/code-scanning" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-search" style="color: #3b82f6;"></i> اسکن CodeQL
+                </a>
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/security.yml" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-bug" style="color: #f59e0b;"></i> govulncheck + تست -race
+                </a>
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/release.yml" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-cogs" style="color: var(--vp-c-brand);"></i> بیلد عمومی GitHub Actions
+                </a>
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/releases" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-fingerprint" style="color: #8b5cf6;"></i> هش‌های SHA-256
+                </a>
+            </div>
+        </section>
+
+        <nav class="audit-toc" aria-label="فهرست ممیزی">
+            <a class="toc-link" href="#anti-ban"><i class="fas fa-user-shield" style="color:#10b981;"></i> ۱. چرا جلوی بن شدن را می‌گیرد؟</a>
+            <a class="toc-link" href="#patch-layers"><i class="fas fa-microchip" style="color:var(--vp-c-brand);"></i> ۲. ممیزی ۵ لایه پچ و تحریم</a>
+            <a class="toc-link" href="#go-flags"><i class="fas fa-terminal" style="color:#3b82f6;"></i> ۳. فلگ‌های باینری Go</a>
+            <a class="toc-link" href="#supply-chain"><i class="fas fa-check-double" style="color:#8b5cf6;"></i> ۴. اکشن‌ها و تایید امنیتی</a>
+        </nav>
+
+        <article class="audit-body">
+            <h2 id="anti-ban"><i class="fas fa-user-shield" style="color: #10b981;"></i> ۱. چرا Antigravity Cleaner نه تنها باعث بن نمی‌شود، بلکه جلوی فلگ شدن را می‌گیرد؟</h2>
+            <p>
+                بن یا محدودیت اکانت زمانی رخ می‌دهد که کلاینت تله‌متری متناقض منطقه‌ای ارسال کند، در میانه استریم روی VPNهای ناپایدار مدام تغییر IP بدهد، از اکانت اشتراکی استفاده شود یا توکن جعلی به سرور بفرستد. Antigravity Cleaner <strong>هیچ‌کدام</strong> از این کارها را انجام نمی‌دهد؛ شما با اکانت واقعی خودتان و پراکسی شخصی متصل می‌شوید و ابزار دقیقاً سیگنال‌های خطرساز سمت کلاینت را حذف می‌کند:
+            </p>
+
+            <div class="trust-grid">
+                <div class="trust-card">
+                    <h4><i class="fas fa-eye-slash" style="color: #10b981;"></i> قطع کامل تله‌متری (Zero-Telemetry)</h4>
+                    <p>
+                        با تزریق فلگ‌های <code>--disable_telemetry=true</code> و <code>--disable_log_to_disk=true</code> به <code>language_server</code> و پچ <strong>Zero-Log ASAR</strong> روی <code>app.asar</code>، جلوی ارسال لاگ‌های خطا، تاریخچه Git و اثرانگشت محیطی سیستم به سرورهای گوگل گرفته می‌شود.
+                    </p>
+                </div>
+                <div class="trust-card">
+                    <h4><i class="fas fa-network-wired" style="color: #3b82f6;"></i> پراکسی ایزوله سوکت به جای TUN</h4>
+                    <p>
+                        VPNهای سراسری TUN در میانه استریم gRPC/SSE دچار قطعی یا تغییر ناگهانی IP می‌شوند که سشن را مشکوک می‌کند. کلینر ترافیک پروسس را با <code>--proxy-server=socks5://127.0.0.1:&lt;port&gt;</code> مستقیماً روی سوکت لوکال قفل می‌کند.
+                    </p>
+                </div>
+                <div class="trust-card">
+                    <h4><i class="fas fa-key" style="color: #8b5cf6;"></i> حفظ سشن و کوکی‌های معتبر</h4>
+                    <p>
+                        تابع <code>SurgicalResetCacheOnly</code> در حالت <code>Auto-Fix</code> فقط کش‌های خراب GPU/DIPS را پاک می‌کند و <code>Cookies</code>، <code>Local State</code>، <code>app_storage.json</code>، <code>Session Storage</code> و توکن OAuth در <code>state.vscdb</code> را دست‌نخورده نگه می‌دارد تا نیاز به لاگین مکرر مشکوک نباشد.
+                    </p>
+                </div>
+                <div class="trust-card">
+                    <h4><i class="fas fa-lock" style="color: #f59e0b;"></i> ۱۰۰٪ آفلاین و بدون دسترسی به رمزها</h4>
+                    <p>
+                        تمام عملیات فقط روی فایل‌های محلی دیسک انجام می‌شود. برنامه هیچ سرور فرماندهی (C2)، هیچ تله‌متری و هیچ اتصالی به بیرون ندارد و هرگز رمز یا توکن گوگل شما را جایی ارسال نمی‌کند (لایسنس <strong>Apache-2.0</strong>).
+                    </p>
+                </div>
+            </div>
+
+            <h2 id="patch-layers"><i class="fas fa-microchip" style="color: var(--vp-c-brand);"></i> ۲. در چه سطحی پچ می‌کنیم و چطور تحریم‌ها را دور می‌زنیم؟ (ممیزی ۵ لایه)</h2>
+            <p>
+                محدودیت منطقه‌ای در Google Antigravity دو لایه دارد: <strong>گیت کلاینت‌ساید</strong> (خطای <code>HTTP 403: Your current account is not eligible</code> حتی با وجود VPN روشن) و <strong>فیلتر GeoIP سرورهای ابری گوگل</strong> (خطای <code>HTTP 400: User location is not supported</code>). کلینر هر دو را در ۵ لایه دقیق و قابل ممیزی حل می‌کند:
+            </p>
+
+            <div class="audit-table-wrap">
+                <table class="audit-table">
+                    <thead>
+                        <tr>
+                            <th>لایه و هدف</th>
+                            <th>فایل سورس</th>
+                            <th>تغییر دقیق فنی</th>
+                            <th>امنیت و بازگشت‌پذیری</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>۱. باینری هسته</strong><br><code>language_server</code></td>
+                            <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/manager.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/manager.go</code></a></td>
+                            <td>تطبیق الگو روی پرش شرطی <code>hasValidAuth</code> و پچ چند بایت محدود:<br>در <code>x64</code> (<code>managerGateX64</code>): <code>c6 40 08 01 90 90</code><br>در <code>ARM64</code> (<code>managerGateARM64</code>): <code>23 00 80 52 03 20 00 39</code></td>
+                            <td>۹۹.۹۹٪ باینری اصلی گوگل دست‌نخورده می‌ماند. نوشتن اتمیک + بکاپ <code>.agybak</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>۲. باینری CLI</strong><br><code>agy</code></td>
+                            <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/cli.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/cli.go</code></a></td>
+                            <td>خنثی‌سازی گیت‌های صلاحیت منطقه در <code>agy</code> با <code>cliGateX64</code>، <code>cliGateARM64</code> (<code>w4</code>/<code>w2</code>)، <code>cliGateAuthX64</code>/<code>ARM64</code> و <code>cliGateHandleAuthX64</code> (رفع خطای <code>handleAuthResult</code> در CLI <code>v1.5.25+</code>).</td>
+                            <td>رفع قطعی <code>Eligibility check failed</code> در ترمینال و سرورهای بدون GUI. قابل بازگشت با <code>.agybak</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>۳. رپر شفاف و فلگ‌ها</strong><br>رپر <code>language_server</code></td>
+                            <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/wrapper.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/wrapper.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/flags.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/flags.go</code></a></td>
+                            <td>باینری اصلی به <code>.bin</code> / <code>.bin.exe</code> منتقل شده و رپر قبل از اجرای آن، فلگ‌های سازگار Go را (که با <code>DetectSupportedFlags</code> چک شده‌اند) تزریق می‌کند.</td>
+                            <td>جلوگیری از کرش در بیلدهای مختلف (ایشو #48) و بازگشت کامل با <code>restore</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>۴. لایه Electron و IDE</strong><br><code>app.asar</code>، <code>main.js</code>، اکستنشن VS Code</td>
+                            <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/asar.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/asar.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/ide.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/ide.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/vscode.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/vscode.go</code></a></td>
+                            <td>جایگزینی هم‌طول (Exact-length) در <code>app.asar</code>: تغییر <code>level: 'silly'</code> به <code>level: false</code>، قرار دادن <code>writeFn</code> در <code>try/catch</code> و خنثی‌سازی <code>initAutoUpdater</code> با <code>return;</code>. همچنین پچ <code>resetIsTierGCPTos(),true</code> در <code>main.js</code> و گارد کانال اکستنشن VS Code <code>v1.14.0+</code>.</td>
+                            <td>ساختار و آفست‌های آرشیو ASAR دست نمی‌خورد و بکاپ <code>.agybak</code> ساخته می‌شود.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>۵. لایه شبکه و لبه</strong><br>لانچر و <code>agc cli</code></td>
+                            <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/proxy/cli_proxy.go" target="_blank" rel="noopener noreferrer"><code>pkg/proxy/cli_proxy.go</code></a></td>
+                            <td>اسکن خودکار پورت پراکسی فعال (<code>10808</code>، <code>2080</code>، <code>7890</code>، <code>1080</code>)، تزریق <code>--proxy-server</code>، <code>--proxy-bypass-list="&lt;-loopback&gt;"</code>، متغیرهای <code>HTTP_PROXY</code>/<code>HTTPS_PROXY</code>/<code>ALL_PROXY</code> و رپر شل <code>agy</code> با فالبک خودکار (<code>AGC_AUTO_FALLBACK=1</code>).</td>
+                            <td>دور زدن خطای <code>400</code> سرورهای گوگل بدون نیاز به درایور TUN.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 id="go-flags"><i class="fas fa-terminal" style="color: #3b82f6;"></i> ۳. فلگ‌های باینری Go تزریق‌شده به <code>language_server</code></h2>
+            <p>
+                در فایل <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/flags.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/flags.go</code></a>، توابع <code>DefaultEnterpriseFlagsOptions()</code> و <code>BuildServerFlags()</code> پس از بررسی خروجی <code>--help</code> باینری هدف (از طریق <code>DetectSupportedFlags()</code>)، فلگ‌های زیر را اعمال می‌کنند:
+            </p>
+
+            <div class="audit-table-wrap">
+                <table class="audit-table">
+                    <thead>
+                        <tr>
+                            <th>فلگ (Flag)</th>
+                            <th>مقدار</th>
+                            <th>کارکرد دقیق فنی و امنیتی</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>--disable_telemetry</code></td>
+                            <td><code>true</code></td>
+                            <td>قطع کامل ارسال تله‌متری کلاینت، لاگ‌های Git و گزارش‌های خودکار خطا.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--disable_log_to_disk</code></td>
+                            <td><code>true</code></td>
+                            <td>جلوگیری از ساخت لاگ‌های حجیم روی دیسک و رفع کرش استریم <code>write EIO</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--disable_unleash</code></td>
+                            <td><code>true</code></td>
+                            <td>غیرفعال‌سازی گیت‌های ریموت Unleash و مسدودسازی پویای منطقه‌ای.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--use_snapshot_mendelfp</code></td>
+                            <td><code>true</code></td>
+                            <td>استفاده از اسنپ‌شات داخلی آزمایش‌های Mendel به جای استعلام زنده از سرور.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--is_google_internal</code></td>
+                            <td><code>true</code></td>
+                            <td>فعال‌سازی حالت متادیتای داخلی و عبور از لیست سیاه URL سمت کلاینت.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--jetbox_release_channel</code></td>
+                            <td><code>insiders</code></td>
+                            <td>تنظیم کانال ریلیز برای دسترسی کامل به قابلیت‌ها و مدل‌ها.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--stubby_auth_mode</code></td>
+                            <td><code>business_licensed_enterprise</code></td>
+                            <td>تنظیم حالت احراز هویت RPC لوکال روی لایسنس تجاری سازمانی.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--allow_all_sidecars</code> و <code>--bypass_sidecar_user_config</code></td>
+                            <td><code>true</code></td>
+                            <td>آزادسازی اجرای سایدکارهای هوش مصنوعی و سرورهای MCP بدون خطای امضا.</td>
+                        </tr>
+                        <tr>
+                            <td><code>--use_local_chrome</code> / <code>--browser_eval_env</code> / <code>--local_chrome_headless</code></td>
+                            <td><code>true</code> / <code>true</code> / <code>false</code></td>
+                            <td>اتصال به کروم لوکال سیستم در حالت استاندارد (غیرهدلس) برای ارزیابی مرورگر.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="callout-box success">
+                <strong>بازگشت آنی و ۱۰۰٪ ایمن (Rollback):</strong> قبل از هر پچ، فایل اصلی با پسوند <code>.agybak</code> از طریق <code>BackupFile()</code> و <code>AtomicWrite()</code> ذخیره می‌شود. با اجرای دستور <code>antigravity-cleaner restore</code>، رپر شل <code>agy</code> هم پاک شده و تمام فایل‌ها به حالت اورجینال برمی‌گردند.
+            </div>
+
+            <h2 id="supply-chain"><i class="fas fa-check-double" style="color: #8b5cf6;"></i> ۴. چرا باینری امن است؟ لینک مستقیم اکشن‌ها و بررسی‌های امنیتی گیت‌هاب</h2>
+            <p>
+                هیچ کاربری مجبور نیست به باینری کامپایل‌شده روی سیستم شخصی اعتماد کند. تمام مراحل بیلد، تست و اسکن امنیتی به‌صورت عمومی روی سرورهای گیت‌هاب اجرا و منتشر می‌شوند:
+            </p>
+
+            <div class="ci-grid">
+                <div class="ci-card">
+                    <div>
+                        <h4><i class="fas fa-cogs" style="color: var(--vp-c-brand);"></i> بیلد عمومی ریلیز + هش SHA-256</h4>
+                        <p>
+                            تمام باینری‌های لینوکس (<code>amd64</code>/<code>arm64</code>)، مک (<code>amd64</code>/<code>arm64</code>) و ویندوز (<code>amd64</code>) پس از پاس‌شدن <code>go test -v ./...</code> مستقیماً روی رانرهای <code>ubuntu-latest</code> گیت‌هاب با <code>CGO_ENABLED=0</code> بیلد شده و فایل <code>checksums.txt</code> تولید می‌شود.
+                        </p>
+                    </div>
+                    <div class="ci-links">
+                        <a href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/release.yml" target="_blank" rel="noopener noreferrer">مشاهده اجراهای بیلد &larr;</a>
+                        <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/workflows/release.yml" target="_blank" rel="noopener noreferrer">بررسی فایل release.yml &larr;</a>
+                    </div>
+                </div>
+
+                <div class="ci-card">
+                    <div>
+                        <h4><i class="fas fa-shield-alt" style="color: #10b981;"></i> تحلیل استاتیک GitHub CodeQL</h4>
+                        <p>
+                            روی هر Push به <code>main</code>، هر Pull Request و به‌صورت هفتگی، موتور <code>github/codeql-action</code> با کوئری‌های <code>security-extended</code> و <code>security-and-quality</code> کل کد Go را بررسی و نتیجه را در تب Security ثبت می‌کند.
+                        </p>
+                    </div>
+                    <div class="ci-links">
+                        <a href="https://github.com/dalroot/antigravity-cleaner/security/code-scanning" target="_blank" rel="noopener noreferrer">نتایج Code Scanning &larr;</a>
+                        <a href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/codeql.yml" target="_blank" rel="noopener noreferrer">اجراهای CodeQL &larr;</a>
+                        <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/workflows/codeql.yml" target="_blank" rel="noopener noreferrer">فایل codeql.yml &larr;</a>
+                    </div>
+                </div>
+
+                <div class="ci-card">
+                    <div>
+                        <h4><i class="fas fa-bug" style="color: #f59e0b;"></i> ممیزی govulncheck، go vet و تست -race</h4>
+                        <p>
+                            در هر آپدیت و هر دوشنبه، ورک‌فلو امنیتی دستورات <code>go vet ./...</code>، <code>go test -v -race ./...</code> (تشخیص تداخل حافظه/همزمانی) و <code>govulncheck -mode=source ./...</code> (اسکن آسیب‌پذیری پکیج‌ها) را اجرا می‌کند.
+                        </p>
+                    </div>
+                    <div class="ci-links">
+                        <a href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/security.yml" target="_blank" rel="noopener noreferrer">اجراهای ممیزی امنیت &larr;</a>
+                        <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/workflows/security.yml" target="_blank" rel="noopener noreferrer">فایل security.yml &larr;</a>
+                    </div>
+                </div>
+            </div>
+
+            <h3>بررسی صحت باینری دانلودی یا بیلد مستقیم از سورس</h3>
+            <div class="code-card">
+# 1. تطبیق هش SHA-256 فایل دانلودی با checksums.txt منتشرشده در ریلیز:<br>
+sha256sum -c checksums.txt --ignore-missing<br><br>
+# 2. یا کامپایل مستقیم و ۱۰ ثانیه‌ای از روی سورس باز:<br>
+git clone https://github.com/dalroot/antigravity-cleaner.git<br>
+cd antigravity-cleaner &amp;&amp; go build -o antigravity-cleaner ./cmd/antigravity
+            </div>
+
+            <div class="star-banner" style="margin-top: 40px;">
+                <div>
+                    <strong style="color: var(--vp-c-text-1);">تمام ورک‌فلوها و گزارش‌های امنیتی را خودتان بررسی کنید</strong>
+                    <p style="color: var(--vp-c-text-2); margin-top: 5px; font-size: 0.9rem;">۱۰۰٪ متن‌باز با لایسنس Apache-2.0 — هر کامیت، اجرای GitHub Actions، اسکن CodeQL و هش ریلیز به صورت عمومی قابل ممیزی است.</p>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <a href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="white-space: nowrap;">
+                        <i class="fab fa-github"></i> تب Security گیت‌هاب
+                    </a>
+                    <a href="https://github.com/dalroot/antigravity-cleaner/actions" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="white-space: nowrap;">
+                        <i class="fas fa-cogs"></i> همه اکشن‌ها (Actions)
+                    </a>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer class="VPHomeFooter">
+        <div class="footer-simple-wrap">
+            <div class="footer-main-row">
+                <div class="footer-brand-info">
+                    <div class="footer-brand">
+                        <img src="assets/logo.png" alt="Antigravity Cleaner Logo" class="footer-logo" width="22" height="22">
+                        <span class="footer-brand-name">Antigravity Cleaner</span>
+                    </div>
+                    <p class="brand-tagline">ابزار متن‌باز و خودکار برای Google Antigravity IDE.</p>
+                </div>
+                <div class="footer-actions-wrap">
+                    <a href="index.html#docs" class="footer-doc-btn">
+                        📖 <span>مستندات</span>
+                    </a>
+                </div>
+            </div>
+            <div class="footer-divider"></div>
+            <div class="footer-bottom-row">
+                <div class="footer-meta">
+                    <p class="copyright">منتشرشده تحت لایسنس Apache 2.0 — متن‌باز و ۱۰۰٪ آفلاین.</p>
+                    <p class="manifesto-text">"تقدیم به تمام برنامه‌نویسانی که از درون فیلتر و از بیرون تحریم شده‌اند. کدنویسی مرز نمی‌شناسد." — <strong>@dalroot</strong></p>
+                </div>
+                <nav class="footer-nav-links" aria-label="Footer Navigation">
+                    <a href="index.html" class="f-link">خانه</a>
+                    <a href="index.html#docs" class="f-link">مستندات</a>
+                    <a href="troubleshooting.html" class="f-link">کلینیک خطاها</a>
+                    <a href="security.html" class="f-link">Security (EN)</a>
+                    <a href="security-fa.html" class="f-link">امنیت (FA)</a>
+                    <a href="blog.html" class="f-link">وبلاگ</a>
+                    <a href="https://github.com/dalroot/antigravity-cleaner" target="_blank" rel="noopener noreferrer" class="f-link">GitHub</a>
+                    <a href="https://t.me/dallrep" target="_blank" rel="noopener noreferrer" class="f-link telegram-link">📢 تلگرام: @dallrep</a>
+                </nav>
+            </div>
+        </div>
+    </footer>
+    <script src="script.js"></script>
+</body>
+
+</html>
