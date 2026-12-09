@@ -4,11 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Technical Security Audit &amp; Modification Specification — Antigravity Cleaner</title>
+    <title>Security Architecture &amp; Verification Report — Antigravity Cleaner</title>
 
     <!-- SEO & Metadata -->
     <meta name="description"
-        content="Technical security audit and modification specification for Antigravity Cleaner: threat model, network I/O boundaries, exact binary/ASAR patch inventory, Go runtime flags, and CI/CD verification links.">
+        content="Internal security architecture and CI/CD verification report for Antigravity Cleaner: threat model, network I/O boundaries, local modification scope, backup/restore behavior, and GitHub Actions verification.">
     <meta name="author" content="dalroot">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dalroot.github.io/antigravity-cleaner/security.html">
@@ -18,9 +18,9 @@
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://dalroot.github.io/antigravity-cleaner/security.html">
-    <meta property="og:title" content="Technical Security Audit &amp; Modification Specification — Antigravity Cleaner">
+    <meta property="og:title" content="Security Architecture &amp; Verification Report — Antigravity Cleaner">
     <meta property="og:description"
-        content="Objective technical specification of Antigravity Cleaner's local file modifications, runtime flags, network boundaries, and GitHub Actions CI/CD security checks.">
+        content="Internal technical verification of Antigravity Cleaner's local file modifications, network boundaries, and GitHub Actions CI/CD security checks.">
     <meta property="og:image" content="https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/website/og-image.png">
 
     <!-- Fonts & Icons -->
@@ -352,20 +352,20 @@
     <main class="audit-container">
         <section class="audit-header">
             <div class="audit-header-top">
-                <span class="audit-kicker">Technical Security Audit &amp; Modification Specification</span>
+                <span class="audit-kicker">Security Architecture &amp; Verification Report</span>
                 <a href="security-fa.html" class="lang-pill" hreflang="fa">
                     <i class="fas fa-language"></i> نسخه فارسی
                 </a>
             </div>
-            <h1>Security Architecture, Binary Patch Inventory &amp; Supply-Chain Verification</h1>
+            <h1>Security Architecture, Local Modification Scope &amp; CI Verification</h1>
             <p class="audit-lead">
-                This document specifies the exact filesystem modifications, Go runtime flags, network I/O boundaries, account-risk considerations, and automated CI/CD security checks implemented in Antigravity Cleaner.
+                This internal verification report documents the filesystem and network boundaries, local modification scope, runtime hardening controls, account-risk considerations, and automated GitHub CI checks for Antigravity Cleaner. It is based on source inspection and CI workflows and does not constitute an independent third-party penetration test.
             </p>
             <div class="meta-strip">
                 <div class="meta-item"><span>Repository</span><strong>dalroot/antigravity-cleaner</strong></div>
                 <div class="meta-item"><span>License</span><strong>Apache-2.0</strong></div>
                 <div class="meta-item"><span>Implementation</span><strong>Go (CGO_ENABLED=0)</strong></div>
-                <div class="meta-item"><span>Audit Basis</span><strong>Source Inspection &amp; GitHub CI</strong></div>
+                <div class="meta-item"><span>Verification Basis</span><strong>Internal Source Review &amp; CI</strong></div>
             </div>
             <div class="badge-row">
                 <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer">
@@ -389,37 +389,36 @@
             </div>
         </section>
 
-        <nav class="audit-toc" aria-label="Audit Sections">
-            <a class="toc-link" href="#scope">1. Threat Model &amp; Boundaries</a>
-            <a class="toc-link" href="#patch-inventory">2. Patch &amp; Bypass Inventory</a>
-            <a class="toc-link" href="#go-flags">3. Runtime Flags Specification</a>
-            <a class="toc-link" href="#account-risk">4. Account Risk Analysis</a>
-            <a class="toc-link" href="#supply-chain">5. Supply-Chain &amp; CI Audits</a>
+        <nav class="audit-toc" aria-label="Report Sections">
+            <a class="toc-link" href="#scope">1. Boundaries &amp; Hardening</a>
+            <a class="toc-link" href="#patch-scope">2. Modification Scope</a>
+            <a class="toc-link" href="#account-risk">3. Account Risk &amp; Limitations</a>
+            <a class="toc-link" href="#supply-chain">4. CI/CD &amp; Supply Chain</a>
         </nav>
 
         <article class="audit-body">
-            <h2 id="scope">1. Threat Model, Data Access &amp; Network Boundaries</h2>
+            <h2 id="scope">1. Threat Model, Network Boundaries &amp; Runtime Hardening</h2>
             <p>
-                Antigravity Cleaner operates as a local system utility. Its behavior is divided into discrete subcommands with distinct filesystem and network boundaries:
+                Antigravity Cleaner runs as a local CLI/GUI utility with distinct filesystem and network boundaries per subcommand:
             </p>
 
             <div class="audit-grid">
                 <div class="audit-card">
                     <h4>Local-Only Operations (<code>patch</code>, <code>clean</code>, <code>restore</code>)</h4>
                     <p>
-                        Perform no outbound network requests. Operate strictly on local Antigravity installation binaries, ASAR/JS assets, editor <code>settings.json</code> files, and Chromium cache directories on disk.
+                        Perform no outbound network requests. Operate strictly on local Antigravity installation files, editor <code>settings.json</code> files, and Chromium cache directories on disk.
                     </p>
                 </div>
                 <div class="audit-card">
                     <h4>Diagnostic &amp; Update Commands (<code>doctor</code>, <code>update</code>)</h4>
                     <p>
-                        <code>doctor</code> probes local proxy ports and tests reachability to Google DNS / API endpoints when invoked. <code>update</code> queries the GitHub Releases API to fetch newer release binaries.
+                        <code>doctor</code> probes local proxy ports and tests reachability to Google DNS/API endpoints when invoked. <code>update</code> queries the GitHub Releases API to fetch newer release assets.
                     </p>
                 </div>
                 <div class="audit-card">
-                    <h4>Credential &amp; Session Handling</h4>
+                    <h4>Telemetry &amp; Credential Scope</h4>
                     <p>
-                        The tool contains no telemetry, analytics, or remote logging endpoints. It does not read, decrypt, or transmit Google OAuth credentials, passwords, or browser cookies to any external host.
+                        Based on source inspection of this repository, Antigravity Cleaner itself implements no telemetry or remote-reporting mechanism and does not transmit user OAuth tokens or passwords. This does not govern third-party IDE binaries or upstream services.
                     </p>
                 </div>
                 <div class="audit-card">
@@ -437,7 +436,7 @@
                 <div class="audit-card">
                     <h4>Local GUI &amp; IPC Hardening</h4>
                     <p>
-                        The loopback GUI server enforces <code>Host</code>/<code>Origin</code> checks and per-session <code>X-CSRF-Token</code> headers (<code>pkg/gui/server.go</code>), uses <code>0700</code> temp profiles (<code>pkg/gui/launcher.go</code>), and Linux RPC discovery matches <code>/proc/&lt;pid&gt;/fd</code> socket inodes (<code>pkg/quota/quota.go</code>).
+                        The loopback GUI server enforces <code>Host</code>/<code>Origin</code> validation and per-session <code>X-CSRF-Token</code> headers (<code>pkg/gui/server.go</code>), uses <code>0700</code> temp profiles (<code>pkg/gui/launcher.go</code>), and Linux RPC discovery matches <code>/proc/&lt;pid&gt;/fd</code> socket inodes (<code>pkg/quota/quota.go</code>).
                     </p>
                 </div>
                 <div class="audit-card">
@@ -448,9 +447,9 @@
                 </div>
             </div>
 
-            <h2 id="patch-inventory">2. Binary Patch &amp; Sanction-Bypass Inventory</h2>
+            <h2 id="patch-scope">2. Local Modification Scope &amp; Compatibility</h2>
             <p>
-                Regional restrictions in Google Antigravity occur at two boundaries: client-side eligibility checks (producing <code>HTTP 403</code> / <code>Eligibility check failed</code>) and upstream edge GeoIP enforcement (producing <code>HTTP 400: User location is not supported</code>). The patcher modifies only the local client gates and process proxy routing across five layers:
+                Antigravity Cleaner alters local client behavior across five isolated layers without modifying user project repositories. Compatibility depends on the installed IDE/CLI build, and unsupported builds fail safely without applying partial patches:
             </p>
 
             <div class="audit-table-wrap">
@@ -458,8 +457,8 @@
                     <thead>
                         <tr>
                             <th>Target Layer</th>
-                            <th>Source File</th>
-                            <th>Exact Modification</th>
+                            <th>Source Module</th>
+                            <th>Modification Scope</th>
                             <th>Backup / Rollback</th>
                         </tr>
                     </thead>
@@ -467,124 +466,52 @@
                         <tr>
                             <td><strong>1. Core Server</strong><br><code>language_server</code></td>
                             <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/manager.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/manager.go</code></a></td>
-                            <td>Matches the <code>hasValidAuth</code> check pattern and patches only the gate instruction bytes:<br><code>x64</code> (<code>managerGateX64</code>): 6 bytes <code>c6 40 08 01 90 90</code><br><code>ARM64</code> (<code>managerGateARM64</code>): 8 bytes <code>23 00 80 52 03 20 00 39</code></td>
+                            <td>Applies a targeted in-place patch to the client-side auth/eligibility check instruction on supported x64/ARM64 builds; leaves the remainder of the binary untouched.</td>
                             <td><code>.agybak</code> side-by-side backup via <code>BackupFile()</code></td>
                         </tr>
                         <tr>
                             <td><strong>2. CLI Binary</strong><br><code>agy</code></td>
                             <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/cli.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/cli.go</code></a></td>
-                            <td>Patches client-side eligibility gates in <code>agy</code>: <code>cliGateX64</code> (4 bytes <code>48 85 c0 90</code>), <code>cliGateARM64</code>/<code>w4</code>/<code>w2</code> (4 bytes), <code>cliGateAuthX64</code>/<code>ARM64</code>, and <code>cliGateHandleAuthX64</code> (4 bytes <code>48 85 c9 90</code> for <code>handleAuthResult</code> in CLI <code>v1.5.25+</code>).</td>
+                            <td>Targets client-side eligibility checks in the <code>agy</code> CLI binary across supported builds.</td>
                             <td><code>.agybak</code> side-by-side backup</td>
                         </tr>
                         <tr>
                             <td><strong>3. Process Wrapper</strong><br><code>language_server</code></td>
                             <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/wrapper.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/wrapper.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/flags.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/flags.go</code></a></td>
-                            <td>Moves original binary to <code>.bin</code> / <code>.bin.exe</code> and installs a wrapper that passes verified runtime flags (checked against <code>--help</code> via <code>DetectSupportedFlags</code>) before exec.</td>
-                            <td>Removed and original binary restored by <code>restore</code></td>
+                            <td>Preserves the original binary as <code>.bin</code> / <code>.bin.exe</code> and passes runtime flags (such as <code>--disable_telemetry=true</code> and <code>--disable_log_to_disk=true</code>) only after probing <code>&lt;binary&gt; --help</code> via <code>DetectSupportedFlags()</code> so unsupported flags are omitted.</td>
+                            <td>Wrapper removed and original binary restored by <code>restore</code></td>
                         </tr>
                         <tr>
                             <td><strong>4. Electron &amp; IDE</strong><br><code>app.asar</code>, <code>main.js</code>, VS Code ext</td>
                             <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/asar.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/asar.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/ide.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/ide.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/vscode.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/vscode.go</code></a></td>
-                            <td>Exact-length in-place replacement in <code>app.asar</code>: <code>level: 'silly'</code> &rarr; <code>level: false</code>, wraps <code>writeFn</code> in <code>try/catch</code>, inserts <code>return;</code> in <code>initAutoUpdater</code>. Patches <code>resetIsTierGCPTos(),true</code> in <code>main.js</code> and channel guard in VS Code extension <code>v1.14.0+</code>.</td>
+                            <td>Performs exact-length in-place replacements in <code>app.asar</code> to disable verbose <code>silly</code> console logging, guard <code>writeFn</code> against <code>write EIO</code> crashes, and disable silent auto-updates; updates client tier/channel guards in <code>main.js</code> and VS Code extensions.</td>
                             <td><code>.agybak</code> backup; ASAR archive offsets remain aligned</td>
                         </tr>
                         <tr>
                             <td><strong>5. Network Routing</strong><br>Launcher &amp; <code>agc cli</code></td>
                             <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/proxy/cli_proxy.go" target="_blank" rel="noopener noreferrer"><code>pkg/proxy/cli_proxy.go</code></a></td>
-                            <td>Probes local proxy ports (<code>10808</code>, <code>2080</code>, <code>7890</code>, <code>1080</code>) and passes <code>--proxy-server</code>, <code>--proxy-bypass-list="&lt;-loopback&gt;"</code>, <code>HTTP_PROXY</code>/<code>HTTPS_PROXY</code>/<code>ALL_PROXY</code>, and optional <code>agy</code> shell wrapper (<code>AGC_AUTO_FALLBACK=1</code>).</td>
+                            <td>Detects active local proxy listeners and injects process-scoped proxy arguments (<code>--proxy-server</code>, <code>HTTP_PROXY</code>/<code>HTTPS_PROXY</code>/<code>ALL_PROXY</code>) and an optional <code>agy</code> shell wrapper without requiring a system-wide TUN adapter.</td>
                             <td>Shell wrapper block removed cleanly on <code>restore</code></td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <h2 id="go-flags">3. Go Runtime Flags Specification (<code>language_server</code>)</h2>
-            <p>
-                In <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/flags.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/flags.go</code></a>, <code>DefaultEnterpriseFlagsOptions()</code> defines the flags below. Before passing any flag, <code>DetectSupportedFlags()</code> executes <code>&lt;binary&gt; --help</code> (2s timeout) so unsupported flags on a given build are omitted rather than causing exit status 2:
-            </p>
-
-            <div class="audit-table-wrap">
-                <table class="audit-table">
-                    <thead>
-                        <tr>
-                            <th>Flag</th>
-                            <th>Configured Value</th>
-                            <th>Documented Effect</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>--disable_telemetry</code></td>
-                            <td><code>true</code></td>
-                            <td>Disables client telemetry, Git history logging, and automated error trace uploads.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--disable_log_to_disk</code></td>
-                            <td><code>true</code></td>
-                            <td>Prevents local disk log dumps and mitigates <code>write EIO</code> stream failures.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--disable_unleash</code></td>
-                            <td><code>true</code></td>
-                            <td>Disables remote Unleash feature-gating and geographic flag evaluation.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--use_snapshot_mendelfp</code></td>
-                            <td><code>true</code></td>
-                            <td>Uses the embedded Mendel experiment snapshot instead of live server polling.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--is_google_internal</code></td>
-                            <td><code>true</code></td>
-                            <td>Enables internal metadata mode and bypasses client-side URL denylist checks.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--jetbox_release_channel</code></td>
-                            <td><code>insiders</code></td>
-                            <td>Sets the release channel string passed to <code>language_server</code>.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--stubby_auth_mode</code></td>
-                            <td><code>business_licensed_enterprise</code></td>
-                            <td>Sets the Stubby RPC auth mode flag.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--allow_all_sidecars</code></td>
-                            <td><code>true</code></td>
-                            <td>Permits local companion sidecars and MCP processes without signature blocks.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--bypass_sidecar_user_config</code></td>
-                            <td><code>true</code></td>
-                            <td>Overrides user config restrictions on sidecar execution.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--use_local_chrome</code> / <code>--browser_eval_env</code> / <code>--local_chrome_headless</code></td>
-                            <td><code>true</code> / <code>true</code> / <code>false</code></td>
-                            <td>Configures local Chrome integration and browser evaluation environment flags.</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="callout-box warn">
+                <strong>Compatibility &amp; Terms-of-Service Notice:</strong> Binary patterns and runtime flags are tested against specific Antigravity IDE/CLI releases and may not match future upstream builds. Modifying third-party client binaries or routing traffic through a proxy remains subject to upstream Terms of Service and server-side policy enforcement.
             </div>
 
-            <h2 id="account-risk">4. Account Risk &amp; Anti-Flag Analysis</h2>
-            <p>
-                From an operational security perspective, client-side telemetry leaks, unstable network routing, and repeated OAuth re-authentication loops are common triggers for automated anomaly detection:
-            </p>
+            <h2 id="account-risk">3. Account-Risk Design &amp; Operational Limitations</h2>
             <ul>
-                <li><strong>Telemetry &amp; Crash-Dump Reduction:</strong> Disabling client telemetry (<code>--disable_telemetry=true</code>) and console/disk logging (<code>--disable_log_to_disk=true</code>, <code>app.asar</code> <code>level: false</code>) stops local environment and error metadata from being transmitted.</li>
-                <li><strong>Process-Scoped Proxy Stability:</strong> Injecting <code>--proxy-server=socks5://127.0.0.1:&lt;port&gt;</code> scopes proxy routing to the IDE/CLI process rather than relying on system-wide TUN adapters, reducing mid-stream IP shifts and dropped gRPC/SSE connections.</li>
-                <li><strong>Session Preservation in Default Cleanup:</strong> In <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/cleaner/quota.go" target="_blank" rel="noopener noreferrer"><code>pkg/cleaner/quota.go</code></a>, <code>Auto-Fix</code> calls <code>SurgicalResetCacheOnly()</code>, which removes GPU/DIPS/network caches while preserving <code>Cookies</code>, <code>Local State</code>, <code>app_storage.json</code>, <code>Session Storage</code>, and <code>state.vscdb</code> OAuth keys. Only explicit <code>429</code> resets (<code>SurgicalReset429()</code>) purge session tokens.</li>
-                <li><strong>No Credential Forgery or Account Sharing:</strong> Users authenticate with their own Google account over their own proxy; the tool does not generate forged tokens or share credentials.</li>
+                <li><strong>Log &amp; Telemetry Reduction:</strong> Passing <code>--disable_telemetry=true</code> and <code>--disable_log_to_disk=true</code> (when supported by the target build) and silencing <code>app.asar</code> console logging reduces local diagnostic/error-trace noise.</li>
+                <li><strong>Process-Scoped Proxy Routing:</strong> Scoping proxy configuration to the IDE/CLI process avoids system-wide TUN routing side effects and reduces mid-stream connection drops.</li>
+                <li><strong>Session Preservation in Default Cleanup:</strong> In <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/cleaner/quota.go" target="_blank" rel="noopener noreferrer"><code>pkg/cleaner/quota.go</code></a>, <code>Auto-Fix</code> invokes <code>SurgicalResetCacheOnly()</code>, clearing GPU/DIPS/network caches while preserving <code>Cookies</code>, <code>Local State</code>, <code>app_storage.json</code>, <code>Session Storage</code>, and <code>state.vscdb</code> OAuth keys. Only explicit <code>429</code> resets (<code>SurgicalReset429()</code>) purge session tokens.</li>
+                <li><strong>No Credential Forgery:</strong> Users authenticate with their own account over their own proxy; the tool does not generate forged tokens or share credentials. No client-side tool can guarantee immunity from upstream account actions.</li>
             </ul>
 
-            <div class="callout-box warn">
-                <strong>Scope &amp; Limitation Disclosure:</strong> Modifying third-party client binaries or routing traffic through a proxy may still be subject to upstream Terms of Service and server-side policy enforcement. No client-side tool can guarantee immunity from upstream account actions.
-            </div>
-
-            <h2 id="supply-chain">5. Supply-Chain Verification &amp; Automated CI Audits</h2>
+            <h2 id="supply-chain">4. Supply-Chain &amp; Automated CI Verification</h2>
             <p>
-                Release artifacts are built and analyzed on GitHub-hosted runners rather than local developer machines. All workflow definitions and execution logs are publicly inspectable:
+                Release binaries are compiled and checked on GitHub-hosted runners, with workflow definitions and run logs publicly accessible:
             </p>
 
             <div class="ci-grid">
@@ -592,7 +519,7 @@
                     <div>
                         <h4>Release Builds &amp; SHA-256 (<code>release.yml</code>)</h4>
                         <p>
-                            Runs <code>go test -v ./...</code>, compiles static binaries (<code>CGO_ENABLED=0</code>) for Linux, macOS, and Windows (<code>amd64</code>/<code>arm64</code>) on <code>ubuntu-latest</code>, and generates <code>checksums.txt</code>.
+                            Runs <code>go test -v ./...</code>, compiles static binaries (<code>CGO_ENABLED=0</code>) for Linux, macOS, and Windows (<code>amd64</code>/<code>arm64</code>) on <code>ubuntu-latest</code>, and publishes <code>checksums.txt</code>.
                         </p>
                     </div>
                     <div class="ci-links">
@@ -632,7 +559,7 @@
                     <div>
                         <h4>Dependabot &amp; Secret Protection</h4>
                         <p>
-                            Weekly dependency and malware alerts for <code>gomod</code> and <code>github-actions</code> with grouped security updates, plus continuous GitHub Secret Protection scanning on public commits.
+                            Monitors dependency vulnerabilities (CVEs) and security updates for <code>gomod</code> and <code>github-actions</code> via Dependabot, alongside repository Secret Protection controls.
                         </p>
                     </div>
                     <div class="ci-links">
@@ -640,6 +567,10 @@
                         <a href="https://github.com/dalroot/antigravity-cleaner/security/dependabot" target="_blank" rel="noopener noreferrer">Dependabot Alerts &rarr;</a>
                     </div>
                 </div>
+            </div>
+
+            <div class="callout-box">
+                <strong>Integrity Verification Note:</strong> Matching a downloaded binary against <code>checksums.txt</code> verifies download integrity relative to the GitHub Release asset, not independent cryptographic provenance on its own, as both files are served from the same release. Users who require full build assurance should compile directly from source.
             </div>
 
             <h3>Independent Verification Commands</h3>
@@ -652,7 +583,7 @@ cd antigravity-cleaner &amp;&amp; go build -o antigravity-cleaner ./cmd/antigrav
             </div>
 
             <div class="callout-box">
-                <strong>Audit References:</strong>
+                <strong>Verification References:</strong>
                 <a href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer">GitHub Security Tab</a> &middot;
                 <a href="https://github.com/dalroot/antigravity-cleaner/security/code-scanning" target="_blank" rel="noopener noreferrer">CodeQL Code Scanning</a> &middot;
                 <a href="https://github.com/dalroot/antigravity-cleaner/actions" target="_blank" rel="noopener noreferrer">GitHub Actions</a> &middot;

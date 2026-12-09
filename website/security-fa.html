@@ -4,11 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ممیزی فنی امنیت و مشخصات تغییرات — Antigravity Cleaner</title>
+    <title>معماری امنیتی و گزارش راستی‌آزمایی — Antigravity Cleaner</title>
 
     <!-- SEO & Metadata -->
     <meta name="description"
-        content="سند ممیزی فنی امنیت Antigravity Cleaner: مدل تهدید، مرزهای دسترسی شبکه و فایل، فهرست دقیق پچ‌های باینری و ASAR، فلگ‌های اجرایی Go، تحلیل ریسک اکانت و لینک‌های بررسی CI/CD.">
+        content="گزارش داخلی معماری امنیتی و راستی‌آزمایی CI/CD برای Antigravity Cleaner: مدل تهدید، مرزهای شبکه، محدوده تغییرات محلی، مکانیزم بکاپ و بازگشت، و بررسی‌های GitHub Actions.">
     <meta name="author" content="dalroot">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://dalroot.github.io/antigravity-cleaner/security-fa.html">
@@ -18,9 +18,9 @@
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://dalroot.github.io/antigravity-cleaner/security-fa.html">
-    <meta property="og:title" content="ممیزی فنی امنیت و مشخصات تغییرات — Antigravity Cleaner">
+    <meta property="og:title" content="معماری امنیتی و گزارش راستی‌آزمایی — Antigravity Cleaner">
     <meta property="og:description"
-        content="مشخصات فنی دقیق تغییرات فایل‌های محلی، فلگ‌های اجرایی Go، مرزهای شبکه و کنترل‌های امنیتی GitHub Actions در Antigravity Cleaner.">
+        content="گزارش فنی داخلی درباره محدوده تغییرات فایل‌های محلی، مرزهای شبکه، سخت‌سازی‌های امنیتی و بررسی‌های خودکار GitHub Actions در Antigravity Cleaner.">
     <meta property="og:image" content="https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/website/og-image.png">
 
     <!-- Fonts & Icons -->
@@ -332,7 +332,7 @@
                         <a href="index.html" class="VPLink nav-link">خانه</a>
                         <a href="index.html#docs" class="VPLink nav-link">مستندات</a>
                         <a href="troubleshooting.html" class="VPLink nav-link">کلینیک خطاها</a>
-                        <a href="security-fa.html" class="VPLink nav-link active">امنیت و ممیزی</a>
+                        <a href="security-fa.html" class="VPLink nav-link active">امنیت و راستی‌آزمایی</a>
                         <a href="blog.html" class="VPLink nav-link">وبلاگ</a>
                     </nav>
                 </div>
@@ -358,20 +358,20 @@
     <main class="audit-container">
         <section class="audit-header">
             <div class="audit-header-top">
-                <span class="audit-kicker">ممیزی فنی امنیت و مشخصات تغییرات (Security Audit)</span>
+                <span class="audit-kicker">گزارش معماری امنیتی و راستی‌آزمایی (Security Architecture &amp; Verification)</span>
                 <a href="security.html" class="lang-pill" hreflang="en">
                     <i class="fas fa-language"></i> English
                 </a>
             </div>
-            <h1>معماری امنیتی، فهرست تغییرات باینری و راستی‌آزمایی زنجیره تامین</h1>
+            <h1>معماری امنیتی، محدوده تغییرات محلی و راستی‌آزمایی زنجیره تامین</h1>
             <p class="audit-lead">
-                این سند مشخصات فنی تغییرات فایل‌های محلی، فلگ‌های اجرایی Go، مرزهای ارتباط شبکه، تحلیل ریسک اکانت و کنترل‌های خودکار CI/CD در Antigravity Cleaner را بر اساس کد منبع مخزن مستند می‌کند.
+                این گزارش فنی داخلی، مرزهای دسترسی فایل‌سیستم و شبکه، محدوده تغییرات محلی، کنترل‌های سخت‌سازی اجرایی، ملاحظات ریسک اکانت و پایپ‌لاین‌های خودکار GitHub CI در Antigravity Cleaner را مستند می‌کند. این سند مبتنی بر بررسی کد منبع و ورک‌فلوهای CI است و جایگزین ممیزی مستقل شخص ثالث یا تست نفوذ نیست.
             </p>
             <div class="meta-strip">
                 <div class="meta-item"><span>مخزن</span><strong>dalroot/antigravity-cleaner</strong></div>
                 <div class="meta-item"><span>لایسنس</span><strong>Apache-2.0</strong></div>
                 <div class="meta-item"><span>پیاده‌سازی</span><strong>Go (CGO_ENABLED=0)</strong></div>
-                <div class="meta-item"><span>مبنای ممیزی</span><strong>بررسی کد منبع و GitHub CI</strong></div>
+                <div class="meta-item"><span>مبنای گزارش</span><strong>بررسی داخلی کد منبع و CI</strong></div>
             </div>
             <div class="badge-row">
                 <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer">
@@ -396,36 +396,35 @@
         </section>
 
         <nav class="audit-toc" aria-label="فهرست بخش‌ها">
-            <a class="toc-link" href="#scope">۱. مدل تهدید و مرزهای شبکه</a>
-            <a class="toc-link" href="#patch-inventory">۲. فهرست پچ‌های باینری و ASAR</a>
-            <a class="toc-link" href="#go-flags">۳. مشخصات فلگ‌های Go</a>
-            <a class="toc-link" href="#account-risk">۴. تحلیل ریسک اکانت</a>
-            <a class="toc-link" href="#supply-chain">۵. ممیزی CI/CD و زنجیره تامین</a>
+            <a class="toc-link" href="#scope">۱. مرزها و سخت‌سازی</a>
+            <a class="toc-link" href="#patch-scope">۲. محدوده تغییرات محلی</a>
+            <a class="toc-link" href="#account-risk">۳. ریسک اکانت و محدودیت‌ها</a>
+            <a class="toc-link" href="#supply-chain">۴. ممیزی CI/CD و زنجیره تامین</a>
         </nav>
 
         <article class="audit-body">
-            <h2 id="scope">۱. مدل تهدید، دسترسی به داده‌ها و مرزهای شبکه</h2>
+            <h2 id="scope">۱. مدل تهدید، مرزهای شبکه و سخت‌سازی اجرایی</h2>
             <p>
-                ابزار Antigravity Cleaner به‌عنوان یک ابزار خط فرمان محلی اجرا می‌شود و زیرفرمان‌های آن مرزهای فایل‌سیستم و شبکه مجزایی دارند:
+                ابزار Antigravity Cleaner به‌عنوان یک ابزار خط فرمان و رابط محلی اجرا می‌شود و زیرفرمان‌های آن مرزهای فایل‌سیستم و شبکه مجزایی دارند:
             </p>
 
             <div class="audit-grid">
                 <div class="audit-card">
                     <h4>عملیات کاملاً محلی (<code>patch</code>، <code>clean</code>، <code>restore</code>)</h4>
                     <p>
-                        هیچ درخواست شبکه‌ای به بیرون ارسال نمی‌کنند. عملیات منحصراً روی باینری‌های نصب‌شده Antigravity، فایل‌های ASAR/JS، تنظیمات <code>settings.json</code> ادیتورها و دایرکتوری‌های کش Chromium روی دیسک انجام می‌شود.
+                        هیچ درخواست شبکه‌ای به بیرون ارسال نمی‌کنند. عملیات منحصراً روی فایل‌های نصب‌شده Antigravity، تنظیمات <code>settings.json</code> ادیتورها و دایرکتوری‌های کش Chromium روی دیسک انجام می‌شود.
                     </p>
                 </div>
                 <div class="audit-card">
                     <h4>دستورات عیب‌یابی و آپدیت (<code>doctor</code>، <code>update</code>)</h4>
                     <p>
-                        دستور <code>doctor</code> هنگام اجرا، پورت‌های پراکسی محلی و دسترسی به سرویس‌های Google DNS / API را تست می‌کند. دستور <code>update</code> برای دریافت نسخه جدید به API گیت‌هاب متصل می‌شود.
+                        دستور <code>doctor</code> هنگام اجرا، پورت‌های پراکسی محلی و دسترسی به سرویس‌های Google DNS/API را تست می‌کند. دستور <code>update</code> برای دریافت نسخه جدید به API گیت‌هاب متصل می‌شود.
                     </p>
                 </div>
                 <div class="audit-card">
-                    <h4>نحوه برخورد با اطلاعات احراز هویت</h4>
+                    <h4>محدوده تله‌متری و اطلاعات احراز هویت</h4>
                     <p>
-                        برنامه فاقد هرگونه تله‌متری، آنالیتیکس یا سرور لاگ‌گیری از راه دور است و رمز عبور یا توکن‌های OAuth گوگل کاربر را برای ارسال به هیچ میزبان خارجی خوانش یا منتقل نمی‌کند.
+                        در بررسی کد منبع پروژه، هیچ سازوکار اختصاصی برای ارسال تله‌متری یا گزارش‌گیری از راه دور توسط خود Antigravity Cleaner شناسایی نشده و رمز عبور یا توکن‌های OAuth کاربر به خارج منتقل نمی‌شوند. این موضوع شامل اجزای شخص ثالث یا سرویس‌های ارائه‌دهنده نیست.
                     </p>
                 </div>
                 <div class="audit-card">
@@ -454,9 +453,9 @@
                 </div>
             </div>
 
-            <h2 id="patch-inventory">۲. فهرست تغییرات باینری و دور زدن محدودیت منطقه‌ای</h2>
+            <h2 id="patch-scope">۲. محدوده تغییرات محلی و سازگاری نسخه‌ها</h2>
             <p>
-                محدودیت منطقه‌ای در Google Antigravity در دو سطح اعمال می‌شود: بررسی صلاحیت سمت کلاینت (خطای <code>HTTP 403</code> / <code>Eligibility check failed</code>) و بررسی GeoIP در لبه سرور (خطای <code>HTTP 400: User location is not supported</code>). تغییرات ابزار در ۵ لایه زیر محدود به گیت‌های کلاینت و مسیریابی پراکسی پروسس است:
+                تغییرات ابزار در ۵ لایه مجزا و بدون دست‌زدن به مخازن کد پروژه‌های کاربر انجام می‌شود. سازگاری به نسخه نصب‌شده IDE/CLI بستگی دارد و در صورت عدم تطابق بیلد، تغییری اعمال نمی‌شود:
             </p>
 
             <div class="audit-table-wrap">
@@ -464,8 +463,8 @@
                     <thead>
                         <tr>
                             <th>لایه هدف</th>
-                            <th>فایل منبع</th>
-                            <th>تغییر دقیق</th>
+                            <th>ماژول منبع</th>
+                            <th>محدوده تغییر</th>
                             <th>بکاپ / بازگشت</th>
                         </tr>
                     </thead>
@@ -473,124 +472,52 @@
                         <tr>
                             <td><strong>۱. سرور هسته</strong><br><code>language_server</code></td>
                             <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/manager.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/manager.go</code></a></td>
-                            <td>تطبیق الگوی بررسی <code>hasValidAuth</code> و پچ کردن بایت‌های دستورالعمل گیت:<br>در <code>x64</code> (<code>managerGateX64</code>): ۶ بایت <code>c6 40 08 01 90 90</code><br>در <code>ARM64</code> (<code>managerGateARM64</code>): ۸ بایت <code>23 00 80 52 03 20 00 39</code></td>
+                            <td>تغییر هدفمند درجا روی دستورالعمل بررسی اعتبارسنجی کلاینت در بیلدهای پشتیبانی‌شده x64/ARM64؛ مابقی باینری دست‌نخورده می‌ماند.</td>
                             <td>بکاپ هم‌جوار <code>.agybak</code> با <code>BackupFile()</code></td>
                         </tr>
                         <tr>
                             <td><strong>۲. باینری CLI</strong><br><code>agy</code></td>
                             <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/cli.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/cli.go</code></a></td>
-                            <td>پچ گیت‌های صلاحیت کلاینت در <code>agy</code>: <code>cliGateX64</code> (۴ بایت <code>48 85 c0 90</code>)، <code>cliGateARM64</code>/<code>w4</code>/<code>w2</code> (۴ بایت)، <code>cliGateAuthX64</code>/<code>ARM64</code> و <code>cliGateHandleAuthX64</code> (۴ بایت <code>48 85 c9 90</code> برای <code>handleAuthResult</code> در CLI <code>v1.5.25+</code>).</td>
+                            <td>تغییر هدفمند گیت‌های بررسی صلاحیت سمت کلاینت در باینری <code>agy</code> برای بیلدهای پشتیبانی‌شده.</td>
                             <td>بکاپ هم‌جوار <code>.agybak</code></td>
                         </tr>
                         <tr>
                             <td><strong>۳. رپر پروسس</strong><br><code>language_server</code></td>
                             <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/wrapper.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/wrapper.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/flags.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/flags.go</code></a></td>
-                            <td>انتقال باینری اصلی به <code>.bin</code> / <code>.bin.exe</code> و نصب رپر جهت تزریق فلگ‌های تاییدشده با <code>DetectSupportedFlags</code> پیش از اجرا.</td>
+                            <td>نگهداری باینری اصلی با پسوند <code>.bin</code> / <code>.bin.exe</code> و تزریق فلگ‌های اجرایی (از جمله <code>--disable_telemetry=true</code> و <code>--disable_log_to_disk=true</code>) تنها پس از بررسی خروجی <code>--help</code> با <code>DetectSupportedFlags()</code>.</td>
                             <td>حذف رپر و بازگردانی باینری اصلی با <code>restore</code></td>
                         </tr>
                         <tr>
                             <td><strong>۴. لایه Electron و IDE</strong><br><code>app.asar</code>، <code>main.js</code>، اکستنشن VS Code</td>
                             <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/asar.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/asar.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/ide.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/ide.go</code></a><br><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/vscode.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/vscode.go</code></a></td>
-                            <td>جایگزینی هم‌طول درجا در <code>app.asar</code>: تغییر <code>level: 'silly'</code> به <code>level: false</code>، قرار دادن <code>writeFn</code> در <code>try/catch</code> و درج <code>return;</code> در <code>initAutoUpdater</code>. پچ <code>resetIsTierGCPTos(),true</code> در <code>main.js</code> و گارد کانال اکستنشن VS Code <code>v1.14.0+</code>.</td>
+                            <td>جایگزینی هم‌طول درجا در <code>app.asar</code> جهت غیرفعال‌سازی لاگ پرحجم کنسول، محافظت از <code>writeFn</code> در برابر خطای <code>write EIO</code> و غیرفعال‌سازی آپدیت خودکار بی‌صدا؛ و تنظیم گارد کانال/کلاینت در <code>main.js</code> و اکستنشن VS Code.</td>
                             <td>بکاپ <code>.agybak</code>؛ آفست‌های آرشیو ASAR ثابت می‌ماند</td>
                         </tr>
                         <tr>
                             <td><strong>۵. مسیریابی شبکه</strong><br>لانچر و <code>agc cli</code></td>
                             <td><a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/proxy/cli_proxy.go" target="_blank" rel="noopener noreferrer"><code>pkg/proxy/cli_proxy.go</code></a></td>
-                            <td>پویش پورت‌های پراکسی محلی (<code>10808</code>، <code>2080</code>، <code>7890</code>، <code>1080</code>) و تزریق <code>--proxy-server</code>، <code>--proxy-bypass-list="&lt;-loopback&gt;"</code>، متغیرهای <code>HTTP_PROXY</code>/<code>HTTPS_PROXY</code>/<code>ALL_PROXY</code> و رپر اختیاری شل <code>agy</code> (<code>AGC_AUTO_FALLBACK=1</code>).</td>
+                            <td>شناسایی پورت‌های پراکسی محلی و تزریق تنظیمات پراکسی در سطح پروسس (<code>--proxy-server</code>، <code>HTTP_PROXY</code>/<code>HTTPS_PROXY</code>/<code>ALL_PROXY</code>) و رپر اختیاری شل <code>agy</code> بدون نیاز به آداپتور TUN.</td>
                             <td>بلوک رپر شل با دستور <code>restore</code> حذف می‌شود</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <h2 id="go-flags">۳. مشخصات فلگ‌های اجرایی Go (<code>language_server</code>)</h2>
-            <p>
-                در فایل <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/flags.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/flags.go</code></a>، تابع <code>DefaultEnterpriseFlagsOptions()</code> فلگ‌های زیر را تعریف می‌کند. پیش از اعمال، تابع <code>DetectSupportedFlags()</code> خروجی <code>&lt;binary&gt; --help</code> را بررسی می‌کند تا فلگ‌های پشتیبانی‌نشده در بیلدهای مختلف حذف شوند و خطای exit status 2 رخ ندهد:
-            </p>
-
-            <div class="audit-table-wrap">
-                <table class="audit-table">
-                    <thead>
-                        <tr>
-                            <th>فلگ</th>
-                            <th>مقدار تنظیم‌شده</th>
-                            <th>اثر مستندشده</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>--disable_telemetry</code></td>
-                            <td><code>true</code></td>
-                            <td>غیرفعال‌سازی تله‌متری کلاینت، ثبت تاریخچه Git و ارسال خودکار لاگ خطاها.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--disable_log_to_disk</code></td>
-                            <td><code>true</code></td>
-                            <td>جلوگیری از نوشتن لاگ‌های حجیم روی دیسک و کاهش خطای استریم <code>write EIO</code>.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--disable_unleash</code></td>
-                            <td><code>true</code></td>
-                            <td>غیرفعال‌سازی ارزیابی ریموت فیچرگیت‌های Unleash و قفل‌های منطقه‌ای.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--use_snapshot_mendelfp</code></td>
-                            <td><code>true</code></td>
-                            <td>استفاده از اسنپ‌شات داخلی آزمایش‌های Mendel به جای استعلام زنده از سرور.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--is_google_internal</code></td>
-                            <td><code>true</code></td>
-                            <td>فعال‌سازی حالت متادیتای داخلی و عبور از بررسی لیست سیاه URL سمت کلاینت.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--jetbox_release_channel</code></td>
-                            <td><code>insiders</code></td>
-                            <td>تنظیم رشته کانال ریلیز ارسالی به <code>language_server</code>.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--stubby_auth_mode</code></td>
-                            <td><code>business_licensed_enterprise</code></td>
-                            <td>تنظیم فلگ حالت احراز هویت Stubby RPC.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--allow_all_sidecars</code></td>
-                            <td><code>true</code></td>
-                            <td>اجازه اجرای پروسس‌های جانبی و سرورهای MCP محلی بدون محدودیت امضا.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--bypass_sidecar_user_config</code></td>
-                            <td><code>true</code></td>
-                            <td>نادیده‌گرفتن محدودیت‌های تنظیمات کاربر برای اجرای سایدکارها.</td>
-                        </tr>
-                        <tr>
-                            <td><code>--use_local_chrome</code> / <code>--browser_eval_env</code> / <code>--local_chrome_headless</code></td>
-                            <td><code>true</code> / <code>true</code> / <code>false</code></td>
-                            <td>تنظیم فلگ‌های یکپارچه‌سازی کروم محلی و محیط ارزیابی مرورگر.</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="callout-box warn">
+                <strong>توجه درباره سازگاری و شرایط استفاده (ToS):</strong> الگوهای باینری و فلگ‌ها بر اساس بیلدهای مشخصی از Antigravity تست شده‌اند و تضمینی برای تطابق با نسخه‌های آینده وجود ندارد. همچنین دستکاری فایل‌های کلاینت شخص ثالث یا عبور ترافیک از پراکسی تابع قوانین استفاده (Terms of Service) و تصمیمات سمت سرور ارائه‌دهنده است.
             </div>
 
-            <h2 id="account-risk">۴. تحلیل ریسک اکانت و عوامل فلگ‌شدن</h2>
-            <p>
-                از منظر امنیت عملیاتی، نشت تله‌متری متناقض، ناپایداری مسیر شبکه و لاگین‌های مکرر OAuth از عوامل رایج تحریک سیستم‌های تشخیص ناهنجاری هستند:
-            </p>
+            <h2 id="account-risk">۳. طراحی کاهش ریسک اکانت و محدودیت‌ها</h2>
             <ul>
-                <li><strong>کاهش تله‌متری و گزارش خطا:</strong> غیرفعال‌سازی تله‌متری کلاینت (<code>--disable_telemetry=true</code>) و لاگ‌های دیسک/کنسول (<code>--disable_log_to_disk=true</code> و <code>level: false</code> در <code>app.asar</code>) از ارسال متادیتای محیط محلی جلوگیری می‌کند.</li>
-                <li><strong>پایداری پراکسی در سطح پروسس:</strong> تزریق <code>--proxy-server=socks5://127.0.0.1:&lt;port&gt;</code> مسیریابی را به پروسس IDE/CLI محدود می‌کند و نسبت به آداپتورهای سراسری TUN، احتمال تغییر ناگهانی IP و قطع استریم‌های gRPC/SSE را کاهش می‌دهد.</li>
+                <li><strong>کاهش تله‌متری و گزارش خطا:</strong> ارسال فلگ‌های <code>--disable_telemetry=true</code> و <code>--disable_log_to_disk=true</code> (در صورت پشتیبانی در بیلد هدف) و غیرفعال‌سازی لاگ کنسول در <code>app.asar</code>، حجم گزارش‌های خطا و متادیتای ارسالی کلاینت را کاهش می‌دهد.</li>
+                <li><strong>مسیریابی پراکسی در سطح پروسس:</strong> محدود کردن پراکسی به پروسس IDE/CLI از تداخل‌های آداپتورهای سراسری TUN و قطعی‌های میانه استریم می‌کاهد.</li>
                 <li><strong>حفظ سشن در پاکسازی پیش‌فرض:</strong> در <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/cleaner/quota.go" target="_blank" rel="noopener noreferrer"><code>pkg/cleaner/quota.go</code></a>، حالت <code>Auto-Fix</code> تابع <code>SurgicalResetCacheOnly()</code> را اجرا می‌کند که کش‌های GPU/DIPS/شبکه را پاک کرده اما <code>Cookies</code>، <code>Local State</code>، <code>app_storage.json</code>، <code>Session Storage</code> و کلیدهای OAuth در <code>state.vscdb</code> را نگه می‌دارد. تنها در ریست صریح <code>429</code> (<code>SurgicalReset429()</code>) توکن‌های سشن پاک می‌شوند.</li>
-                <li><strong>عدم جعل اعتبارنامه یا اشتراک اکانت:</strong> کاربر با حساب گوگل و پراکسی شخصی خود احراز هویت می‌کند؛ ابزار توکن جعلی تولید نمی‌کند.</li>
+                <li><strong>عدم جعل اعتبارنامه:</strong> کاربر با حساب و پراکسی شخصی خود احراز هویت می‌کند؛ هیچ ابزار سمت کلاینتی نمی‌تواند مصونیت قطعی در برابر تصمیمات سمت سرور تضمین کند.</li>
             </ul>
 
-            <div class="callout-box warn">
-                <strong>محدوده و سلب مسئولیت فنی:</strong> دستکاری باینری‌های کلاینت شخص ثالث یا عبور ترافیک از پراکسی همچنان تابع قوانین استفاده (Terms of Service) و سیاست‌های سمت سرور ارائه‌دهنده است. هیچ ابزار سمت کلاینتی نمی‌تواند مصونیت قطعی در برابر تصمیمات سمت سرور تضمین کند.
-            </div>
-
-            <h2 id="supply-chain">۵. راستی‌آزمایی زنجیره تامین و ممیزی‌های CI/CD</h2>
+            <h2 id="supply-chain">۴. راستی‌آزمایی زنجیره تامین و ممیزی‌های CI/CD</h2>
             <p>
-                فایل‌های اجرایی ریلیز به جای سیستم شخصی توسعه‌دهنده، روی زیرساخت عمومی GitHub Actions کامپایل و بررسی می‌شوند. تمام تعاریف ورک‌فلو و لاگ اجراها در مخزن قابل مشاهده است:
+                فایل‌های اجرایی ریلیز روی رانرهای گیت‌هاب کامپایل و بررسی می‌شوند و تعاریف ورک‌فلوها و لاگ اجراها به‌صورت عمومی قابل مشاهده است:
             </p>
 
             <div class="ci-grid">
@@ -638,7 +565,7 @@
                     <div>
                         <h4>Dependabot و Secret Protection</h4>
                         <p>
-                            پایش هفتگی وابستگی‌ها و بدافزارها برای <code>gomod</code> و <code>github-actions</code> با آپدیت‌های امنیتی گروه‌بندی‌شده و اسکن مداوم Secret Protection روی کامیت‌ها.
+                            پایش آسیب‌پذیری‌های وابستگی‌ها (CVE) و به‌روزرسانی‌های امنیتی برای <code>gomod</code> و <code>github-actions</code> از طریق Dependabot، همراه با کنترل‌های Secret Protection در مخزن.
                         </p>
                     </div>
                     <div class="ci-links">
@@ -646,6 +573,10 @@
                         <a href="https://github.com/dalroot/antigravity-cleaner/security/dependabot" target="_blank" rel="noopener noreferrer">هشدارهای Dependabot &larr;</a>
                     </div>
                 </div>
+            </div>
+
+            <div class="callout-box">
+                <strong>توضیح درباره محدودیت SHA-256:</strong> تطبیق فایل دانلودشده با <code>checksums.txt</code> یکپارچگی دانلود را نسبت به فایل‌های همان ریلیز گیت‌هاب بررسی می‌کند؛ اما از آنجا که هر دو فایل از یک منبع منتشر می‌شوند، به‌تنهایی جایگزین امضای دیجیتال یا Provenance مستقل نیست. برای اطمینان کامل، می‌توانید باینری را مستقیماً از کد منبع کامپایل کنید.
             </div>
 
             <h3>دستورات بررسی مستقل</h3>
@@ -658,7 +589,7 @@ cd antigravity-cleaner &amp;&amp; go build -o antigravity-cleaner ./cmd/antigrav
             </div>
 
             <div class="callout-box">
-                <strong>ارجاعات ممیزی:</strong>
+                <strong>ارجاعات راستی‌آزمایی:</strong>
                 <a href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer">تب Security گیت‌هاب</a> &middot;
                 <a href="https://github.com/dalroot/antigravity-cleaner/security/code-scanning" target="_blank" rel="noopener noreferrer">CodeQL Code Scanning</a> &middot;
                 <a href="https://github.com/dalroot/antigravity-cleaner/actions" target="_blank" rel="noopener noreferrer">GitHub Actions</a> &middot;
