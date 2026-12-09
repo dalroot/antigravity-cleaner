@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security, Anti-Ban & Supply-Chain Audit — Antigravity Cleaner</title>
+
+    <!-- SEO & GEO Meta Tags -->
+    <meta name="description"
+        content="How Antigravity Cleaner prevents account flags with Zero-Telemetry, how binaries are transparently built on GitHub Actions with SHA-256 checksums, CodeQL, govulncheck, and -race tests.">
+    <meta name="keywords"
+        content="Antigravity Cleaner security, Antigravity ban safe, Antigravity Zero Telemetry, GitHub Actions reproducible build, CodeQL govulncheck, antigravity-cleaner audit">
+    <meta name="author" content="dalroot">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://dalroot.github.io/antigravity-cleaner/security.html">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://dalroot.github.io/antigravity-cleaner/security.html">
+    <meta property="og:title" content="Security, Anti-Ban & Supply-Chain Audit — Antigravity Cleaner">
+    <meta property="og:description"
+        content="Why Antigravity Cleaner protects your account from telemetry leaks and why every release binary is verifiable via GitHub Actions, CodeQL, govulncheck, and SHA-256 checksums.">
+    <meta property="og:image" content="https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/website/og-image.png">
+
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" type="image/png" href="assets/icon.png">
+    <link rel="stylesheet" href="styles.css?v=5.3.1-pro">
+
+    <style>
+        .article-container {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: calc(var(--vp-nav-height) + 36px) 24px 80px;
+        }
+        .article-body {
+            color: var(--vp-c-text-1);
+            line-height: 1.85;
+            font-size: 1.04rem;
+        }
+        .article-body h2 {
+            color: var(--vp-c-text-1);
+            margin: 42px 0 16px;
+            font-size: 1.55rem;
+            border-bottom: 1px solid var(--vp-c-divider);
+            padding-bottom: 10px;
+        }
+        .article-body h3 {
+            color: var(--vp-c-brand);
+            margin: 26px 0 10px;
+            font-size: 1.2rem;
+        }
+        .article-body p, .article-body li {
+            color: var(--vp-c-text-2);
+        }
+        .article-body ul {
+            padding-left: 22px;
+            margin: 12px 0 20px;
+        }
+        .article-body li {
+            margin-bottom: 10px;
+        }
+        .trust-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin: 24px 0 32px;
+        }
+        .trust-card {
+            background: var(--vp-c-bg-soft);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .trust-card h4 {
+            margin: 0 0 8px;
+            color: var(--vp-c-text-1);
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .trust-card p {
+            margin: 0;
+            font-size: 0.93rem;
+            color: var(--vp-c-text-2);
+            line-height: 1.65;
+        }
+        .code-card {
+            background: var(--vp-c-bg-alt);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 10px;
+            padding: 16px 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            color: var(--vp-c-text-1);
+            margin: 16px 0 24px;
+        }
+        .badge-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 18px 0 28px;
+        }
+        .sec-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            background: var(--vp-c-bg-soft);
+            border: 1px solid var(--vp-c-divider);
+            color: var(--vp-c-text-1);
+            text-decoration: none;
+        }
+        .sec-badge:hover {
+            border-color: var(--vp-c-brand);
+        }
+        .fa-section {
+            font-family: 'Vazirmatn', 'Inter', sans-serif;
+            background: var(--vp-c-bg-soft);
+            border: 1px solid var(--vp-c-divider);
+            border-radius: 14px;
+            padding: 24px 26px;
+            margin-top: 42px;
+            line-height: 2;
+        }
+        .fa-section h2 {
+            margin-top: 0;
+            border-bottom: 1px solid var(--vp-c-divider);
+            padding-bottom: 10px;
+        }
+        .fa-section ul {
+            padding-right: 22px;
+            padding-left: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-animation"></div>
+
+    <header class="VPNav">
+        <div class="VPNav-wrapper">
+            <div class="VPNav-container">
+                <a href="index.html" class="VPNavBarTitle">
+                    <img src="assets/logo.png" alt="Antigravity Cleaner Logo" class="VPImage logo" width="24" height="24">
+                    <span class="title">Antigravity Cleaner</span>
+                    <span class="version-badge">v5</span>
+                </a>
+
+                <div class="VPNavBarContent">
+                    <nav class="VPNavBarMenu" aria-label="Main Navigation">
+                        <a href="index.html" class="VPLink nav-link">Home</a>
+                        <a href="index.html#docs" class="VPLink nav-link">Documentation</a>
+                        <a href="troubleshooting.html" class="VPLink nav-link">Error Clinic</a>
+                        <a href="security.html" class="VPLink nav-link active">Security</a>
+                        <a href="blog.html" class="VPLink nav-link">Blog</a>
+                    </nav>
+                </div>
+
+                <div class="VPNavBarExtra">
+                    <button class="VPSwitch VPSwitchAppearance" id="themeToggle" type="button" aria-label="Toggle theme">
+                        <span class="check">
+                            <span class="icon">
+                                <svg class="sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                                <svg class="moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+                            </span>
+                        </span>
+                    </button>
+
+                    <a href="https://github.com/dalroot/antigravity-cleaner" target="_blank" rel="noopener noreferrer" class="VPNavBarSocialLink" aria-label="GitHub">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                    </a>
+
+                    <a href="index.html#download" class="VPButton medium brand">
+                        Download Free
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="article-container">
+        <span style="color: var(--vp-c-brand); font-weight: 600; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Security &amp; Privacy Architecture</span>
+        <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.5rem); color: var(--vp-c-text-1); margin: 14px 0 18px; line-height: 1.3;">
+            Security Audit, Zero-Telemetry &amp; Why Antigravity Cleaner Prevents Account Flags
+        </h1>
+
+        <div class="badge-row">
+            <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/actions" target="_blank" rel="noopener noreferrer">
+                <i class="fas fa-cogs" style="color: var(--vp-c-brand);"></i> Built on GitHub Actions
+            </a>
+            <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer">
+                <i class="fas fa-shield-alt" style="color: #10b981;"></i> CodeQL &amp; Security Tab
+            </a>
+            <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/workflows/security.yml" target="_blank" rel="noopener noreferrer">
+                <i class="fas fa-bug" style="color: #f59e0b;"></i> govulncheck + Race Tests
+            </a>
+            <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/releases" target="_blank" rel="noopener noreferrer">
+                <i class="fas fa-fingerprint" style="color: #8b5cf6;"></i> SHA-256 Checksums
+            </a>
+        </div>
+
+        <article class="article-body">
+            <p>
+                Developers rightly ask two critical questions before running any system utility alongside Google Antigravity:
+                <strong>1) Can it trigger an account ban?</strong> and <strong>2) Is the binary itself safe and free of backdoors?</strong>
+                Here is the exact technical answer, backed by our open-source codebase and automated CI/CD security pipelines.
+            </p>
+
+            <h2>1. Why Antigravity Cleaner Prevents Account Flags (Instead of Causing Them)</h2>
+            <p>
+                Antigravity Cleaner does <strong>not</strong> inject fake tokens, share accounts, or abuse upstream APIs. Instead, it eliminates the exact client-side telemetry leaks and unstable network patterns that get developer accounts flagged:
+            </p>
+
+            <div class="trust-grid">
+                <div class="trust-card">
+                    <h4><i class="fas fa-eye-slash" style="color: #10b981;"></i> Zero-Telemetry Enforcement</h4>
+                    <p>
+                        Passes <code>--disable_telemetry=true</code> to <code>language_server</code> and applies the Zero-Log ASAR shield to <code>app.asar</code>, preventing verbose error dumps, git logs, and local environment fingerprints from phoning home.
+                    </p>
+                </div>
+                <div class="trust-card">
+                    <h4><i class="fas fa-network-wired" style="color: #3b82f6;"></i> Clean Process-Level Proxy</h4>
+                    <p>
+                        Routes Antigravity via clean local socket forwarding (<code>--proxy-server=socks5://127.0.0.1:&lt;port&gt;</code>) rather than leaky system-wide TUN adapters that drop SSE/gRPC streams and trigger IP-mismatch anomalies.
+                    </p>
+                </div>
+                <div class="trust-card">
+                    <h4><i class="fas fa-user-shield" style="color: #8b5cf6;"></i> Session-Preserving Clean</h4>
+                    <p>
+                        <code>Auto-Fix</code> and <code>Surgical Clean</code> clear corrupted 429 quota/DIPS/GPU caches while preserving active <code>Cookies</code>, <code>Preferences</code>, and OAuth sessions — avoiding suspicious repeated fresh logins.
+                    </p>
+                </div>
+                <div class="trust-card">
+                    <h4><i class="fas fa-wifi" style="color: #f59e0b;"></i> 100% Offline Operation</h4>
+                    <p>
+                        All patches operate strictly on local files on your disk. Antigravity Cleaner has zero telemetry, zero remote command servers, and never reads or transmits your Google credentials.
+                    </p>
+                </div>
+            </div>
+
+            <h2>2. Verifiable Supply-Chain Security (GitHub Actions &amp; Security Tab)</h2>
+            <p>
+                You do not have to trust any developer's word or a binary compiled on a private machine. Every release of Antigravity Cleaner is built, tested, and scanned publicly on GitHub infrastructure:
+            </p>
+
+            <ul>
+                <li><strong>Public GitHub-Hosted Release Builds (<code>.github/workflows/release.yml</code>):</strong> Every binary for Linux (<code>amd64</code>/<code>arm64</code>), macOS (<code>amd64</code>/<code>arm64</code>), and Windows (<code>amd64</code>) is compiled cleanly from public source using <code>CGO_ENABLED=0</code> on GitHub's <code>ubuntu-latest</code> runners after running <code>go test -v ./...</code>.</li>
+                <li><strong>SHA-256 Verification (<code>checksums.txt</code>):</strong> Every GitHub Release publishes a <code>checksums.txt</code> generated directly inside the CI job so anyone can verify binary integrity.</li>
+                <li><strong>GitHub CodeQL Static Analysis (<code>.github/workflows/codeql.yml</code>):</strong> Runs CodeQL with <code>security-extended</code> and <code>security-and-quality</code> queries on every push, pull request, and weekly cron, reporting directly to the repository's <strong>Security</strong> tab.</li>
+                <li><strong>Vulnerability &amp; Concurrency Audit (<code>.github/workflows/security.yml</code>):</strong> Runs <code>go vet ./...</code>, <code>go test -v -race ./...</code> (race detector), and <code>govulncheck -mode=source ./...</code> on every push, PR, and weekly schedule.</li>
+                <li><strong>Atomic Backups &amp; Instant Rollback:</strong> Every patched asset gets a side-by-side <code>.agybak</code> backup. Running <code>antigravity-cleaner restore</code> restores 100% pristine files in seconds.</li>
+            </ul>
+
+            <h3>Verify Any Downloaded Binary Yourself</h3>
+            <div class="code-card">
+# Download checksums.txt from the GitHub Release and verify:<br>
+sha256sum -c checksums.txt --ignore-missing<br><br>
+# Or build directly from source in 10 seconds:<br>
+git clone https://github.com/dalroot/antigravity-cleaner.git<br>
+cd antigravity-cleaner &amp;&amp; go build -o antigravity-cleaner ./cmd/antigravity
+            </div>
+
+            <div class="fa-section" dir="rtl">
+                <h2><i class="fas fa-shield-alt" style="color: #10b981;"></i> خلاصه فارسی: چرا Antigravity Cleaner امن است و جلوی بن شدن را می‌گیرد؟</h2>
+                <ul>
+                    <li><strong>نه تنها باعث بن نمی‌شود، بلکه ریسک فلگ شدن را کم می‌کند:</strong> با فعال‌سازی <code>--disable_telemetry=true</code> و پچ <strong>Zero-Log ASAR</strong> جلوی ارسال لاگ‌های خطا، اطلاعات محیطی و تله‌متری به سرورهای گوگل را می‌گیرد و به جای VPNهای ناپایدار TUN از پراکسی مستقیم سوکت (<code>127.0.0.1</code>) استفاده می‌کند تا IP و سشن شما وسط کار دچار پرش و ناهماهنگی نشود.</li>
+                    <li><strong>حفظ سشن به جای لاگین‌های مکرر مشکوک:</strong> پاکسازی هوشمند فقط کش‌های خراب 429 و DIPS را حذف می‌کند و کوکی‌ها و لاگین معتبر شما را دست‌نخورده نگه می‌دارد.</li>
+                    <li><strong>ساخت شفاف روی GitHub Actions (نه سیستم شخصی):</strong> تمام باینری‌های ویندوز، مک و لینوکس مستقیماً از روی سورس عمومی داخل سرورهای گیت‌هاب همراه با تست کامل و فایل <code>checksums.txt</code> (SHA-256) بیلد می‌شوند.</li>
+                    <li><strong>اسکن‌های امنیتی خودکار در تب Security گیت‌هاب:</strong> پروژه به صورت خودکار روی هر آپدیت و به شکل هفتگی با <strong>GitHub CodeQL</strong>، <strong>govulncheck</strong>، <code>go vet</code> و تست‌های <code>-race</code> بررسی می‌شود و هیچ کد بسته یا دسترسی به اطلاعات اکانت شما ندارد.</li>
+                    <li><strong>بازگشت آنی:</strong> قبل از هر تغییر بکاپ خودکار <code>.agybak</code> ساخته می‌شود و با دستور <code>antigravity-cleaner restore</code> همه‌چیز به حالت اورجینال برمی‌گردد.</li>
+                </ul>
+            </div>
+
+            <div class="star-banner" style="margin-top: 40px;">
+                <div>
+                    <strong style="color: var(--vp-c-text-1);">Inspect the Workflows &amp; Security Tab Yourself</strong>
+                    <p style="color: var(--vp-c-text-2); margin-top: 5px; font-size: 0.9rem;">100% Apache-2.0 Open Source — Audit every commit, workflow run, and security check on GitHub.</p>
+                </div>
+                <a href="https://github.com/dalroot/antigravity-cleaner/security" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="white-space: nowrap;">
+                    <i class="fab fa-github"></i> View Security Tab
+                </a>
+            </div>
+        </article>
+    </main>
+
+    <footer class="VPHomeFooter">
+        <div class="footer-simple-wrap">
+            <div class="footer-main-row">
+                <div class="footer-brand-info">
+                    <div class="footer-brand">
+                        <img src="assets/logo.png" alt="Antigravity Cleaner Logo" class="footer-logo" width="22" height="22">
+                        <span class="footer-brand-name">Antigravity Cleaner</span>
+                    </div>
+                    <p class="brand-tagline">Autonomous open-source utility for Google Antigravity IDE.</p>
+                </div>
+                <div class="footer-actions-wrap">
+                    <a href="index.html#docs" class="footer-doc-btn">
+                        📖 <span>Documentation</span>
+                    </a>
+                </div>
+            </div>
+            <div class="footer-divider"></div>
+            <div class="footer-bottom-row">
+                <div class="footer-meta">
+                    <p class="copyright">Released under the Apache 2.0 License. Open-source &amp; 100% offline.</p>
+                    <p class="manifesto-text">"Dedicated to every developer filtered from within and sanctioned from without. Code knows no borders." — <strong>@dalroot</strong></p>
+                </div>
+                <nav class="footer-nav-links" aria-label="Footer Navigation">
+                    <a href="index.html" class="f-link">Home</a>
+                    <a href="index.html#docs" class="f-link">Documentation</a>
+                    <a href="troubleshooting.html" class="f-link">Error Clinic</a>
+                    <a href="security.html" class="f-link">Security</a>
+                    <a href="blog.html" class="f-link">Blog</a>
+                    <a href="https://github.com/dalroot/antigravity-cleaner" target="_blank" rel="noopener noreferrer" class="f-link">GitHub</a>
+                    <a href="https://t.me/dallrep" target="_blank" rel="noopener noreferrer" class="f-link telegram-link">📢 Telegram: @dallrep</a>
+                </nav>
+            </div>
+        </div>
+    </footer>
+    <script src="script.js"></script>
+</body>
+
+</html>

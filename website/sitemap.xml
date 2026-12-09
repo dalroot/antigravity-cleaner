@@ -26,6 +26,14 @@
     <priority>0.90</priority>
   </url>
 
+  <!-- Security, Zero-Telemetry & Supply-Chain Audit -->
+  <url>
+    <loc>https://dalroot.github.io/antigravity-cleaner/security.html</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.92</priority>
+  </url>
+
   <!-- Technical Guides & Blog Hub -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/blog.html</loc>
