@@ -29,6 +29,19 @@ var (
 	asarUpdaterTarget = []byte("function initAutoUpdater(isHeadless, settingsService) {\n    // In dev mode (npm start), electron-updater skips checks because the app")
 	// asarUpdaterPatched: Anti-Update shield neutralizing silent background updates with exact same length (127 bytes)
 	asarUpdaterPatched = []byte("function initAutoUpdater(isHeadless, settingsService) {\n    return; // In dev mode (npm start), electron-updater skips checks because")
+
+	// asarUpdaterV239Target: electron-updater initialization in dist/updater.js for Antigravity v2.39.0+ (107 bytes)
+	asarUpdaterV239Target = []byte("function initAutoUpdater(isHeadless, settingsService) {\n    installingUpdate = false;\n    // In dev mode")
+	// asarUpdaterV239Patched: Anti-Update shield for v2.39.0+ with exact same length (107 bytes)
+	asarUpdaterV239Patched = []byte("function initAutoUpdater(isHeadless, settingsService) {\n    return;                  \n    // In dev mode")
+
+	updaterVariants = []struct {
+		target  []byte
+		patched []byte
+	}{
+		{asarUpdaterTarget, asarUpdaterPatched},
+		{asarUpdaterV239Target, asarUpdaterV239Patched},
+	}
 )
 
 // FindAntigravityAsar searches for app.asar in standard Antigravity installation paths
@@ -106,9 +119,11 @@ func PatchAsarZeroLog(asarPath string) (string, error) {
 	}
 
 	// 3. Patch initAutoUpdater if present (Anti-Update Shield)
-	idxUpdater := bytes.Index(patched, asarUpdaterTarget)
-	if idxUpdater != -1 && len(asarUpdaterTarget) == len(asarUpdaterPatched) {
-		copy(patched[idxUpdater:idxUpdater+len(asarUpdaterPatched)], asarUpdaterPatched)
+	for _, v := range updaterVariants {
+		if idxUpdater := bytes.Index(patched, v.target); idxUpdater != -1 && len(v.target) == len(v.patched) {
+			copy(patched[idxUpdater:idxUpdater+len(v.patched)], v.patched)
+			break
+		}
 	}
 
 	if err := AtomicWrite(asarPath, patched); err != nil {
@@ -150,11 +165,21 @@ func PatchAsarAntiUpdate(asarPath string) (string, error) {
 		return "", fmt.Errorf("failed to read %s: %w", asarPath, err)
 	}
 
-	idxUpdater := bytes.Index(data, asarUpdaterTarget)
+	idxUpdater := -1
+	var matchedPatched []byte
+	for _, v := range updaterVariants {
+		if idx := bytes.Index(data, v.target); idx != -1 && len(v.target) == len(v.patched) {
+			idxUpdater = idx
+			matchedPatched = v.patched
+			break
+		}
+	}
 	if idxUpdater == -1 {
-		if bytes.Contains(data, asarUpdaterPatched) {
-			neutralizeAppUpdateYml(asarPath)
-			return fmt.Sprintf("Already patched: %s (Anti-Update Shield active)", filepath.Base(asarPath)), nil
+		for _, v := range updaterVariants {
+			if bytes.Contains(data, v.patched) {
+				neutralizeAppUpdateYml(asarPath)
+				return fmt.Sprintf("Already patched: %s (Anti-Update Shield active)", filepath.Base(asarPath)), nil
+			}
 		}
 		neutralizeAppUpdateYml(asarPath)
 		return fmt.Sprintf("Note: initAutoUpdater target signature not found in %s, neutralized app-update.yml", filepath.Base(asarPath)), nil
@@ -166,7 +191,7 @@ func PatchAsarAntiUpdate(asarPath string) (string, error) {
 
 	patched := make([]byte, len(data))
 	copy(patched, data)
-	copy(patched[idxUpdater:idxUpdater+len(asarUpdaterPatched)], asarUpdaterPatched)
+	copy(patched[idxUpdater:idxUpdater+len(matchedPatched)], matchedPatched)
 
 	if err := AtomicWrite(asarPath, patched); err != nil {
 		return "", fmt.Errorf("failed to write patched app.asar: %w", err)
@@ -176,4 +201,28 @@ func PatchAsarAntiUpdate(asarPath string) (string, error) {
 	ClearIdeCache()
 
 	return fmt.Sprintf("Successfully applied Anti-Update Shield to %s (background updates permanently frozen)", filepath.Base(asarPath)), nil
+}
+
+// CheckAsarPatchStatus checks whether app.asar has the Zero-Log and Anti-Update patches applied.
+func CheckAsarPatchStatus(asarPath string) (zeroLog bool, antiUpdate bool) {
+	if asarPath == "" {
+		asarPath = FindAntigravityAsar()
+		if asarPath == "" {
+			return false, false
+		}
+	}
+
+	data, err := os.ReadFile(asarPath)
+	if err != nil {
+		return false, false
+	}
+
+	zeroLog = bytes.Contains(data, asarConsolePatched) || bytes.Contains(data, []byte("level: false"))
+	for _, v := range updaterVariants {
+		if bytes.Contains(data, v.patched) {
+			antiUpdate = true
+			break
+		}
+	}
+	return zeroLog, antiUpdate
 }
