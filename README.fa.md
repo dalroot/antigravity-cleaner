@@ -211,9 +211,9 @@ irm https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/install.p
 **بله، امنیت نرم‌افزار به صورت ۱۰۰٪ متن‌باز و شفاف قابل حسابرسی است:**
 1. **عملکرد کاملاً آفلاین:** پچ و پاکسازی بدون نیاز به ذره‌ای اینترنت و منحصراً روی آدرس محلی `127.0.0.1` انجام می‌شود.
 2. **زبان Go خالص (بدون وابستگی):** یک فایل مستقل تک‌باینری بدون فایل‌های مشکوک DLL یا اسکریپت‌های پایتونی خارجی.
-3. **گذراندن ۱۰۰٪ ممیزی‌های امنیتی گیت‌هاب:** بررسی مداوم با اسکنرهای CodeQL و Govulncheck در [`.github/workflows/security.yml`](.github/workflows/security.yml).
+3. **ممیزی‌های امنیتی خودکار گیت‌هاب:** بررسی مداوم با CodeQL، `govulncheck`، `go vet`، تست‌های `-race` ([`.github/workflows/security.yml`](.github/workflows/security.yml))، Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) و تایید هش‌های SHA-256.
 4. **حفظ کامل تاریخچه گفتگوها:** بدون دست‌زدن به فایل‌های حیاتی چت و پروژه‌ها در `User/globalStorage`.
-5. **معماری معتبر:** مستندشده در [`.github/SECURITY.md`](.github/SECURITY.md) و [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+5. **معماری و ممیزی فنی:** مستندشده در [ممیزی امنیت (فارسی)](https://dalroot.github.io/antigravity-cleaner/security-fa.html) / [Security Audit (EN)](https://dalroot.github.io/antigravity-cleaner/security.html)، [`.github/SECURITY.md`](.github/SECURITY.md) و [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 </details>
 

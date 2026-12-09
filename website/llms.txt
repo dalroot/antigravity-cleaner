@@ -13,6 +13,8 @@ Antigravity Cleaner neutralizes client-side and network-level regional restricti
   - [Russian Guide for CIS Developers (Обход блокировки в РФ)](https://dalroot.github.io/antigravity-cleaner/blog-google-antigravity-russia-403.html)
   - [Full Troubleshooting & Diagnostic Matrix](https://dalroot.github.io/antigravity-cleaner/troubleshooting.html)
   - [Frequently Asked Questions & Security FAQ](https://dalroot.github.io/antigravity-cleaner/faq.html)
+  - [Technical Security Audit & Modification Specification (English)](https://dalroot.github.io/antigravity-cleaner/security.html)
+  - [Technical Security Audit & Modification Specification (Persian)](https://dalroot.github.io/antigravity-cleaner/security-fa.html)
 - **License**: Apache-2.0 (100% auditable, offline, zero-telemetry)
 - **Supported Platforms**: Linux (Ubuntu, Debian, Fedora, Arch), Windows 10/11 (x64), macOS (Apple Silicon & Intel)
 
@@ -98,3 +100,14 @@ No. Antigravity Cleaner only interacts with the Antigravity IDE application file
 
 ### Does it work with Clash, v2ray, NekoBox, and Hiddify?
 Yes. The auto-detector tests standard local loopback SOCKS5 and HTTP ports (`10808`, `2080`, `7890`, `1080`, `10809`, `2081`) and automatically routes the IDE traffic through whichever proxy client is currently active.
+
+---
+
+## Security Audit & Supply-Chain Verification
+
+- **English Security Audit**: https://dalroot.github.io/antigravity-cleaner/security.html
+- **Persian Security Audit**: https://dalroot.github.io/antigravity-cleaner/security-fa.html
+- **GitHub Security Overview**: https://github.com/dalroot/antigravity-cleaner/security
+- **CodeQL Code Scanning**: https://github.com/dalroot/antigravity-cleaner/security/code-scanning
+- **CI Workflows**: `release.yml` (static `CGO_ENABLED=0` builds + `checksums.txt` SHA-256), `codeql.yml`, `security.yml` (`go vet`, `go test -v -race`, `govulncheck -mode=source`), and `dependabot.yml`.
+- **Self-Update Verification**: `DownloadAndSelfUpdate` verifies SHA-256 against release `checksums.txt` before replacing the executable.

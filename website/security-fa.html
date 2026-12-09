@@ -386,6 +386,9 @@
                 <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/release.yml" target="_blank" rel="noopener noreferrer">
                     <i class="fas fa-cogs"></i> اکشن Release
                 </a>
+                <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/dependabot.yml" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-robot"></i> Dependabot
+                </a>
                 <a class="sec-badge" href="https://github.com/dalroot/antigravity-cleaner/releases" target="_blank" rel="noopener noreferrer">
                     <i class="fas fa-fingerprint"></i> هش‌های SHA-256
                 </a>
@@ -429,6 +432,24 @@
                     <h4>بازگشت‌پذیری و نوشتن اتمیک</h4>
                     <p>
                         در <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/pkg/patcher/atomic.go" target="_blank" rel="noopener noreferrer"><code>pkg/patcher/atomic.go</code></a>، پیش از جایگزینی هر فایل از طریق <code>AtomicWrite()</code>، نسخه پشتیبان با پسوند <code>.agybak</code> در کنار فایل اصلی ایجاد می‌شود. دستور <code>antigravity-cleaner restore</code> فایل‌های اصلی را بازگردانده و رپر شل را حذف می‌کند.
+                    </p>
+                </div>
+                <div class="audit-card">
+                    <h4>کنترل یکپارچگی خودآپدیت (<code>updater.go</code>)</h4>
+                    <p>
+                        تابع <code>DownloadAndSelfUpdate()</code> فایل <code>checksums.txt</code> همان ریلیز گیت‌هاب را دریافت کرده و پیش از جایگزینی باینری، هش SHA-256 فایل دانلودشده را تطبیق می‌دهد.
+                    </p>
+                </div>
+                <div class="audit-card">
+                    <h4>سخت‌سازی رابط وب لوکال و IPC</h4>
+                    <p>
+                        سرور لوکال GUI هدرهای <code>Host</code>/<code>Origin</code> و توکن <code>X-CSRF-Token</code> را بررسی می‌کند (<code>pkg/gui/server.go</code>)، پروفایل کرومیوم را با پرمیشن <code>0700</code> می‌سازد (<code>pkg/gui/launcher.go</code>) و در لینوکس فقط سوکت‌های متعلق به <code>inode</code> همان PID را اسکن می‌کند (<code>pkg/quota/quota.go</code>).
+                    </p>
+                </div>
+                <div class="audit-card">
+                    <h4>کنترل فایل‌سیستم، پروسس و لاگ</h4>
+                    <p>
+                        اعتبارسنجی نام اکانت در برابر Path Traversal (<code>pkg/account/manager.go</code>)، تطبیق UID مالک پروسس در لینوکس (<code>pkg/patcher/discovery.go</code>)، حفظ پرمیشن <code>settings.json</code> (<code>pkg/proxy/cli_proxy.go</code>)، ماسک‌کردن اطلاعات احراز هویت پراکسی در گزارش <code>doctor</code> و محدودسازی بیلد محلی <code>install.sh</code>.
                     </p>
                 </div>
             </div>
@@ -610,6 +631,19 @@
                     <div class="ci-links">
                         <a href="https://github.com/dalroot/antigravity-cleaner/actions/workflows/security.yml" target="_blank" rel="noopener noreferrer">اجراهای ورک‌فلو &larr;</a>
                         <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/workflows/security.yml" target="_blank" rel="noopener noreferrer">security.yml &larr;</a>
+                    </div>
+                </div>
+
+                <div class="ci-card">
+                    <div>
+                        <h4>Dependabot و Secret Protection</h4>
+                        <p>
+                            پایش هفتگی وابستگی‌ها و بدافزارها برای <code>gomod</code> و <code>github-actions</code> با آپدیت‌های امنیتی گروه‌بندی‌شده و اسکن مداوم Secret Protection روی کامیت‌ها.
+                        </p>
+                    </div>
+                    <div class="ci-links">
+                        <a href="https://github.com/dalroot/antigravity-cleaner/blob/main/.github/dependabot.yml" target="_blank" rel="noopener noreferrer">dependabot.yml &larr;</a>
+                        <a href="https://github.com/dalroot/antigravity-cleaner/security/dependabot" target="_blank" rel="noopener noreferrer">هشدارهای Dependabot &larr;</a>
                     </div>
                 </div>
             </div>

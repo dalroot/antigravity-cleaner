@@ -209,9 +209,9 @@ Below are quick solutions for common questions. For the complete, screenshot-bac
 **Yes. Security is 100% auditable directly in source code:**
 1. **Fully Offline Execution:** Cleaner requires zero internet access during patching and cleaning. It operates strictly on `127.0.0.1`.
 2. **Pure Go (Zero Dependencies):** Single compiled binary without external runtime or dynamic Python imports.
-3. **100% Passing GitHub Security Audits:** Continuous automated CodeQL and Govulncheck scans in [`.github/workflows/security.yml`](.github/workflows/security.yml).
+3. **Automated GitHub Security Audits:** Continuous CodeQL, `govulncheck`, `go vet`, `-race` tests ([`.github/workflows/security.yml`](.github/workflows/security.yml)), Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)), and SHA-256 `checksums.txt` verification.
 4. **Chat & Project Preservation:** Preserves `User/globalStorage` and project files during quota flushes.
-5. **Auditable Architecture:** Documented in [`.github/SECURITY.md`](.github/SECURITY.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+5. **Auditable Architecture & Security Audit:** Documented in [Security Audit (EN)](https://dalroot.github.io/antigravity-cleaner/security.html) / [ممیزی امنیت (FA)](https://dalroot.github.io/antigravity-cleaner/security-fa.html), [`.github/SECURITY.md`](.github/SECURITY.md), and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 </details>
 
