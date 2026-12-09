@@ -13,8 +13,11 @@ import (
 func LaunchWindow(url string) error {
 	var cmd *exec.Cmd
 
-	// Temporary isolated directory ensures Chromium respects --window-size and does not inherit maximized state
-	tempProfile := os.TempDir() + "/antigravity-gui-profile"
+	// Temporary isolated directory with 0700 permissions ensures Chromium respects --window-size and prevents shared /tmp tampering
+	tempProfile, err := os.MkdirTemp("", "antigravity-gui-profile-*")
+	if err != nil {
+		tempProfile = fmt.Sprintf("%s/antigravity-gui-profile-%d", os.TempDir(), os.Getpid())
+	}
 
 	switch runtime.GOOS {
 	case "windows":

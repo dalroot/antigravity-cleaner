@@ -148,10 +148,21 @@ func copyDir(src, dst string, excludeNames []string) error {
 	return nil
 }
 
+// validateAccountName ensures an account profile name cannot escape storageDir.
+func validateAccountName(name string) error {
+	if name == "" || name == "." || name == ".." {
+		return fmt.Errorf("invalid account name")
+	}
+	if strings.ContainsAny(name, `/\`) || strings.Contains(name, "..") || filepath.Base(name) != name {
+		return fmt.Errorf("invalid account name %q: path separators and traversal segments are not allowed", name)
+	}
+	return nil
+}
+
 // SaveAccount captures current Antigravity session (either Standalone Hub or IDE) and saves under name
 func SaveAccount(name string, dbPath string) error {
-	if name == "" {
-		return fmt.Errorf("account name cannot be empty")
+	if err := validateAccountName(name); err != nil {
+		return err
 	}
 
 	storageDir, err := GetStorageDir()
@@ -306,6 +317,9 @@ func SaveAccount(name string, dbPath string) error {
 
 // SwitchAccount restores credentials for name into Antigravity Hub or IDE
 func SwitchAccount(name string, dbPath string) error {
+	if err := validateAccountName(name); err != nil {
+		return err
+	}
 	storageDir, err := GetStorageDir()
 	if err != nil {
 		return err
@@ -479,6 +493,9 @@ func ListAccounts() ([]AccountSummary, error) {
 
 // DeleteAccount removes a saved account profile
 func DeleteAccount(name string) error {
+	if err := validateAccountName(name); err != nil {
+		return err
+	}
 	storageDir, err := GetStorageDir()
 	if err != nil {
 		return err

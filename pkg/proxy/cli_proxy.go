@@ -174,8 +174,12 @@ func ConfigureEditorProxies(customProxy string) ([]string, error) {
 		if err != nil {
 			continue
 		}
+		mode := os.FileMode(0600)
+		if info, statErr := os.Stat(ed.File); statErr == nil {
+			mode = info.Mode().Perm()
+		}
 		tmp := ed.File + ".agctmp"
-		if err := os.WriteFile(tmp, append(out, '\n'), 0644); err != nil {
+		if err := os.WriteFile(tmp, append(out, '\n'), mode); err != nil {
 			_ = os.Remove(tmp)
 			continue
 		}

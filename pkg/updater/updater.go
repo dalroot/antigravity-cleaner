@@ -2,7 +2,9 @@ package updater
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -219,6 +221,12 @@ func DownloadAndSelfUpdate(release *GitHubRelease, progressCb func(downloaded, t
 		return fmt.Errorf("failed to close update file: %w", cErr)
 	}
 
+	// Verify SHA-256 checksum against release checksums.txt before replacing binary
+	if err := verifyReleaseChecksum(client, release, assetName, tmpFile); err != nil {
+		_ = os.Remove(tmpFile)
+		return fmt.Errorf("update integrity verification failed: %w", err)
+	}
+
 	// Ensure executable permissions
 	_ = os.Chmod(tmpFile, 0755)
 
@@ -279,4 +287,67 @@ func syncSiblingExecutable(srcExe, dir, siblingName string) {
 	if err := os.Rename(tmp, dst); err != nil {
 		_ = os.Remove(tmp)
 	}
+}
+
+// verifyReleaseChecksum downloads checksums.txt from the release and verifies the SHA-256 hash of filePath.
+func verifyReleaseChecksum(client *http.Client, release *GitHubRelease, assetName, filePath string) error {
+	var checksumURL string
+	for _, a := range release.Assets {
+		if a.Name == "checksums.txt" {
+			checksumURL = a.DownloadURL
+			break
+		}
+	}
+	if checksumURL == "" {
+		return fmt.Errorf("checksums.txt not found in release %s", release.TagName)
+	}
+
+	req, err := http.NewRequestWithContext(context.Background(), "GET", checksumURL, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "Antigravity-Cleaner-Updater")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("failed to download checksums.txt: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("checksums.txt download returned HTTP %d", resp.StatusCode)
+	}
+
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1024*1024))
+	if err != nil {
+		return fmt.Errorf("failed to read checksums.txt: %w", err)
+	}
+
+	var expected string
+	for _, line := range strings.Split(string(raw), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 2 && filepath.Base(fields[1]) == assetName {
+			expected = strings.ToLower(fields[0])
+			break
+		}
+	}
+	if expected == "" {
+		return fmt.Errorf("no SHA-256 entry for %s in checksums.txt", assetName)
+	}
+
+	f, err := os.Open(filePath)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return err
+	}
+	actual := hex.EncodeToString(h.Sum(nil))
+	if actual != expected {
+		return fmt.Errorf("SHA-256 mismatch for %s: expected %s, got %s", assetName, expected, actual)
+	}
+	return nil
 }

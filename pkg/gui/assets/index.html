@@ -448,11 +448,24 @@
       }
     }
 
+    // Attach CSRF token automatically to all state-changing API requests
+    const _origFetch = window.fetch.bind(window);
+    let _csrfToken = '';
+    window.fetch = function(input, init) {
+      const opts = init ? Object.assign({}, init) : {};
+      const method = (opts.method || 'GET').toUpperCase();
+      if (method !== 'GET' && method !== 'HEAD' && _csrfToken) {
+        opts.headers = Object.assign({}, opts.headers || {}, { 'X-CSRF-Token': _csrfToken });
+      }
+      return _origFetch(input, opts);
+    };
+
     // Auto-Detect on Load
     async function loadDetection() {
       try {
         const res = await fetch('/api/detect');
         const data = await res.json();
+        if (data.csrf_token) _csrfToken = data.csrf_token;
         targetApp.value = data.app || 'Google Antigravity 2.x';
         pathInput.value = data.path || 'Not detected (custom location)';
 

@@ -107,6 +107,26 @@ func isSelfOrCleanerProcess(pid int, exePath string) bool {
 	return false
 }
 
+// isSameProcessOwner verifies that a Linux /proc/<pid> process belongs to the current user.
+func isSameProcessOwner(pid int) bool {
+	data, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
+	if err != nil {
+		return false
+	}
+	myUID := os.Getuid()
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.HasPrefix(line, "Uid:") {
+			fields := strings.Fields(line)
+			if len(fields) >= 2 {
+				uid, err := strconv.Atoi(fields[1])
+				return err == nil && uid == myUID
+			}
+			return false
+		}
+	}
+	return false
+}
+
 // scanLinuxProc inspects /proc for running processes matching target substring
 func scanLinuxProc(targetSubstr string) string {
 	entries, err := os.ReadDir("/proc")
@@ -123,6 +143,9 @@ func scanLinuxProc(targetSubstr string) string {
 		pid, err := strconv.Atoi(entry.Name())
 		if err != nil {
 			continue // Not a PID folder
+		}
+		if !isSameProcessOwner(pid) {
+			continue
 		}
 
 		exeLink := fmt.Sprintf("/proc/%d/exe", pid)

@@ -33,15 +33,21 @@ DEST="${INSTALL_DIR}/${APP_NAME}"
 
 mkdir -p "${INSTALL_DIR}"
 
-# 2. Check if local build exists first
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "")"
-if [ -f "${SCRIPT_DIR}/dist/${APP_NAME}" ]; then
+# 2. Check local build only when invoked directly from a local checkout (never when piped via curl | bash)
+SCRIPT_DIR=""
+if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "")"
+elif [ "${1:-}" = "--local" ]; then
+    SCRIPT_DIR="$(pwd)"
+fi
+
+if [ -n "${SCRIPT_DIR}" ] && [ -f "${SCRIPT_DIR}/dist/${APP_NAME}" ]; then
     echo "📦 Installing from local build (dist/${APP_NAME})..."
     cp "${SCRIPT_DIR}/dist/${APP_NAME}" "${DEST}"
-elif [ -f "${SCRIPT_DIR}/dist/${TARGET_NAME}" ]; then
+elif [ -n "${SCRIPT_DIR}" ] && [ -f "${SCRIPT_DIR}/dist/${TARGET_NAME}" ]; then
     echo "📦 Installing from local build (${TARGET_NAME})..."
     cp "${SCRIPT_DIR}/dist/${TARGET_NAME}" "${DEST}"
-elif [ -f "${SCRIPT_DIR}/bin/antigravity" ]; then
+elif [ -n "${SCRIPT_DIR}" ] && [ -f "${SCRIPT_DIR}/bin/antigravity" ]; then
     echo "📦 Installing from local bin/antigravity..."
     cp "${SCRIPT_DIR}/bin/antigravity" "${DEST}"
 else

@@ -1,7 +1,10 @@
 package gui
 
 import (
+	"crypto/rand"
+	"crypto/subtle"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -32,9 +35,10 @@ var assetsFS embed.FS
 
 // Server represents the local loopback backend for the GUI.
 type Server struct {
-	listener net.Listener
-	server   *http.Server
-	port     int
+	listener  net.Listener
+	server    *http.Server
+	port      int
+	csrfToken string
 }
 
 // Response represents a standard JSON response.
@@ -54,10 +58,16 @@ type DetectResponse struct {
 	WrapperActive  bool   `json:"wrapper_active"`
 	RunningPID     int    `json:"running_pid"`
 	ProcessRunning bool   `json:"process_running"`
+	CSRFToken      string `json:"csrf_token,omitempty"`
 }
 
 // NewServer initializes a new GUI loopback server on an ephemeral port.
 func NewServer() (*Server, error) {
+	tokenBytes := make([]byte, 32)
+	if _, err := rand.Read(tokenBytes); err != nil {
+		return nil, fmt.Errorf("failed to generate CSRF token: %w", err)
+	}
+
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, fmt.Errorf("failed to bind loopback listener: %w", err)
@@ -65,8 +75,9 @@ func NewServer() (*Server, error) {
 
 	port := listener.Addr().(*net.TCPAddr).Port
 	s := &Server{
-		listener: listener,
-		port:     port,
+		listener:  listener,
+		port:      port,
+		csrfToken: hex.EncodeToString(tokenBytes),
 	}
 
 	mux := http.NewServeMux()
@@ -92,12 +103,41 @@ func NewServer() (*Server, error) {
 	mux.HandleFunc("/api/exit", s.handleExit)
 
 	s.server = &http.Server{
-		Handler:      mux,
+		Handler:      s.securityMiddleware(mux),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 	}
 
 	return s, nil
+}
+
+func (s *Server) securityMiddleware(next http.Handler) http.Handler {
+	allowedHost1 := fmt.Sprintf("127.0.0.1:%d", s.port)
+	allowedHost2 := fmt.Sprintf("localhost:%d", s.port)
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host := r.Host
+		if host != allowedHost1 && host != allowedHost2 && host != "127.0.0.1" && host != "localhost" {
+			http.Error(w, "Forbidden: invalid Host header", http.StatusForbidden)
+			return
+		}
+
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+			if origin := r.Header.Get("Origin"); origin != "" {
+				if origin != "http://"+allowedHost1 && origin != "http://"+allowedHost2 {
+					http.Error(w, "Forbidden: invalid Origin", http.StatusForbidden)
+					return
+				}
+			}
+			got := r.Header.Get("X-CSRF-Token")
+			if subtle.ConstantTimeCompare([]byte(got), []byte(s.csrfToken)) != 1 {
+				http.Error(w, "Forbidden: missing or invalid CSRF token", http.StatusForbidden)
+				return
+			}
+		}
+
+		next.ServeHTTP(w, r)
+	})
 }
 
 // Port returns the assigned local port.
@@ -122,6 +162,7 @@ func (s *Server) Close() error {
 
 func (s *Server) handleDetect(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
 	targetPath := patcher.FindLanguageServerModular(nil)
 	if targetPath == "" {
 		targetPath = patcher.FindLanguageServer()
@@ -157,6 +198,7 @@ func (s *Server) handleDetect(w http.ResponseWriter, r *http.Request) {
 		WrapperActive:  wrapperActive,
 		RunningPID:     runningPID,
 		ProcessRunning: runningPID > 0,
+		CSRFToken:      s.csrfToken,
 	}
 
 	_ = json.NewEncoder(w).Encode(resp)

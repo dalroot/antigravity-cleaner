@@ -153,12 +153,26 @@ type QuotaGroup struct {
 	Buckets     []QuotaBucket `json:"buckets"`
 }
 
+// BankedQuotaReset represents a banked quota reset entry returned in QuotaSummary.
+type BankedQuotaReset struct {
+	ResetID          string    `json:"resetId,omitempty"`
+	DisplayLabel     string    `json:"displayLabel,omitempty"`
+	ExpireTimeStr    string    `json:"expireTime,omitempty"`
+	ExpireTime       time.Time `json:"-"`
+	Claimable        bool      `json:"claimable"`
+	IneligibleReason string    `json:"ineligibleReason,omitempty"`
+	RemainingCount   int64     `json:"remainingCount,omitempty"`
+	BucketIDs        []string  `json:"bucketIds,omitempty"`
+}
+
 // QuotaSummaryResponse maps the Google CloudCode quota summary response
 type QuotaSummaryResponse struct {
 	Response struct {
-		Groups []QuotaGroup `json:"groups"`
+		Groups       []QuotaGroup       `json:"groups"`
+		BankedResets []BankedQuotaReset `json:"bankedResets,omitempty"`
 	} `json:"response"`
-	Groups []QuotaGroup `json:"groups"`
+	Groups       []QuotaGroup       `json:"groups"`
+	BankedResets []BankedQuotaReset `json:"bankedResets,omitempty"`
 }
 
 // DetailedQuotaBucket represents individual model quotas from retrieveUserQuota API
@@ -408,21 +422,72 @@ func RefreshAccessToken(refreshToken string) (string, error) {
 	return res.AccessToken, nil
 }
 
+// ParseQuotaSummary decodes a RetrieveUserQuotaSummary JSON payload into quota groups
+// and any banked quota reset entries, parsing RFC3339 timestamps.
+func ParseQuotaSummary(body []byte) ([]QuotaGroup, []BankedQuotaReset, error) {
+	var summary QuotaSummaryResponse
+	if err := json.Unmarshal(body, &summary); err != nil {
+		return nil, nil, fmt.Errorf("failed to parse quota summary JSON: %w", err)
+	}
+
+	groups := summary.Response.Groups
+	if len(groups) == 0 {
+		groups = summary.Groups
+	}
+	for i := range groups {
+		for j := range groups[i].Buckets {
+			b := &groups[i].Buckets[j]
+			if b.ResetTimeStr != "" {
+				if t, err := time.Parse(time.RFC3339, b.ResetTimeStr); err == nil {
+					b.ResetTime = t
+				}
+			}
+		}
+	}
+
+	banked := summary.Response.BankedResets
+	if len(banked) == 0 {
+		banked = summary.BankedResets
+	}
+	for i := range banked {
+		if banked[i].ExpireTimeStr != "" {
+			if t, err := time.Parse(time.RFC3339, banked[i].ExpireTimeStr); err == nil {
+				banked[i].ExpireTime = t
+			}
+		}
+	}
+
+	return groups, banked, nil
+}
+
 // FetchQuotaSummary retrieves the quota summary.
 // It first attempts to query the active local language_server Connect RPC (which contains both Gemini and 3P weekly+5h quotas).
 // If language_server is not running or fails, it falls back to Google CloudCode UsageURL.
 func FetchQuotaSummary(accessToken string) ([]QuotaGroup, error) {
-	if groups, err := DiscoverLanguageServerRPC(); err == nil && len(groups) > 0 {
-		return groups, nil
+	groups, _, err := FetchQuotaSummaryWithBanked(accessToken)
+	return groups, err
+}
+
+// FetchQuotaSummaryWithBanked retrieves both quota groups and any banked quota resets.
+func FetchQuotaSummaryWithBanked(accessToken string) ([]QuotaGroup, []BankedQuotaReset, error) {
+	if groups, banked, err := DiscoverLanguageServerRPCWithBanked(); err == nil && len(groups) > 0 {
+		return groups, banked, nil
 	}
-	return FetchQuotaSummaryFromCloud(accessToken)
+	return FetchQuotaSummaryFromCloudWithBanked(accessToken)
 }
 
 // DiscoverLanguageServerRPC probes the local running language_server Connect RPC
 func DiscoverLanguageServerRPC() ([]QuotaGroup, error) {
+	groups, _, err := DiscoverLanguageServerRPCWithBanked()
+	return groups, err
+}
+
+// DiscoverLanguageServerRPCWithBanked probes the local running language_server Connect RPC
+// and returns both quota groups and any banked quota reset entries.
+func DiscoverLanguageServerRPCWithBanked() ([]QuotaGroup, []BankedQuotaReset, error) {
 	pid := patcher.FindRunningLanguageServerPID()
 	if pid == 0 {
-		return nil, fmt.Errorf("language_server process not running")
+		return nil, nil, fmt.Errorf("language_server process not running")
 	}
 
 	var cmdlineStr string
@@ -439,7 +504,7 @@ func DiscoverLanguageServerRPC() ([]QuotaGroup, error) {
 	}
 
 	if cmdlineStr == "" {
-		return nil, fmt.Errorf("failed to read command line for language_server PID %d", pid)
+		return nil, nil, fmt.Errorf("failed to read command line for language_server PID %d", pid)
 	}
 
 	var csrfToken string
@@ -458,12 +523,12 @@ func DiscoverLanguageServerRPC() ([]QuotaGroup, error) {
 	}
 
 	if csrfToken == "" {
-		return nil, fmt.Errorf("csrf_token not found in language_server arguments")
+		return nil, nil, fmt.Errorf("csrf_token not found in language_server arguments")
 	}
 
 	ports := findPIDListeningPorts(pid)
 	if len(ports) == 0 {
-		return nil, fmt.Errorf("no listening ports found for language_server PID %d", pid)
+		return nil, nil, fmt.Errorf("no listening ports found for language_server PID %d", pid)
 	}
 
 	client := &http.Client{Timeout: 3 * time.Second}
@@ -480,34 +545,17 @@ func DiscoverLanguageServerRPC() ([]QuotaGroup, error) {
 		if err != nil {
 			continue
 		}
-		defer resp.Body.Close()
+		body, readErr := io.ReadAll(resp.Body)
+		resp.Body.Close()
 
-		if resp.StatusCode == http.StatusOK {
-			body, _ := io.ReadAll(resp.Body)
-			var summary QuotaSummaryResponse
-			if err := json.Unmarshal(body, &summary); err == nil {
-				groups := summary.Response.Groups
-				if len(groups) == 0 {
-					groups = summary.Groups
-				}
-				if len(groups) > 0 {
-					for i := range groups {
-						for j := range groups[i].Buckets {
-							b := &groups[i].Buckets[j]
-							if b.ResetTimeStr != "" {
-								if t, err := time.Parse(time.RFC3339, b.ResetTimeStr); err == nil {
-									b.ResetTime = t
-								}
-							}
-						}
-					}
-					return groups, nil
-				}
+		if resp.StatusCode == http.StatusOK && readErr == nil {
+			if groups, banked, err := ParseQuotaSummary(body); err == nil && (len(groups) > 0 || len(banked) > 0) {
+				return groups, banked, nil
 			}
 		}
 	}
 
-	return nil, fmt.Errorf("none of the language_server ports responded to RetrieveUserQuotaSummary")
+	return nil, nil, fmt.Errorf("none of the language_server ports responded to RetrieveUserQuotaSummary")
 }
 
 func findPIDListeningPorts(pid int) []int {
@@ -530,6 +578,23 @@ func findPIDListeningPorts(pid int) []int {
 		return nil
 	}
 
+	// Collect socket inodes owned specifically by this PID so we never send CSRF tokens to unrelated loopback services
+	ownedInodes := make(map[string]bool)
+	fdDir := fmt.Sprintf("/proc/%d/fd", pid)
+	if fds, err := os.ReadDir(fdDir); err == nil {
+		for _, fd := range fds {
+			if link, err := os.Readlink(fmt.Sprintf("%s/%s", fdDir, fd.Name())); err == nil {
+				if strings.HasPrefix(link, "socket:[") && strings.HasSuffix(link, "]") {
+					inode := strings.TrimSuffix(strings.TrimPrefix(link, "socket:["), "]")
+					ownedInodes[inode] = true
+				}
+			}
+		}
+	}
+	if len(ownedInodes) == 0 {
+		return nil
+	}
+
 	data, err := os.ReadFile(fmt.Sprintf("/proc/%d/net/tcp", pid))
 	if err != nil {
 		return nil
@@ -539,15 +604,13 @@ func findPIDListeningPorts(pid int) []int {
 	lines := strings.Split(string(data), "\n")
 	for _, line := range lines[1:] {
 		fields := strings.Fields(line)
-		if len(fields) >= 4 {
-			if fields[3] == "0A" { // 0A = TCP_LISTEN
-				localAddr := fields[1]
-				parts := strings.Split(localAddr, ":")
-				if len(parts) == 2 {
-					if portNum, err := strconv.ParseInt(parts[1], 16, 64); err == nil {
-						if portNum > 0 && portNum <= 65535 {
-							ports = append(ports, int(portNum))
-						}
+		if len(fields) >= 10 && fields[3] == "0A" && ownedInodes[fields[9]] { // 0A = TCP_LISTEN
+			localAddr := fields[1]
+			parts := strings.Split(localAddr, ":")
+			if len(parts) == 2 {
+				if portNum, err := strconv.ParseInt(parts[1], 16, 64); err == nil {
+					if portNum > 0 && portNum <= 65535 {
+						ports = append(ports, int(portNum))
 					}
 				}
 			}
@@ -558,11 +621,17 @@ func findPIDListeningPorts(pid int) []int {
 
 // FetchQuotaSummaryFromCloud retrieves the quota summary from CloudCode API
 func FetchQuotaSummaryFromCloud(accessToken string) ([]QuotaGroup, error) {
+	groups, _, err := FetchQuotaSummaryFromCloudWithBanked(accessToken)
+	return groups, err
+}
+
+// FetchQuotaSummaryFromCloudWithBanked retrieves quota groups and banked resets from CloudCode API
+func FetchQuotaSummaryFromCloudWithBanked(accessToken string) ([]QuotaGroup, []BankedQuotaReset, error) {
 	client := getQuotaHttpClient()
 
 	req, err := http.NewRequest("POST", UsageURL, bytes.NewBuffer([]byte("{}")))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "antigravity")
@@ -570,39 +639,16 @@ func FetchQuotaSummaryFromCloud(accessToken string) ([]QuotaGroup, error) {
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("quota service request failed: %w", err)
+		return nil, nil, fmt.Errorf("quota service request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("quota service returned HTTP %d: %s", resp.StatusCode, string(body))
+		return nil, nil, fmt.Errorf("quota service returned HTTP %d: %s", resp.StatusCode, string(body))
 	}
 
-	var summary QuotaSummaryResponse
-	if err := json.Unmarshal(body, &summary); err != nil {
-		return nil, fmt.Errorf("failed to parse quota summary JSON: %w", err)
-	}
-
-	groups := summary.Response.Groups
-	if len(groups) == 0 {
-		groups = summary.Groups
-	}
-
-	// Parse timestamps
-	for i := range groups {
-		for j := range groups[i].Buckets {
-			b := &groups[i].Buckets[j]
-			if b.ResetTimeStr != "" {
-				t, err := time.Parse(time.RFC3339, b.ResetTimeStr)
-				if err == nil {
-					b.ResetTime = t
-				}
-			}
-		}
-	}
-
-	return groups, nil
+	return ParseQuotaSummary(body)
 }
 
 // FetchDetailedUserQuota retrieves individual model-by-model quotas from retrieveUserQuota API
@@ -734,6 +780,76 @@ func RenderQuota(groups []QuotaGroup, detailed []DetailedQuotaBucket) string {
 
 	sb.WriteString("  ───────────────────────────────────────────────────────────────\n")
 	return sb.String()
+}
+
+// FormatBankedResetIneligibleReason converts a proto enum reason into a concise human-readable label.
+func FormatBankedResetIneligibleReason(reason string) string {
+	switch {
+	case reason == "", strings.HasSuffix(reason, "_UNSPECIFIED"):
+		return ""
+	case strings.HasSuffix(reason, "USAGE_BELOW_THRESHOLD"):
+		return "usage below threshold"
+	case strings.HasSuffix(reason, "PLAN_MANAGER_ONLY"):
+		return "plan manager only"
+	default:
+		return strings.ToLower(strings.ReplaceAll(reason, "_", " "))
+	}
+}
+
+// RenderBankedResets formats banked quota reset entries for display.
+func RenderBankedResets(banked []BankedQuotaReset) string {
+	if len(banked) == 0 {
+		return ""
+	}
+	var sb strings.Builder
+	sb.WriteString("  • \x1b[1;33mBanked Quota Resets\x1b[0m\n")
+	now := time.Now().UTC()
+	for _, b := range banked {
+		label := b.DisplayLabel
+		if label == "" {
+			label = b.ResetID
+		}
+		if label == "" {
+			label = "Banked Reset"
+		}
+		status := "Ineligible"
+		if b.Claimable {
+			status = "Claimable"
+		} else if reason := FormatBankedResetIneligibleReason(b.IneligibleReason); reason != "" {
+			status = "Ineligible (" + reason + ")"
+		}
+		var details []string
+		if b.RemainingCount > 0 {
+			details = append(details, fmt.Sprintf("remaining: %d", b.RemainingCount))
+		}
+		if !b.ExpireTime.IsZero() {
+			details = append(details, "expires "+formatResetTime(b.ExpireTime, now))
+		}
+		if len(details) > 0 {
+			sb.WriteString(fmt.Sprintf("    %-24s %s [%s]\n", label, status, strings.Join(details, ", ")))
+		} else {
+			sb.WriteString(fmt.Sprintf("    %-24s %s\n", label, status))
+		}
+	}
+	sb.WriteString("\n")
+	return sb.String()
+}
+
+// RenderQuotaWithBanked renders the standard quota monitor along with any banked quota resets.
+func RenderQuotaWithBanked(groups []QuotaGroup, detailed []DetailedQuotaBucket, banked []BankedQuotaReset) string {
+	base := RenderQuota(groups, detailed)
+	if len(banked) == 0 {
+		return base
+	}
+	bankedSection := RenderBankedResets(banked)
+	if len(groups) == 0 && len(detailed) == 0 {
+		return bankedSection
+	}
+	const footer = "  ───────────────────────────────────────────────────────────────\n"
+	if strings.HasSuffix(base, footer) {
+		return strings.TrimSuffix(base, footer) + bankedSection + footer
+	}
+	return base + bankedSection
 }
 
 // RenderQuotaRaw renders every raw quota bucket from Google CloudCode API (for debugging / verbose mode)

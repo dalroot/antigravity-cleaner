@@ -18,6 +18,16 @@ import (
 	"github.com/dalroot/antigravity-cleaner/pkg/proxy"
 )
 
+// sanitizeProxyURL strips any embedded username/password from proxy URLs before logging.
+func sanitizeProxyURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.User == nil {
+		return raw
+	}
+	u.User = url.UserPassword("***", "***")
+	return u.String()
+}
+
 // DiagnosticItem represents a friendly diagnostic check
 type DiagnosticItem struct {
 	Name         string
@@ -148,8 +158,21 @@ func RunDiagnostics(verbose bool) []DiagnosticItem {
 			}
 		}
 		if asarPath != "" {
-			itemStatus = "OK"
-			human = "ASAR Patch & Privacy Active"
+			zeroLog, antiUpdate := patcher.CheckAsarPatchStatus(asarPath)
+			switch {
+			case zeroLog && antiUpdate:
+				itemStatus = "OK"
+				human = "ASAR Patch & Privacy Active"
+			case zeroLog:
+				itemStatus = "OK"
+				human = "ASAR Zero-Log Active (Updater Unpatched)"
+			case antiUpdate:
+				itemStatus = "WARN"
+				human = "ASAR Anti-Update Active (Zero-Log Unpatched)"
+			default:
+				itemStatus = "WARN"
+				human = "Official (Unpatched)"
+			}
 		}
 		items = append(items, DiagnosticItem{
 			Name:         "IDE Interface",
@@ -197,7 +220,7 @@ func RunDiagnostics(verbose bool) []DiagnosticItem {
 			Name:         "Proxy Connection",
 			Status:       "OK",
 			HumanSummary: summary,
-			DebugDetails: best.URL,
+			DebugDetails: sanitizeProxyURL(best.URL),
 		})
 	} else {
 		items = append(items, DiagnosticItem{
