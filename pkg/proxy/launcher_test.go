@@ -3,6 +3,8 @@ package proxy
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -45,5 +47,80 @@ func TestFindAllAntigravityExecutables(t *testing.T) {
 		if defaultExe == "" {
 			t.Fatalf("expected non-empty default executable when targets exist")
 		}
+	}
+}
+
+func TestBuildAntigravityLaunchArgs_Defaults(t *testing.T) {
+	args := BuildAntigravityLaunchArgs("socks5h://127.0.0.1:10808", nil)
+
+	if len(args) < 2 {
+		t.Fatalf("expected at least 2 args, got %v", args)
+	}
+	if args[0] != "--proxy-server=socks5://127.0.0.1:10808" {
+		t.Fatalf("expected normalized socks5 proxy arg, got %q", args[0])
+	}
+	if args[1] != "--proxy-bypass-list=localhost;127.0.0.1;::1" {
+		t.Fatalf("expected proxy bypass list arg, got %q", args[1])
+	}
+
+	for _, expected := range AntigravityBypassAndStabilityFlags() {
+		if !slices.Contains(args, expected) {
+			t.Errorf("expected flag %q in launch args %v", expected, args)
+		}
+	}
+}
+
+func TestBuildAntigravityLaunchArgs_ExtraArgsOverride(t *testing.T) {
+	extra := []string{"--disable_unleash=false", "--disable-quic", "--new-window"}
+	args := BuildAntigravityLaunchArgs("http://127.0.0.1:7890", extra)
+
+	if slices.Contains(args, "--disable_unleash=true") {
+		t.Fatalf("expected extraArgs to override --disable_unleash=true, got %v", args)
+	}
+	if !slices.Contains(args, "--disable_unleash=false") {
+		t.Fatalf("expected --disable_unleash=false in %v", args)
+	}
+
+	quicCount := 0
+	for _, a := range args {
+		if a == "--disable-quic" {
+			quicCount++
+		}
+	}
+	if quicCount != 1 {
+		t.Fatalf("expected --disable-quic exactly once, got %d in %v", quicCount, args)
+	}
+	if args[len(args)-1] != "--new-window" {
+		t.Fatalf("expected trailing --new-window, got %v", args)
+	}
+}
+
+func TestBuildProxyEnv_AgyProxyURLAndLeakStripping(t *testing.T) {
+	t.Setenv("JETSKI_OAUTH_TOKEN", "secret-token")
+	t.Setenv("GEMINI_API_KEY", "secret-key")
+
+	env := BuildProxyEnv("socks5://127.0.0.1:59999")
+	var foundAgyProxy bool
+	for _, e := range env {
+		if strings.HasPrefix(e, "AGY_PROXY_URL=") {
+			foundAgyProxy = true
+			if !strings.Contains(e, "127.0.0.1:59999") {
+				t.Errorf("unexpected AGY_PROXY_URL: %s", e)
+			}
+		}
+		if strings.HasPrefix(e, "JETSKI_OAUTH_TOKEN=") || strings.HasPrefix(e, "GEMINI_API_KEY=") {
+			t.Errorf("sensitive variable was not stripped: %s", e)
+		}
+	}
+	if !foundAgyProxy {
+		t.Errorf("expected AGY_PROXY_URL to be set in BuildProxyEnv")
+	}
+}
+
+func TestPsQuoteList(t *testing.T) {
+	got := psQuoteList([]string{"--disable_unleash=true", "--a='b'"})
+	want := "'--disable_unleash=true', '--a=''b'''"
+	if got != want {
+		t.Fatalf("psQuoteList = %q, want %q", got, want)
 	}
 }

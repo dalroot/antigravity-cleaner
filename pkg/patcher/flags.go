@@ -4,11 +4,14 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"sort"
 	"strings"
 	"time"
 )
@@ -239,6 +242,20 @@ func FilterSupportedFlags(binPath string, candidateFlags []string, logger LogFun
 
 // BuildServerFlagsForBinary generates safe, verified CLI arguments specifically tailored for the target binary.
 func BuildServerFlagsForBinary(binPath string, opts EnterpriseFlagsOptions, logger LogFunc) []string {
+	if logger == nil {
+		logger = defaultFlagsLogger
+	}
+	if supported, err := DetectSupportedFlags(binPath); err == nil && supported["http_server_port"] {
+		// Antigravity v2.40.0+ enforces Unified Session / Select plan (plans.go) and rejects
+		// personal accounts with "You are not logged into Antigravity." or IAM errors when
+		// internal/enterprise flags are forced.
+		if opts.IsGoogleInternal || opts.StubbyAuthMode != "" || opts.JetboxReleaseChannel != "" {
+			logger("Detected Antigravity 2.40.0+ (http_server_port): skipping --is_google_internal, --stubby_auth_mode, and --jetbox_release_channel to preserve Unified Session")
+			opts.IsGoogleInternal = false
+			opts.StubbyAuthMode = ""
+			opts.JetboxReleaseChannel = ""
+		}
+	}
 	candidateFlags := BuildServerFlags(opts, logger)
 	return FilterSupportedFlags(binPath, candidateFlags, logger)
 }
@@ -264,4 +281,319 @@ func MergeLaunchArguments(existingArgs []string, opts EnterpriseFlagsOptions, lo
 	}
 
 	return result
+}
+
+const (
+	// CustomFlagOverridesStorageKey is the key in Antigravity Hub's app_storage.json
+	// that stores a JSON-encoded string map of Mendel flag overrides (flag -> bool).
+	CustomFlagOverridesStorageKey = "jetski.developer.customFlagOverrides"
+)
+
+// DefaultHubFeatureFlags returns the verified Antigravity v2.39.0 Hub feature flags
+// read from app_storage.json before server GetMendelFlags polling.
+func DefaultHubFeatureFlags() []string {
+	return []string{
+		"enable-remote-control-hub-browser-stream",
+		"enable-browser-chrome-cookie-import",
+		"enable-custom-window-controls",
+		"enable-wcv-three-layer-stack",
+		"enable-agy-hub-cua-windows",
+		"enable-agy-hub-cua-macos",
+		"enable-agy-hub-cua-fg-stage-mode",
+		"enable-agy-hub-cua-fg-screen-indicator",
+		"enable-agy-hub-cua-bg-passthrough",
+		"enable-agy-hub-cua-bg-permissive",
+		"enable-agy-hub-cua-tray",
+		"enable-agy-hub-cua-bg-input",
+		"enable-agy-hub-cua-ax-diff",
+	}
+}
+
+// HubFeaturesStatus describes the current state of Hub feature flag overrides in app_storage.json.
+type HubFeaturesStatus struct {
+	StoragePath  string
+	Exists       bool
+	HasBackup    bool
+	TotalFlags   int
+	EnabledFlags []string
+	MissingFlags []string
+	AllUnlocked  bool
+}
+
+func appStoragePathForOS(goos, home, xdgConfigHome, appData string) string {
+	switch goos {
+	case "linux":
+		base := xdgConfigHome
+		if base == "" && home != "" {
+			base = filepath.Join(home, ".config")
+		}
+		if base == "" {
+			return ""
+		}
+		return filepath.Join(base, "Antigravity", "app_storage.json")
+	case "darwin":
+		if home == "" {
+			return ""
+		}
+		return filepath.Join(home, "Library", "Application Support", "Antigravity", "app_storage.json")
+	case "windows":
+		base := appData
+		if base == "" && home != "" {
+			base = filepath.Join(home, "AppData", "Roaming")
+		}
+		if base == "" {
+			return ""
+		}
+		return filepath.Join(base, "Antigravity", "app_storage.json")
+	default:
+		if home == "" {
+			return ""
+		}
+		return filepath.Join(home, ".config", "Antigravity", "app_storage.json")
+	}
+}
+
+// FindAppStoragePath returns the standard OS path to Antigravity Hub's app_storage.json.
+func FindAppStoragePath() string {
+	home, _ := os.UserHomeDir()
+	return appStoragePathForOS(runtime.GOOS, home, os.Getenv("XDG_CONFIG_HOME"), os.Getenv("APPDATA"))
+}
+
+func readAppStorageMap(storagePath string) (map[string]json.RawMessage, bool, error) {
+	data, err := os.ReadFile(storagePath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return make(map[string]json.RawMessage), false, nil
+		}
+		return nil, false, fmt.Errorf("failed to read %s: %w", storagePath, err)
+	}
+
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 {
+		return make(map[string]json.RawMessage), true, nil
+	}
+
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &root); err != nil {
+		return nil, true, fmt.Errorf("invalid JSON in %s: %w", storagePath, err)
+	}
+	if root == nil {
+		root = make(map[string]json.RawMessage)
+	}
+	return root, true, nil
+}
+
+func parseCustomFlagOverrides(root map[string]json.RawMessage) (map[string]any, error) {
+	overrides := make(map[string]any)
+	rawEntry, exists := root[CustomFlagOverridesStorageKey]
+	if !exists || len(bytes.TrimSpace(rawEntry)) == 0 || string(bytes.TrimSpace(rawEntry)) == "null" {
+		return overrides, nil
+	}
+
+	var encoded string
+	if err := json.Unmarshal(rawEntry, &encoded); err != nil {
+		return nil, fmt.Errorf("%s is not a JSON string: %w", CustomFlagOverridesStorageKey, err)
+	}
+	if strings.TrimSpace(encoded) == "" {
+		return overrides, nil
+	}
+	if err := json.Unmarshal([]byte(encoded), &overrides); err != nil {
+		return nil, fmt.Errorf("%s does not contain a valid JSON object: %w", CustomFlagOverridesStorageKey, err)
+	}
+	if overrides == nil {
+		overrides = make(map[string]any)
+	}
+	return overrides, nil
+}
+
+func writeAppStorageMap(storagePath string, root map[string]json.RawMessage) error {
+	if err := os.MkdirAll(filepath.Dir(storagePath), 0755); err != nil {
+		return FormatAppManagementError("creating app_storage directory", filepath.Dir(storagePath), err)
+	}
+	out, err := json.MarshalIndent(root, "", "  ")
+	if err != nil {
+		return fmt.Errorf("failed to marshal app_storage.json: %w", err)
+	}
+	out = append(out, '\n')
+	return AtomicWrite(storagePath, out)
+}
+
+// UnlockHubFeatures unlocks verified Antigravity v2.39.0 Hub feature flags in the default app_storage.json.
+func UnlockHubFeatures(logger LogFunc) (string, error) {
+	storagePath := FindAppStoragePath()
+	if storagePath == "" {
+		return "", fmt.Errorf("could not determine Antigravity userData app_storage.json path")
+	}
+	return UnlockHubFeaturesAt(storagePath, nil, logger)
+}
+
+// UnlockHubFeaturesAt safely merges feature flag overrides into app_storage.json at storagePath.
+// When flags is nil or empty, DefaultHubFeatureFlags() are all enabled.
+// All existing keys in app_storage.json and jetski.developer.customFlagOverrides are preserved.
+func UnlockHubFeaturesAt(storagePath string, flags map[string]bool, logger LogFunc) (string, error) {
+	if logger == nil {
+		logger = defaultFlagsLogger
+	}
+	if storagePath == "" {
+		return "", fmt.Errorf("empty app_storage.json path")
+	}
+
+	targetFlags := flags
+	if len(targetFlags) == 0 {
+		defaults := DefaultHubFeatureFlags()
+		targetFlags = make(map[string]bool, len(defaults))
+		for _, f := range defaults {
+			targetFlags[f] = true
+		}
+	}
+
+	root, existed, err := readAppStorageMap(storagePath)
+	if err != nil {
+		return "", err
+	}
+	if existed {
+		if _, err := BackupFile(storagePath); err != nil {
+			return "", fmt.Errorf("failed to backup app_storage.json: %w", err)
+		}
+	}
+
+	overrides, err := parseCustomFlagOverrides(root)
+	if err != nil {
+		return "", err
+	}
+
+	for flag, enabled := range targetFlags {
+		overrides[flag] = enabled
+	}
+
+	encodedOverrides, err := json.Marshal(overrides)
+	if err != nil {
+		return "", fmt.Errorf("failed to encode %s: %w", CustomFlagOverridesStorageKey, err)
+	}
+	rawStringValue, err := json.Marshal(string(encodedOverrides))
+	if err != nil {
+		return "", fmt.Errorf("failed to wrap %s: %w", CustomFlagOverridesStorageKey, err)
+	}
+	root[CustomFlagOverridesStorageKey] = rawStringValue
+
+	if err := writeAppStorageMap(storagePath, root); err != nil {
+		return "", err
+	}
+
+	logger("Unlocked %d Hub feature flags in %s", len(targetFlags), storagePath)
+	return fmt.Sprintf("Unlocked %d Hub feature flags in %s", len(targetFlags), storagePath), nil
+}
+
+// RestoreHubFeatures restores app_storage.json from backup or removes injected Hub feature flags.
+func RestoreHubFeatures(logger LogFunc) (string, error) {
+	storagePath := FindAppStoragePath()
+	if storagePath == "" {
+		return "", fmt.Errorf("could not determine Antigravity userData app_storage.json path")
+	}
+	return RestoreHubFeaturesAt(storagePath, logger)
+}
+
+// RestoreHubFeaturesAt restores app_storage.json at storagePath from its .agybak snapshot if present,
+// or otherwise removes the default unlocked feature flags while preserving all other keys.
+func RestoreHubFeaturesAt(storagePath string, logger LogFunc) (string, error) {
+	if logger == nil {
+		logger = defaultFlagsLogger
+	}
+	if storagePath == "" {
+		return "", fmt.Errorf("empty app_storage.json path")
+	}
+
+	bakPath := storagePath + ".agybak"
+	if _, err := os.Stat(bakPath); err == nil {
+		if err := RestoreFile(storagePath); err != nil {
+			return "", err
+		}
+		logger("Restored %s from backup %s", storagePath, bakPath)
+		return fmt.Sprintf("Restored %s from backup", storagePath), nil
+	}
+
+	root, existed, err := readAppStorageMap(storagePath)
+	if err != nil {
+		return "", err
+	}
+	if !existed {
+		return "", fmt.Errorf("no app_storage.json or backup found at %s", storagePath)
+	}
+
+	overrides, err := parseCustomFlagOverrides(root)
+	if err != nil {
+		return "", err
+	}
+
+	for _, f := range DefaultHubFeatureFlags() {
+		delete(overrides, f)
+	}
+
+	if len(overrides) == 0 {
+		delete(root, CustomFlagOverridesStorageKey)
+	} else {
+		encodedOverrides, err := json.Marshal(overrides)
+		if err != nil {
+			return "", fmt.Errorf("failed to encode %s: %w", CustomFlagOverridesStorageKey, err)
+		}
+		rawStringValue, err := json.Marshal(string(encodedOverrides))
+		if err != nil {
+			return "", fmt.Errorf("failed to wrap %s: %w", CustomFlagOverridesStorageKey, err)
+		}
+		root[CustomFlagOverridesStorageKey] = rawStringValue
+	}
+
+	if err := writeAppStorageMap(storagePath, root); err != nil {
+		return "", err
+	}
+
+	logger("Removed unlocked Hub feature flags from %s", storagePath)
+	return fmt.Sprintf("Removed unlocked Hub feature flags from %s", storagePath), nil
+}
+
+// CheckHubFeaturesStatus inspects the default app_storage.json and reports which Hub feature flags are enabled.
+func CheckHubFeaturesStatus() HubFeaturesStatus {
+	return CheckHubFeaturesStatusAt(FindAppStoragePath())
+}
+
+// CheckHubFeaturesStatusAt inspects app_storage.json at storagePath and reports which Hub feature flags are enabled.
+func CheckHubFeaturesStatusAt(storagePath string) HubFeaturesStatus {
+	defaults := DefaultHubFeatureFlags()
+	status := HubFeaturesStatus{
+		StoragePath: storagePath,
+		TotalFlags:  len(defaults),
+	}
+	if storagePath == "" {
+		status.MissingFlags = append([]string(nil), defaults...)
+		return status
+	}
+
+	if _, err := os.Stat(storagePath + ".agybak"); err == nil {
+		status.HasBackup = true
+	}
+
+	root, existed, err := readAppStorageMap(storagePath)
+	status.Exists = existed
+	if err != nil || !existed {
+		status.MissingFlags = append([]string(nil), defaults...)
+		return status
+	}
+
+	overrides, err := parseCustomFlagOverrides(root)
+	if err != nil {
+		status.MissingFlags = append([]string(nil), defaults...)
+		return status
+	}
+
+	for _, f := range defaults {
+		if val, ok := overrides[f].(bool); ok && val {
+			status.EnabledFlags = append(status.EnabledFlags, f)
+		} else {
+			status.MissingFlags = append(status.MissingFlags, f)
+		}
+	}
+	sort.Strings(status.EnabledFlags)
+	sort.Strings(status.MissingFlags)
+	status.AllUnlocked = len(status.MissingFlags) == 0 && status.TotalFlags > 0
+	return status
 }

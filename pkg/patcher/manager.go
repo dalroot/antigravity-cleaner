@@ -74,25 +74,47 @@ func PatchSingleLanguageServer(binPath string) (string, error) {
 		gates = []BinaryGate{managerGateARM64, managerGateX64}
 	}
 
+	patchedData := make([]byte, len(data))
+	copy(patchedData, data)
+
+	var applied []string
+	var alreadyPatched []string
+
 	for _, g := range gates {
-		if g.Patched.Find(data) != -1 {
-			return fmt.Sprintf("Already patched: %s (%s)", filepath.Base(binPath), g.Name), nil
+		if idx := g.Unpatched.Find(patchedData); idx != -1 {
+			targetIdx := idx + g.Offset
+			copy(patchedData[targetIdx:targetIdx+len(g.Replacement)], g.Replacement)
+			applied = append(applied, fmt.Sprintf("%s @ 0x%x", g.Name, targetIdx))
+			break
 		}
-	}
-
-	var matchedGate *BinaryGate
-	var matchIdx = -1
-
-	for _, g := range gates {
-		idx := g.Unpatched.Find(data)
-		if idx != -1 {
-			matchedGate = &g
-			matchIdx = idx
+		if g.Patched.Find(patchedData) != -1 {
+			alreadyPatched = append(alreadyPatched, g.Name)
 			break
 		}
 	}
 
-	if matchedGate == nil {
+	// Also apply adaptive Go .gopclntab free-tier region-check bypass (Antigravity 2.40+).
+	if ftData, ftAnalyses, ftChanged, ftErr := PatchFreeTierBytes(patchedData); ftErr == nil {
+		if ftChanged {
+			patchedData = ftData
+			for _, a := range ftAnalyses {
+				if a.Status == "unpatched" {
+					applied = append(applied, fmt.Sprintf("free-tier (%s/%s) @ 0x%x", a.Format, a.Arch, a.BranchOffset))
+				}
+			}
+		} else {
+			for _, a := range ftAnalyses {
+				if a.Status == "patched" {
+					alreadyPatched = append(alreadyPatched, fmt.Sprintf("free-tier (%s/%s)", a.Format, a.Arch))
+				}
+			}
+		}
+	}
+
+	if len(applied) == 0 {
+		if len(alreadyPatched) > 0 {
+			return fmt.Sprintf("Already patched: %s (%s)", filepath.Base(binPath), strings.Join(alreadyPatched, ", ")), nil
+		}
 		return "", fmt.Errorf("signature not found in %s (unsupported or already modified build)", filepath.Base(binPath))
 	}
 
@@ -101,16 +123,11 @@ func PatchSingleLanguageServer(binPath string) (string, error) {
 		return "", fmt.Errorf("backup failed: %w", err)
 	}
 
-	targetIdx := matchIdx + matchedGate.Offset
-	patchedData := make([]byte, len(data))
-	copy(patchedData, data)
-	copy(patchedData[targetIdx:targetIdx+len(matchedGate.Replacement)], matchedGate.Replacement)
-
 	if err := AtomicWrite(binPath, patchedData); err != nil {
 		return "", fmt.Errorf("atomic write failed: %w", err)
 	}
 
-	return fmt.Sprintf("Successfully patched %s (%s) at offset 0x%x", filepath.Base(binPath), matchedGate.Name, targetIdx), nil
+	return fmt.Sprintf("Successfully patched %s [%s]", filepath.Base(binPath), strings.Join(applied, ", ")), nil
 }
 
 // PatchLanguageServer patches all detected language_server binaries to unlock auth and region checks
@@ -130,6 +147,7 @@ func PatchLanguageServer(binPath string) (string, error) {
 
 	var patchedCount int
 	var details []string
+	var failedDetails []string
 	var lastErr error
 
 	for _, target := range targets {
@@ -139,6 +157,7 @@ func PatchLanguageServer(binPath string) (string, error) {
 			details = append(details, filepath.Base(filepath.Dir(target))+"/"+filepath.Base(target))
 		} else {
 			lastErr = err
+			failedDetails = append(failedDetails, fmt.Sprintf("%s (%v)", target, err))
 		}
 	}
 
@@ -146,6 +165,9 @@ func PatchLanguageServer(binPath string) (string, error) {
 		return "", lastErr
 	}
 
+	if len(failedDetails) > 0 {
+		return fmt.Sprintf("Unlocked %d/%d core binaries (%s); skipped/failed: %s", patchedCount, len(targets), strings.Join(details, ", "), strings.Join(failedDetails, "; ")), nil
+	}
 	if patchedCount > 1 {
 		return fmt.Sprintf("Successfully unlocked %d core binaries across installations", patchedCount), nil
 	}
@@ -171,13 +193,36 @@ func CheckLanguageServerStatus(binPath string) string {
 		return "Unreadable"
 	}
 
+	var authStatus string
 	for _, g := range []BinaryGate{managerGateX64, managerGateARM64} {
 		if g.Patched.Find(data) != -1 {
-			return "Patched (" + g.Name + ")"
+			authStatus = "Patched (" + g.Name + ")"
+			break
 		}
 		if g.Unpatched.Find(data) != -1 {
-			return "Unpatched (Official)"
+			authStatus = "Unpatched (Official)"
+			break
 		}
+	}
+
+	if analyses, err := AnalyzeFreeTierBinary(data); err == nil && len(analyses) > 0 {
+		for _, a := range analyses {
+			if a.Status == "unpatched" {
+				return "Unpatched (free-tier)"
+			}
+		}
+		for _, a := range analyses {
+			if a.Status == "patched" {
+				if authStatus != "" && strings.HasPrefix(authStatus, "Patched") {
+					return "Patched (auth + free-tier)"
+				}
+				return "Patched (free-tier)"
+			}
+		}
+	}
+
+	if authStatus != "" {
+		return authStatus
 	}
 
 	return "Unknown Build"

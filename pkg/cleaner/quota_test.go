@@ -123,6 +123,85 @@ func TestSurgicalResetNetworkSubdirectoryAndStateDb(t *testing.T) {
 	}
 }
 
+func TestCleanBattleWorkspaceArtifactsPreservesAuthAndChats(t *testing.T) {
+	tempDir := t.TempDir()
+
+	// Create orphaned Battle Mode directories
+	cloneDir := filepath.Join(tempDir, "battle-clones", "workspace-fork-abc123")
+	overlayDir := filepath.Join(tempDir, "battle-overlays", "overlay-1")
+	_ = os.MkdirAll(cloneDir, 0755)
+	_ = os.MkdirAll(overlayDir, 0755)
+	_ = os.WriteFile(filepath.Join(cloneDir, "README.md"), []byte("forked-clone"), 0600)
+	_ = os.WriteFile(filepath.Join(overlayDir, "state.json"), []byte("{}"), 0600)
+
+	// Create preserved auth, cookies, and chat/workspace files
+	cookiesFile := filepath.Join(tempDir, "Cookies")
+	appStorageFile := filepath.Join(tempDir, "app_storage.json")
+	wsFile := filepath.Join(tempDir, "User", "workspaceStorage", "proj-1", "state.vscdb")
+	_ = os.MkdirAll(filepath.Dir(wsFile), 0755)
+	_ = os.WriteFile(cookiesFile, []byte("session-cookie"), 0600)
+	_ = os.WriteFile(appStorageFile, []byte(`{"user":"ok"}`), 0600)
+	_ = os.WriteFile(wsFile, []byte("chat-history"), 0600)
+
+	// 1. Dry-run must report targets without deleting them
+	dryRemoved, err := CleanBattleWorkspaceArtifacts(tempDir, true)
+	if err != nil {
+		t.Fatalf("CleanBattleWorkspaceArtifacts dryRun failed: %v", err)
+	}
+	if len(dryRemoved) != 2 {
+		t.Fatalf("expected 2 dry-run battle workspace targets, got %d: %v", len(dryRemoved), dryRemoved)
+	}
+	if _, err := os.Stat(cloneDir); err != nil {
+		t.Errorf("dry-run should not remove %s", cloneDir)
+	}
+
+	// 2. Live cleanup must remove battle-clones and battle-overlays while preserving auth/chats
+	removed, err := CleanBattleWorkspaceArtifacts(tempDir, false)
+	if err != nil {
+		t.Fatalf("CleanBattleWorkspaceArtifacts failed: %v", err)
+	}
+	if len(removed) != 2 {
+		t.Fatalf("expected 2 removed battle workspace targets, got %d: %v", len(removed), removed)
+	}
+	if _, err := os.Stat(filepath.Join(tempDir, "battle-clones")); err == nil {
+		t.Errorf("expected battle-clones to be removed")
+	}
+	if _, err := os.Stat(filepath.Join(tempDir, "battle-overlays")); err == nil {
+		t.Errorf("expected battle-overlays to be removed")
+	}
+
+	for _, preserved := range []string{cookiesFile, appStorageFile, wsFile} {
+		if _, err := os.Stat(preserved); err != nil {
+			t.Errorf("expected %s to be preserved, err: %v", preserved, err)
+		}
+	}
+}
+
+func TestSurgicalResetCacheOnlyCleansBattleWorkspaceAndKeepsCookies(t *testing.T) {
+	tempDir := t.TempDir()
+
+	cloneDir := filepath.Join(tempDir, "battle-clones", "workspace-fork-xyz")
+	_ = os.MkdirAll(cloneDir, 0755)
+	_ = os.WriteFile(filepath.Join(cloneDir, "tmp.txt"), []byte("temp"), 0600)
+
+	cookiesFile := filepath.Join(tempDir, "Cookies")
+	_ = os.WriteFile(cookiesFile, []byte("keep-login-cookie"), 0600)
+
+	removed, err := SurgicalResetCacheOnly(tempDir, false)
+	if err != nil {
+		t.Fatalf("SurgicalResetCacheOnly failed: %v", err)
+	}
+	if len(removed) == 0 {
+		t.Fatalf("expected battle-clones to be reported in removed list")
+	}
+	if _, err := os.Stat(filepath.Join(tempDir, "battle-clones")); err == nil {
+		t.Errorf("expected battle-clones to be removed by SurgicalResetCacheOnly")
+	}
+	if data, err := os.ReadFile(cookiesFile); err != nil || string(data) != "keep-login-cookie" {
+		t.Errorf("expected Cookies to be preserved by SurgicalResetCacheOnly, err=%v", err)
+	}
+}
+
 func BenchmarkSurgicalTargetsIntegrity(b *testing.B) {
 	forbidden := []string{"globalstorage", "workspacestorage", "history", "conversations"}
 	targets := []string{

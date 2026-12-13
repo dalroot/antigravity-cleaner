@@ -134,6 +134,8 @@ func surgicalResetInternal(configDir string, dryRun bool, includeAuth bool) ([]s
 		"DawnWebGPUCache",
 		"GPUCache",
 		"WebStorage",
+		"battle-clones",
+		"battle-overlays",
 	}
 	if includeAuth {
 		targetDirs = append(targetDirs, "Session Storage", "Partitions")
@@ -157,22 +159,12 @@ func surgicalResetInternal(configDir string, dryRun bool, includeAuth bool) ([]s
 				}
 			}
 		}
+	}
 
-		// 2. Remove target directories
-		for _, d := range targetDirs {
-			fullPath := filepath.Join(cDir, d)
-			if _, err := os.Stat(fullPath); err == nil {
-				display := filepath.Base(cDir) + "/" + filepath.ToSlash(d) + "/"
-				if !seenRemoved[display] {
-					seenRemoved[display] = true
-					totalRemoved = append(totalRemoved, display)
-				}
-				if !dryRun {
-					_ = os.RemoveAll(fullPath)
-				}
-			}
-		}
+	// 2. Remove target directories (caches + orphaned Battle Mode artifacts)
+	totalRemoved = append(totalRemoved, removeTargetDirs(targetDirsToClean, targetDirs, dryRun, seenRemoved)...)
 
+	for _, cDir := range targetDirsToClean {
 		// 3. Reset tainted OAuth tokens in state.vscdb only when includeAuth is enabled
 		if includeAuth {
 			stateDbPath := filepath.Join(cDir, "User", "globalStorage", "state.vscdb")
@@ -197,6 +189,45 @@ func surgicalResetInternal(configDir string, dryRun bool, includeAuth bool) ([]s
 	}
 
 	return totalRemoved, nil
+}
+
+// CleanBattleWorkspaceArtifacts removes orphaned Battle Mode temporary workspace
+// clones and overlays (battle-clones/, battle-overlays/) while strictly preserving
+// user logins, cookies, app_storage.json, and chat history.
+func CleanBattleWorkspaceArtifacts(configDir string, dryRun bool) ([]string, error) {
+	var targetDirsToClean []string
+	if configDir != "" {
+		targetDirsToClean = append(targetDirsToClean, configDir)
+	} else {
+		targetDirsToClean = AntigravityConfigPaths()
+	}
+	if len(targetDirsToClean) == 0 {
+		return nil, fmt.Errorf("no Antigravity configuration directory found")
+	}
+
+	seenRemoved := make(map[string]bool)
+	removed := removeTargetDirs(targetDirsToClean, []string{"battle-clones", "battle-overlays"}, dryRun, seenRemoved)
+	return removed, nil
+}
+
+func removeTargetDirs(configDirs []string, dirs []string, dryRun bool, seenRemoved map[string]bool) []string {
+	var removed []string
+	for _, cDir := range configDirs {
+		for _, d := range dirs {
+			fullPath := filepath.Join(cDir, d)
+			if _, err := os.Stat(fullPath); err == nil {
+				display := filepath.Base(cDir) + "/" + filepath.ToSlash(d) + "/"
+				if !seenRemoved[display] {
+					seenRemoved[display] = true
+					removed = append(removed, display)
+				}
+				if !dryRun {
+					_ = os.RemoveAll(fullPath)
+				}
+			}
+		}
+	}
+	return removed
 }
 
 // resetTaintedTokensInStateDb safely purges only the corrupted OAuth session keys from SQLite state.vscdb

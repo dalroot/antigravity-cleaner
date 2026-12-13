@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.6.0] - 2026-12-13
+
+### 🚀 Adaptive Go `.gopclntab` `free-tier` Bypass (`Antigravity 2.40.0+`), Remote SSH & Auto-Repair Scheduler
+- **Dynamic Go `.gopclntab` Container Parser (`pkg/patcher/gopclntab.go`):** Pure Go standard-library parser (`debug/elf`, `debug/pe`, `debug/macho` including Universal2 fat binaries) that dynamically locates `authclient.checkFreeTierEligibility` and `authclient.ValidateAndOnboardAccount` without hardcoded offsets or version hashes.
+- **Adaptive `free-tier` Branch Patcher (`pkg/patcher/freetier.go`):** Supports both `amd64` and `arm64` across classic and continue-capture trampoline layouts (`2.40.0+`) with fail-closed `allowedTiers` safety guards, integrated into `PatchSingleLanguageServer`, `CheckLanguageServerStatus`, and `PatchSingleAgy`.
+- **Windows PE32+ CheckSum & Authenticode Fix (`pkg/patcher/pe_checksum.go`):** Zeroes stale Authenticode Certificate Table entries and recalculates `IMAGE_OPTIONAL_HEADER64.CheckSum` after patching.
+- **Remote SSH / WSL2 Server Patching (`pkg/patcher/remote_ssh.go`):** New `patch remote` command to unlock `language_server` binaries across `~/.antigravity-server`, `~/.vscode-server`, `~/.cursor-server`, `~/.windsurf-server`, and `~/.vscode-remote`.
+- **Cross-Platform Auto-Repair Scheduler (`pkg/patcher/schedule.go`):** New `install-schedule`, `schedule-status`, and `uninstall-schedule` commands using `systemd --user` `.path` watchers (Linux), `launchd WatchPaths` (macOS), and `schtasks` (Windows).
+- **Read-Only Binary Diagnostics (`pkg/patcher/analyze.go`):** New `analyze [path]` command reporting legacy and `.gopclntab` `free-tier` gate status and exact byte diffs without modifying files.
+
+---
+
 ## [5.5.2] - 2026-12-07
 
 ### 🔓 `agy` CLI `handleAuthResult` Eligibility Bypass (`v1.5.25+`)

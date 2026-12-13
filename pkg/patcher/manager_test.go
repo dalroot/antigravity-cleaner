@@ -50,6 +50,8 @@ func TestLanguageServerRealBinary(t *testing.T) {
 		t.Logf("Found official unpatched signature at offset: 0x%x (%d)", idxU, idxU)
 	} else if idxP != -1 {
 		t.Logf("Found unlocked patched signature at offset: 0x%x (%d)", idxP, idxP)
+	} else if analyses, ftErr := AnalyzeFreeTierBinary(data); ftErr == nil && len(analyses) > 0 && (analyses[0].Status == "patched" || analyses[0].Status == "unpatched") {
+		t.Logf("Found free-tier gate (%s) at offset: 0x%x", analyses[0].Status, analyses[0].BranchOffset)
 	} else {
 		t.Fatalf("Neither unpatched nor patched signature found in real binary!")
 	}

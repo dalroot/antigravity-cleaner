@@ -1,6 +1,7 @@
 package patcher
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -269,5 +270,178 @@ func TestBuildServerFlagsForBinaryRealHostTargets(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestAppStoragePathForOS(t *testing.T) {
+	if got := appStoragePathForOS("linux", "/home/alice", "", ""); got != filepath.Join("/home/alice", ".config", "Antigravity", "app_storage.json") {
+		t.Errorf("linux default path mismatch: got %q", got)
+	}
+	if got := appStoragePathForOS("linux", "/home/alice", "/tmp/xdg", ""); got != filepath.Join("/tmp/xdg", "Antigravity", "app_storage.json") {
+		t.Errorf("linux XDG_CONFIG_HOME path mismatch: got %q", got)
+	}
+	if got := appStoragePathForOS("darwin", "/Users/alice", "", ""); got != filepath.Join("/Users/alice", "Library", "Application Support", "Antigravity", "app_storage.json") {
+		t.Errorf("darwin path mismatch: got %q", got)
+	}
+	if got := appStoragePathForOS("windows", `C:\Users\alice`, "", `C:\Users\alice\AppData\Roaming`); got != filepath.Join(`C:\Users\alice\AppData\Roaming`, "Antigravity", "app_storage.json") {
+		t.Errorf("windows APPDATA path mismatch: got %q", got)
+	}
+}
+
+func TestUnlockHubFeaturesAt_NewFile(t *testing.T) {
+	tempDir := t.TempDir()
+	storagePath := filepath.Join(tempDir, "Antigravity", "app_storage.json")
+
+	msg, err := UnlockHubFeaturesAt(storagePath, nil, func(string, ...interface{}) {})
+	if err != nil {
+		t.Fatalf("UnlockHubFeaturesAt failed: %v", err)
+	}
+	if !strings.Contains(msg, "Unlocked") {
+		t.Errorf("unexpected message: %q", msg)
+	}
+
+	status := CheckHubFeaturesStatusAt(storagePath)
+	if !status.Exists {
+		t.Fatalf("expected Exists=true")
+	}
+	if status.HasBackup {
+		t.Errorf("expected HasBackup=false for newly created file")
+	}
+	if !status.AllUnlocked {
+		t.Errorf("expected AllUnlocked=true, missing=%v", status.MissingFlags)
+	}
+	if len(status.EnabledFlags) != len(DefaultHubFeatureFlags()) {
+		t.Errorf("expected %d enabled flags, got %d", len(DefaultHubFeatureFlags()), len(status.EnabledFlags))
+	}
+}
+
+func TestUnlockHubFeaturesAt_PreservesExistingKeysAndOverrides(t *testing.T) {
+	tempDir := t.TempDir()
+	storagePath := filepath.Join(tempDir, "app_storage.json")
+
+	initial := `{
+  "builtinBrowserDownloadDir": "/home/user/Downloads",
+  "windowCount": 3,
+  "jetski.developer.customFlagOverrides": "{\"custom-user-flag\":false,\"enable-custom-window-controls\":false}"
+}
+`
+	if err := os.WriteFile(storagePath, []byte(initial), 0644); err != nil {
+		t.Fatalf("failed to write initial app_storage.json: %v", err)
+	}
+
+	if _, err := UnlockHubFeaturesAt(storagePath, nil, func(string, ...interface{}) {}); err != nil {
+		t.Fatalf("UnlockHubFeaturesAt failed: %v", err)
+	}
+
+	// Verify backup was created with exact original content
+	bakBytes, err := os.ReadFile(storagePath + ".agybak")
+	if err != nil {
+		t.Fatalf("expected .agybak backup: %v", err)
+	}
+	if string(bakBytes) != initial {
+		t.Errorf("backup content mismatch:\ngot:\n%s\nwant:\n%s", string(bakBytes), initial)
+	}
+
+	// Verify merged JSON preserves existing top-level keys and custom user flags
+	updatedBytes, err := os.ReadFile(storagePath)
+	if err != nil {
+		t.Fatalf("failed to read updated app_storage.json: %v", err)
+	}
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal(updatedBytes, &root); err != nil {
+		t.Fatalf("failed to unmarshal updated app_storage.json: %v", err)
+	}
+
+	var dlDir string
+	if err := json.Unmarshal(root["builtinBrowserDownloadDir"], &dlDir); err != nil || dlDir != "/home/user/Downloads" {
+		t.Errorf("builtinBrowserDownloadDir not preserved: %s (%v)", string(root["builtinBrowserDownloadDir"]), err)
+	}
+	var count int
+	if err := json.Unmarshal(root["windowCount"], &count); err != nil || count != 3 {
+		t.Errorf("windowCount not preserved: %s (%v)", string(root["windowCount"]), err)
+	}
+
+	// customFlagOverrides must be a JSON-encoded string
+	var overridesStr string
+	if err := json.Unmarshal(root[CustomFlagOverridesStorageKey], &overridesStr); err != nil {
+		t.Fatalf("customFlagOverrides is not a JSON string: %v", err)
+	}
+	var overrides map[string]bool
+	if err := json.Unmarshal([]byte(overridesStr), &overrides); err != nil {
+		t.Fatalf("customFlagOverrides string is not valid JSON map: %v", err)
+	}
+
+	if val, ok := overrides["custom-user-flag"]; !ok || val {
+		t.Errorf("expected custom-user-flag=false to be preserved, got ok=%v val=%v", ok, val)
+	}
+	for _, f := range DefaultHubFeatureFlags() {
+		if !overrides[f] {
+			t.Errorf("expected default flag %q to be true", f)
+		}
+	}
+
+	// Restore from backup and verify exact original content is restored
+	if _, err := RestoreHubFeaturesAt(storagePath, func(string, ...interface{}) {}); err != nil {
+		t.Fatalf("RestoreHubFeaturesAt failed: %v", err)
+	}
+	restoredBytes, err := os.ReadFile(storagePath)
+	if err != nil {
+		t.Fatalf("failed to read restored app_storage.json: %v", err)
+	}
+	if string(restoredBytes) != initial {
+		t.Errorf("restored content mismatch:\ngot:\n%s\nwant:\n%s", string(restoredBytes), initial)
+	}
+}
+
+func TestRestoreHubFeaturesAt_WithoutBackupPreservesUserKeys(t *testing.T) {
+	tempDir := t.TempDir()
+	storagePath := filepath.Join(tempDir, "app_storage.json")
+
+	// Start with user flag + unlocked flags, no .agybak
+	initial := `{
+  "otherKey": "keep-me",
+  "jetski.developer.customFlagOverrides": "{\"custom-user-flag\":true,\"enable-custom-window-controls\":true,\"enable-wcv-three-layer-stack\":true}"
+}
+`
+	if err := os.WriteFile(storagePath, []byte(initial), 0644); err != nil {
+		t.Fatalf("failed to write initial file: %v", err)
+	}
+
+	if _, err := RestoreHubFeaturesAt(storagePath, func(string, ...interface{}) {}); err != nil {
+		t.Fatalf("RestoreHubFeaturesAt failed: %v", err)
+	}
+
+	data, err := os.ReadFile(storagePath)
+	if err != nil {
+		t.Fatalf("failed to read restored file: %v", err)
+	}
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal(data, &root); err != nil {
+		t.Fatalf("unmarshal failed: %v", err)
+	}
+	if string(root["otherKey"]) != `"keep-me"` {
+		t.Errorf("expected otherKey to be preserved, got %s", string(root["otherKey"]))
+	}
+	overrides, err := parseCustomFlagOverrides(root)
+	if err != nil {
+		t.Fatalf("parseCustomFlagOverrides failed: %v", err)
+	}
+	if val, ok := overrides["custom-user-flag"].(bool); !ok || !val {
+		t.Errorf("expected custom-user-flag=true to remain, got %v", overrides)
+	}
+	if _, exists := overrides["enable-custom-window-controls"]; exists {
+		t.Errorf("expected enable-custom-window-controls to be removed")
+	}
+}
+
+func TestUnlockHubFeaturesAt_InvalidJSON(t *testing.T) {
+	tempDir := t.TempDir()
+	storagePath := filepath.Join(tempDir, "app_storage.json")
+	if err := os.WriteFile(storagePath, []byte("{not-valid-json"), 0644); err != nil {
+		t.Fatalf("write failed: %v", err)
+	}
+
+	if _, err := UnlockHubFeaturesAt(storagePath, nil, func(string, ...interface{}) {}); err == nil {
+		t.Fatalf("expected error on invalid JSON, got nil")
 	}
 }

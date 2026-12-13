@@ -23,7 +23,7 @@ import (
 	"github.com/dalroot/antigravity-cleaner/pkg/updater"
 )
 
-const Version = "5.5.2"
+const Version = "5.6.0"
 
 func init() {
 	patcher.RegisterPostInstallHook(func(logger patcher.LogFunc) {
@@ -174,6 +174,7 @@ func runAdvancedMenu() {
 		fmt.Printf("  [%s] %s\n", keyStyle.Render("5"), descStyle.Render("Generate Diagnostic Report (Auto-Open Text Report)"))
 		fmt.Printf("  [%s] %s\n", keyStyle.Render("6"), descStyle.Render("Check for Updates (Self-Update)"))
 		fmt.Printf("  [%s] %s\n", keyStyle.Render("7"), descStyle.Render("Restore Backups (.agybak)"))
+		fmt.Printf("  [%s] %s\n", keyStyle.Render("8"), descStyle.Render("Unlock / Restore Hidden Hub Features (app_storage.json)"))
 		fmt.Printf("  [%s] %s\n", keyStyle.Render("0"), descStyle.Render("Back to Main Menu"))
 		fmt.Println()
 
@@ -199,6 +200,9 @@ func runAdvancedMenu() {
 			ui.PromptKey()
 		case "7":
 			runRestore()
+			ui.PromptKey()
+		case "8", "unlock-features":
+			runUnlockHubFeaturesMenu()
 			ui.PromptKey()
 		case "0", "b", "back", "q":
 			return
@@ -243,6 +247,33 @@ func handleSubcommand(cmd string, args []string) {
 		runReport()
 	case "update", "upgrade":
 		runUpdate()
+	case "analyze":
+		binPath := ""
+		if len(args) > 0 {
+			binPath = args[0]
+		}
+		report, err := patcher.AnalyzeBinaryFile(binPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println(report)
+	case "install-schedule":
+		msg, err := patcher.InstallAutoRepairSchedule("")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println(msg)
+	case "uninstall-schedule":
+		msg, err := patcher.UninstallAutoRepairSchedule()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println(msg)
+	case "schedule-status":
+		fmt.Println(patcher.GetAutoRepairScheduleStatus())
 	case "autofix", "fix":
 		runQuickAutoFix()
 	case "patch":
@@ -255,6 +286,13 @@ func handleSubcommand(cmd string, args []string) {
 			runPatchCore()
 		case "ide":
 			runPatchIde()
+		case "remote":
+			msg, err := patcher.PatchRemoteServerLanguageServers()
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Println(msg)
 		default:
 			runQuickAutoFix()
 		}
@@ -307,6 +345,12 @@ func handleSubcommand(cmd string, args []string) {
 			action = args[0]
 		}
 		runEnterpriseFlags(action)
+	case "unlock-features", "hub-flags":
+		action := "enable"
+		if len(args) > 0 {
+			action = args[0]
+		}
+		runUnlockHubFeatures(action)
 	case "kill":
 		runKillProcesses()
 	case "create-launcher":
@@ -325,7 +369,7 @@ func handleSubcommand(cmd string, args []string) {
 }
 
 func printUsage() {
-	fmt.Printf("Usage: antigravity-cleaner [autofix|gui|doctor|report|update|patch|launch|cli|clean|quota|account|enterprise|kill|create-launcher|about|version]\n\n" +
+	fmt.Printf("Usage: antigravity-cleaner [autofix|gui|doctor|report|update|patch|analyze|install-schedule|uninstall-schedule|schedule-status|launch|cli|clean|quota|account|enterprise|kill|create-launcher|about|version]\n\n" +
 		"Subcommands:\n" +
 		"  autofix, fix     One-click auto-fix: patch all targets and create desktop launcher\n" +
 		"  cli, agy         Run agy CLI with auto-detected local proxy environment\n" +
@@ -339,6 +383,7 @@ func printUsage() {
 		"  quota            Live real-time monitor for Google Gemini Pro credits & reset timer\n" +
 		"  account          Manage multiple Google accounts (save, switch, list, rm)\n" +
 		"  enterprise       Configure enterprise and zero-telemetry flags\n" +
+		"  unlock-features  Unlock or restore hidden Hub features in app_storage.json\n" +
 		"  kill             Safely terminate hung Antigravity processes\n" +
 		"  create-launcher  Create desktop application shortcut with proxy\n" +
 		"  about            Show project attribution and architecture overview\n" +
@@ -801,6 +846,46 @@ func runEnterpriseMenu() {
 	}
 }
 
+func runUnlockHubFeatures(action string) {
+	ui.PrintSection("🔓 Hidden Hub Features (app_storage.json)")
+	switch strings.ToLower(action) {
+	case "enable", "unlock", "on", "":
+		res, err := patcher.UnlockHubFeatures(nil)
+		if err != nil {
+			ui.PrintStatus("FAIL", "Hub Features", err.Error())
+			return
+		}
+		ui.PrintStatus("OK", "Hub Features", res)
+	case "disable", "restore", "off":
+		res, err := patcher.RestoreHubFeatures(nil)
+		if err != nil {
+			ui.PrintStatus("FAIL", "Hub Features", err.Error())
+			return
+		}
+		ui.PrintStatus("OK", "Hub Features", res)
+	default:
+		fmt.Printf("Unknown action: %s. Use enable or restore.\n", action)
+	}
+}
+
+func runUnlockHubFeaturesMenu() {
+	ui.PrintSection("🔓 Hidden Hub Features (app_storage.json)")
+	fmt.Println("  Safely manages jetski.developer.customFlagOverrides in app_storage.json")
+	fmt.Println("  (Preserves existing user settings with atomic backup .agybak)")
+	fmt.Println()
+	fmt.Println("  [1] Unlock Hidden Hub Features (Browser Stream, Cookie Import, CUA, Window Controls)")
+	fmt.Println("  [2] Restore Original app_storage.json")
+	fmt.Println("  [0] Cancel")
+	fmt.Println()
+	choice := ui.ReadInput("Select an option")
+	switch choice {
+	case "1":
+		runUnlockHubFeatures("enable")
+	case "2":
+		runUnlockHubFeatures("restore")
+	}
+}
+
 func runGui() {
 	ui.PrintSection("🖥️ Launching Retro Win95 KeyGen GUI")
 	fmt.Println("  Starting local GUI server and opening desktop window...")
@@ -908,7 +993,7 @@ func runQuota(args ...[]string) {
 	}
 
 	fmt.Println("  Retrieving real-time quota buckets from Google CloudCode...")
-	groups, _ := quota.FetchQuotaSummary(accessToken)
+	groups, banked, _ := quota.FetchQuotaSummaryWithBanked(accessToken)
 	detailed, err := quota.FetchDetailedUserQuota(accessToken)
 	if err != nil && len(groups) == 0 {
 		ui.PrintStatus("FAIL", "Quota API", err.Error())
@@ -928,7 +1013,7 @@ func runQuota(args ...[]string) {
 	if showRaw {
 		fmt.Print(quota.RenderQuotaRaw(groups, detailed))
 	} else {
-		fmt.Print(quota.RenderQuota(groups, detailed))
+		fmt.Print(quota.RenderQuotaWithBanked(groups, detailed, banked))
 	}
 }
 

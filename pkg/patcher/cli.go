@@ -207,6 +207,7 @@ func PatchSingleAgy(binPath string) (string, error) {
 	totalPatches := 0
 	var appliedNames []string
 
+	var alreadyPatched []string
 	for _, g := range gates {
 		locs := g.Unpatched.FindAll(patchedData)
 		if len(locs) > 0 {
@@ -216,14 +217,33 @@ func PatchSingleAgy(binPath string) (string, error) {
 				totalPatches++
 			}
 			appliedNames = append(appliedNames, fmt.Sprintf("%s (%d)", g.Name, len(locs)))
+		} else if g.Patched.Find(data) != -1 {
+			alreadyPatched = append(alreadyPatched, g.Name)
+		}
+	}
+
+	// Also apply adaptive Go .gopclntab free-tier region-check bypass.
+	if ftData, ftAnalyses, ftChanged, ftErr := PatchFreeTierBytes(patchedData); ftErr == nil {
+		if ftChanged {
+			patchedData = ftData
+			totalPatches++
+			for _, a := range ftAnalyses {
+				if a.Status == "unpatched" {
+					appliedNames = append(appliedNames, fmt.Sprintf("free-tier (%s/%s @ 0x%x)", a.Format, a.Arch, a.BranchOffset))
+				}
+			}
+		} else {
+			for _, a := range ftAnalyses {
+				if a.Status == "patched" {
+					alreadyPatched = append(alreadyPatched, fmt.Sprintf("free-tier (%s/%s)", a.Format, a.Arch))
+				}
+			}
 		}
 	}
 
 	if totalPatches == 0 {
-		for _, g := range gates {
-			if g.Patched.Find(data) != -1 {
-				return fmt.Sprintf("Already patched: %s (%s)", filepath.Base(binPath), g.Name), nil
-			}
+		if len(alreadyPatched) > 0 {
+			return fmt.Sprintf("Already patched: %s (%s)", filepath.Base(binPath), strings.Join(alreadyPatched, ", ")), nil
 		}
 		return "", fmt.Errorf("eligibility signature not found in %s", filepath.Base(binPath))
 	}
