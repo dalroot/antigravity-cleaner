@@ -104,6 +104,19 @@ func analyzeFreeTierSlice(buf []byte, s BinarySlice) (FreeTierAnalysis, error) {
 			Status: "ambiguous",
 		}, nil
 	}
+
+	// Fallback: 1.5.28+ selected-tier convergence gate in authclient.checkFreeTierEligibility.
+	if fn, ok := s.Funcs["authclient.checkFreeTierEligibility"]; ok {
+		switch s.Arch {
+		case ArchAMD64:
+			return analyzeX64SelectedTierGate(buf, s.Format, fn), nil
+		case ArchARM64:
+			return analyzeARM64SelectedTierGate(buf, s.Format, fn), nil
+		default:
+			return FreeTierAnalysis{}, fmt.Errorf("unsupported arch: %s", s.Arch)
+		}
+	}
+
 	return FreeTierAnalysis{
 		Format: s.Format,
 		Arch:   s.Arch,
@@ -918,4 +931,117 @@ func analyzeARM64FreeTierInRange(buf []byte, format BinaryFormat, fn FuncRange) 
 	}
 
 	return finalizeFreeTierCandidates(buf, format, ArchARM64, fn.Name, candidates)
+}
+
+// --- 1.5.28+ Selected-Tier Convergence Gate Fallback ---
+
+func analyzeX64SelectedTierGate(buf []byte, format BinaryFormat, fn FuncRange) FreeTierAnalysis {
+	type gateHit struct {
+		off     int
+		state   string
+		patched []byte
+	}
+	var hits []gateHit
+	for p := fn.Start; p <= fn.End-6; p++ {
+		var target int
+		var state string
+		var patched []byte
+
+		if buf[p] == 0x0f && buf[p+1] == 0x84 {
+			rel32 := int(int32(binary.LittleEndian.Uint32(buf[p+2 : p+6])))
+			target = p + 6 + rel32
+			state = "unpatched"
+			patched = []byte{0x90, 0xe9, buf[p+2], buf[p+3], buf[p+4], buf[p+5]}
+		} else if buf[p] == 0x90 && buf[p+1] == 0xe9 {
+			rel32 := int(int32(binary.LittleEndian.Uint32(buf[p+2 : p+6])))
+			target = p + 6 + rel32
+			state = "patched"
+			patched = append([]byte(nil), buf[p:p+6]...)
+		} else if buf[p] == 0xe9 && buf[p+5] == 0x90 {
+			rel32 := int(int32(binary.LittleEndian.Uint32(buf[p+1 : p+5])))
+			target = p + 5 + rel32
+			state = "patched"
+			patched = append([]byte(nil), buf[p:p+6]...)
+		} else {
+			continue
+		}
+
+		if target > p+6 && target < fn.End && isX64EarlyReturnNil(buf, target, fn.End) {
+			hits = append(hits, gateHit{off: p, state: state, patched: patched})
+			p += 5
+		}
+	}
+
+	if len(hits) == 0 {
+		return FreeTierAnalysis{Format: format, Arch: ArchAMD64, Status: "pattern_missing", FnName: fn.Name}
+	}
+	if len(hits) > 1 {
+		return FreeTierAnalysis{Format: format, Arch: ArchAMD64, Status: "ambiguous", FnName: fn.Name}
+	}
+	h := hits[0]
+	return FreeTierAnalysis{
+		Format:       format,
+		Arch:         ArchAMD64,
+		Status:       h.state,
+		FnName:       fn.Name,
+		BranchOffset: h.off,
+		BeforeBytes:  append([]byte(nil), buf[h.off:h.off+6]...),
+		AfterBytes:   h.patched,
+	}
+}
+
+func analyzeARM64SelectedTierGate(buf []byte, format BinaryFormat, fn FuncRange) FreeTierAnalysis {
+	var cbzHits, bHits []FreeTierAnalysis
+	for p := fn.Start; p <= fn.End-4; p += 4 {
+		w := binary.LittleEndian.Uint32(buf[p : p+4])
+		if (w & 0x7f000000) == 0x34000000 {
+			imm19 := signExtend32((w>>5)&0x7ffff, 19)
+			target := p + imm19*4
+			if target > p && target < fn.End && isArm64EarlyReturnNil(buf, target, fn.End) {
+				off26 := (target - p) / 4
+				if (target-p)%4 == 0 && off26 >= -(1<<25) && off26 < (1<<25) {
+					patchedWord := uint32(0x14000000 | (off26 & 0x03ffffff))
+					patchedBytes := make([]byte, 4)
+					binary.LittleEndian.PutUint32(patchedBytes, patchedWord)
+					cbzHits = append(cbzHits, FreeTierAnalysis{
+						Format:       format,
+						Arch:         ArchARM64,
+						Status:       "unpatched",
+						FnName:       fn.Name,
+						BranchOffset: p,
+						BeforeBytes:  append([]byte(nil), buf[p:p+4]...),
+						AfterBytes:   patchedBytes,
+					})
+				}
+			}
+			continue
+		}
+		if target, ok := decodeArm64UncondBranchTarget(w, p); ok {
+			if target > p && target < fn.End && isArm64EarlyReturnNil(buf, target, fn.End) {
+				bHits = append(bHits, FreeTierAnalysis{
+					Format:       format,
+					Arch:         ArchARM64,
+					Status:       "patched",
+					FnName:       fn.Name,
+					BranchOffset: p,
+					BeforeBytes:  append([]byte(nil), buf[p:p+4]...),
+					AfterBytes:   append([]byte(nil), buf[p:p+4]...),
+				})
+			}
+		}
+	}
+
+	if len(cbzHits) > 1 {
+		return FreeTierAnalysis{Format: format, Arch: ArchARM64, Status: "ambiguous", FnName: fn.Name}
+	}
+	if len(cbzHits) == 1 {
+		return cbzHits[0]
+	}
+	if len(bHits) > 1 {
+		return FreeTierAnalysis{Format: format, Arch: ArchARM64, Status: "ambiguous", FnName: fn.Name}
+	}
+	if len(bHits) == 1 {
+		return bHits[0]
+	}
+	return FreeTierAnalysis{Format: format, Arch: ArchARM64, Status: "pattern_missing", FnName: fn.Name}
 }
