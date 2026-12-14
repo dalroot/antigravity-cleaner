@@ -40,9 +40,13 @@ jobs:
           
           echo "Building macOS amd64..."
           CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o dist/antigravity-cleaner-darwin-amd64 ./cmd/antigravity
+          chmod +x dist/antigravity-cleaner-darwin-amd64
+          tar -C dist -czf dist/antigravity-cleaner-darwin-amd64.tar.gz antigravity-cleaner-darwin-amd64
           
           echo "Building macOS arm64 (Apple Silicon)..."
           CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o dist/antigravity-cleaner-darwin-arm64 ./cmd/antigravity
+          chmod +x dist/antigravity-cleaner-darwin-arm64
+          tar -C dist -czf dist/antigravity-cleaner-darwin-arm64.tar.gz antigravity-cleaner-darwin-arm64
           
           echo "Building Windows amd64..."
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/antigravity-cleaner-windows-amd64.exe ./cmd/antigravity
@@ -60,7 +64,9 @@ jobs:
             dist/antigravity-cleaner-linux-amd64
             dist/antigravity-cleaner-linux-arm64
             dist/antigravity-cleaner-darwin-amd64
+            dist/antigravity-cleaner-darwin-amd64.tar.gz
             dist/antigravity-cleaner-darwin-arm64
+            dist/antigravity-cleaner-darwin-arm64.tar.gz
             dist/antigravity-cleaner-windows-amd64.exe
             dist/checksums.txt
           generate_release_notes: true
