@@ -228,6 +228,7 @@ func (s *Server) handlePatch(w http.ResponseWriter, r *http.Request) {
 			msg += " — Warning: VS Code extension " + err.Error()
 		}
 		_, _ = patcher.PatchAsarZeroLog("")
+		_, _ = patcher.PatchAsarMultiAccount("")
 		_, _ = proxy.GenerateNoTunDesktopLauncher("")
 
 		// Ensure Zero-Telemetry & Enterprise wrapper is active

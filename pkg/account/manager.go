@@ -1,7 +1,9 @@
 package account
 
 import (
+	"crypto/rand"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -25,12 +27,13 @@ var ideKeys = []string{
 
 // SavedAccount represents a saved Google login profile
 type SavedAccount struct {
-	Name          string            `json:"name"`
-	SavedAt       string            `json:"saved_at"`
-	Email         string            `json:"email,omitempty"`
-	Source        string            `json:"source"` // "hub" or "ide"
-	KeyringSecret string            `json:"keyring_secret,omitempty"`
-	StateItems    map[string]string `json:"state_items,omitempty"`
+	Name                 string            `json:"name"`
+	SavedAt              string            `json:"saved_at"`
+	Email                string            `json:"email,omitempty"`
+	Source               string            `json:"source"` // "hub" or "ide"
+	KeyringSecret        string            `json:"keyring_secret,omitempty"`
+	UnifiedKeyringSecret string            `json:"unified_keyring_secret,omitempty"`
+	StateItems           map[string]string `json:"state_items,omitempty"`
 }
 
 // AccountSummary holds metadata for listing accounts
@@ -183,7 +186,9 @@ func SaveAccount(name string, dbPath string) error {
 			if err == nil {
 				var d map[string]interface{}
 				if err := json.Unmarshal(data, &d); err == nil {
-					if userVal, ok := d["jetski.onboarding.lastLoginUsername"].(string); ok && userVal != "" {
+					if userVal, ok := d["agy.onboarding.lastLoginUsername"].(string); ok && userVal != "" {
+						email = userVal
+					} else if userVal, ok := d["jetski.onboarding.lastLoginUsername"].(string); ok && userVal != "" {
 						email = userVal
 					}
 				}
@@ -194,10 +199,22 @@ func SaveAccount(name string, dbPath string) error {
 				}
 			}
 
-			// Capture OS Keyring token payload (gemini / antigravity) or fallback to file token
+			// Capture OS Keyring token payload (gemini / antigravity and gemini / antigravity-unified) or fallback to file token
 			var keyringSecret string
 			if krVal, err := keyring.Get("gemini", "antigravity"); err == nil && krVal != "" {
 				keyringSecret = krVal
+			}
+			var unifiedSecret string
+			if uVal, err := keyring.Get("gemini", "antigravity-unified"); err == nil && uVal != "" {
+				unifiedSecret = uVal
+			}
+			if unifiedSecret != "" && (email == "" || email == "Google User (Antigravity Hub)") {
+				var ud map[string]interface{}
+				if err := json.Unmarshal([]byte(unifiedSecret), &ud); err == nil {
+					if em, ok := ud["id_token_email"].(string); ok && em != "" {
+						email = em
+					}
+				}
 			}
 			tokenFilePath := StandaloneTokenFilePath()
 			if tokenFilePath != "" {
@@ -246,13 +263,17 @@ func SaveAccount(name string, dbPath string) error {
 			if keyringSecret != "" {
 				_ = os.WriteFile(filepath.Join(accountProfileDir, "keyring_secret.json"), []byte(keyringSecret), 0600)
 			}
+			if unifiedSecret != "" {
+				_ = os.WriteFile(filepath.Join(accountProfileDir, "unified_keyring_secret.json"), []byte(unifiedSecret), 0600)
+			}
 
 			accountMeta := SavedAccount{
-				Name:          name,
-				SavedAt:       time.Now().Format("2006-01-02 15:04:05"),
-				Email:         email,
-				Source:        "hub",
-				KeyringSecret: keyringSecret,
+				Name:                 name,
+				SavedAt:              time.Now().Format("2006-01-02 15:04:05"),
+				Email:                email,
+				Source:               "hub",
+				KeyringSecret:        keyringSecret,
+				UnifiedKeyringSecret: unifiedSecret,
 			}
 
 			metaBytes, _ := json.MarshalIndent(accountMeta, "", "  ")
@@ -362,6 +383,22 @@ func SwitchAccount(name string, dbPath string) error {
 
 		if secret != "" {
 			_ = keyring.Set("gemini", "antigravity", secret)
+		}
+
+		// 0a. Restore or synthesize OS Keyring unified session (gemini / antigravity-unified)
+		unifiedSecret := account.UnifiedKeyringSecret
+		if unifiedSecret == "" {
+			if uBytes, err := os.ReadFile(filepath.Join(accountProfileDir, "unified_keyring_secret.json")); err == nil {
+				unifiedSecret = string(uBytes)
+			}
+		}
+		if unifiedSecret == "" && secret != "" {
+			unifiedSecret = buildUnifiedKeyringSecret(secret, account.Email)
+		}
+		if unifiedSecret != "" {
+			_ = keyring.Set("gemini", "antigravity-unified", unifiedSecret)
+		} else {
+			_ = keyring.Delete("gemini", "antigravity-unified")
 		}
 
 		// 0b. Restore ~/.gemini/jetski-standalone-oauth-token and Hub dir for file-token mode (SSH spoofing)
@@ -491,6 +528,73 @@ func ListAccounts() ([]AccountSummary, error) {
 	return list, nil
 }
 
+// LogoutCurrentSession clears the active Antigravity Hub session (keyring, tokens, cookies, and login keys)
+// without deleting any saved account profiles or conversations, allowing a fresh sign-in.
+func LogoutCurrentSession() error {
+	_ = keyring.Delete("gemini", "antigravity")
+	_ = keyring.Delete("gemini", "antigravity-unified")
+
+	if tokenFilePath := StandaloneTokenFilePath(); tokenFilePath != "" {
+		_ = os.Remove(tokenFilePath)
+	}
+
+	hubDir := FindAntigravityHubDir()
+	if hubDir == "" {
+		return nil
+	}
+
+	_ = os.Remove(filepath.Join(hubDir, "jetski-standalone-oauth-token"))
+	_ = os.Remove(filepath.Join(hubDir, "User", "jetski-standalone-oauth-token"))
+
+	sessionFiles := []string{
+		"Cookies",
+		"Cookies-journal",
+		"Network Persistent State",
+		"DIPS",
+		"DIPS-wal",
+		"Trust Tokens",
+		"Trust Tokens-journal",
+	}
+	for _, f := range sessionFiles {
+		_ = os.Remove(filepath.Join(hubDir, f))
+	}
+
+	sessionDirs := []string{
+		"Local Storage",
+		"Session Storage",
+		"Partitions",
+		"Network",
+		"Cache",
+		"Code Cache",
+		"GPUCache",
+		"DawnGraphiteCache",
+		"DawnWebGPUCache",
+	}
+	for _, d := range sessionDirs {
+		_ = os.RemoveAll(filepath.Join(hubDir, d))
+	}
+
+	appStoragePath := filepath.Join(hubDir, "app_storage.json")
+	if data, err := os.ReadFile(appStoragePath); err == nil {
+		var d map[string]interface{}
+		if err := json.Unmarshal(data, &d); err == nil {
+			for _, k := range []string{
+				"agy.onboarding.lastLoginUsername",
+				"jetski.onboarding.lastLoginUsername",
+				"agy.onboarding.lastLoginIsGcpTos",
+				"jetski.onboarding.lastLoginIsGcpTos",
+			} {
+				delete(d, k)
+			}
+			if updated, err := json.MarshalIndent(d, "", "  "); err == nil {
+				_ = os.WriteFile(appStoragePath, updated, 0600)
+			}
+		}
+	}
+
+	return nil
+}
+
 // DeleteAccount removes a saved account profile
 func DeleteAccount(name string) error {
 	if err := validateAccountName(name); err != nil {
@@ -503,4 +607,41 @@ func DeleteAccount(name string) error {
 	_ = os.Remove(filepath.Join(storageDir, name+".json"))
 	_ = os.RemoveAll(filepath.Join(storageDir, name))
 	return nil
+}
+
+// buildUnifiedKeyringSecret converts a legacy gemini/antigravity token payload into the
+// antigravity-unified keyring JSON format used by Antigravity v2.40.0+.
+func buildUnifiedKeyringSecret(legacySecret, email string) string {
+	var parsed map[string]interface{}
+	if err := json.Unmarshal([]byte(legacySecret), &parsed); err != nil {
+		return ""
+	}
+	tok, ok := parsed["token"]
+	if !ok || tok == nil {
+		return ""
+	}
+	authMethod, _ := parsed["auth_method"].(string)
+	if authMethod == "" {
+		authMethod = "consumer"
+	}
+	unified := map[string]interface{}{
+		"token":       tok,
+		"auth_method": authMethod,
+		"unified":     true,
+		"writer_id":   randomWriterID(),
+	}
+	if email != "" && !strings.HasPrefix(email, "Google User") {
+		unified["id_token_email"] = email
+	}
+	b, err := json.Marshal(unified)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+func randomWriterID() string {
+	var b [32]byte
+	_, _ = rand.Read(b[:])
+	return base64.RawURLEncoding.EncodeToString(b[:])
 }

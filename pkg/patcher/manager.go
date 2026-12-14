@@ -204,6 +204,11 @@ func CheckLanguageServerStatus(binPath string) string {
 	if err != nil {
 		return "Unreadable"
 	}
+	if len(data) < 10*1024*1024 {
+		if binData, bErr := os.ReadFile(binPath + ".bin"); bErr == nil && len(binData) > len(data) {
+			data = binData
+		}
+	}
 
 	var authStatus string
 	for _, g := range []BinaryGate{managerGateX64, managerGateARM64} {

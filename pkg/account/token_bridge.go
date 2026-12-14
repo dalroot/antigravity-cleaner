@@ -32,7 +32,7 @@ func SyncTokenBridge(logger func(format string, args ...interface{})) error {
 		return fmt.Errorf("unable to determine user home directory")
 	}
 
-	// 1. Check OS Keyring
+	// 1. Check OS Keyring (legacy "antigravity" or v2.40+ "antigravity-unified")
 	krVal, krErr := keyring.Get("gemini", "antigravity")
 	krHasValidToken := false
 	if krErr == nil && strings.TrimSpace(krVal) != "" {
@@ -40,6 +40,17 @@ func SyncTokenBridge(logger func(format string, args ...interface{})) error {
 		if err := json.Unmarshal([]byte(krVal), &d); err == nil {
 			if _, ok := d["token"]; ok {
 				krHasValidToken = true
+			}
+		}
+	}
+	if !krHasValidToken {
+		if unifiedVal, uErr := keyring.Get("gemini", "antigravity-unified"); uErr == nil && strings.TrimSpace(unifiedVal) != "" {
+			var d map[string]interface{}
+			if err := json.Unmarshal([]byte(unifiedVal), &d); err == nil {
+				if _, ok := d["token"]; ok {
+					krVal = unifiedVal
+					krHasValidToken = true
+				}
 			}
 		}
 	}

@@ -23,7 +23,7 @@ import (
 	"github.com/dalroot/antigravity-cleaner/pkg/updater"
 )
 
-const Version = "5.6.0"
+const Version = "5.7.0-beta.1"
 
 func init() {
 	patcher.RegisterPostInstallHook(func(logger patcher.LogFunc) {
@@ -284,6 +284,31 @@ func handleSubcommand(cmd string, args []string) {
 		switch target {
 		case "manager", "core":
 			runPatchCore()
+		case "safe":
+			_, _ = patcher.PatchLanguageServer("")
+			_, _ = patcher.PatchAgy("")
+			_, _ = patcher.PatchIdeMainJs("")
+			_, _ = patcher.PatchVsCodeExtension("")
+			_, _ = patcher.PatchAsarZeroLog("")
+			_, _ = patcher.PatchAsarMultiAccount("")
+			_, _ = proxy.GenerateNoTunDesktopLauncher("")
+			_, _ = proxy.ConfigureEditorProxies("")
+			_, _ = proxy.ConfigureAgyShellProxy()
+			_ = account.SyncTokenBridge(nil)
+			servers := patcher.FindAllLanguageServers(nil)
+			if len(servers) == 0 {
+				if single := patcher.FindLanguageServerModular(nil); single != "" {
+					servers = append(servers, single)
+				} else if single := patcher.FindLanguageServer(); single != "" {
+					servers = append(servers, single)
+				}
+			}
+			for _, s := range servers {
+				wm := patcher.NewWrapperManager(filepath.Dir(s), nil)
+				if !wm.IsWrapperInstalled() {
+					_ = wm.InstallWrapper(patcher.DefaultEnterpriseFlagsOptions())
+				}
+			}
 		case "ide":
 			runPatchIde()
 		case "remote":
@@ -508,6 +533,9 @@ func runQuickAutoFix() {
 	} else {
 		ui.PrintStatus("OK", "Zero-Log ASAR", res)
 	}
+	if res, err := patcher.PatchAsarMultiAccount(""); err == nil {
+		ui.PrintStatus("OK", "In-App Account Switcher", res)
+	}
 
 	fmt.Println()
 	fmt.Println(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F0FF")).Render("  Step 2: Smart Proxy & Desktop Launcher Setup..."))
@@ -633,6 +661,11 @@ func runPatchIde() {
 		ui.PrintStatus("WARN", "Zero-Log ASAR", err.Error())
 	} else {
 		ui.PrintStatus("OK", "Zero-Log ASAR", res)
+	}
+	if res, err := patcher.PatchAsarMultiAccount(""); err != nil {
+		ui.PrintStatus("WARN", "In-App Account Switcher", err.Error())
+	} else {
+		ui.PrintStatus("OK", "In-App Account Switcher", res)
 	}
 }
 
@@ -1043,13 +1076,36 @@ func runAccount(args []string) {
 			return
 		}
 		name := args[1]
-		if !ensureRunningSafety(false) {
+		force := false
+		for _, a := range args[2:] {
+			if a == "--force" || a == "-f" || a == "--yes" || a == "-y" {
+				force = true
+			}
+		}
+		if !force && !ensureRunningSafety(false) {
 			return
 		}
 		if err := account.SwitchAccount(name, ""); err != nil {
 			ui.PrintStatus("FAIL", "Switch Account", err.Error())
+			os.Exit(1)
 		} else {
 			ui.PrintStatus("OK", "Account Switched", fmt.Sprintf("Switched to '%s'! Launch Antigravity to use this account.", name))
+		}
+	case "logout":
+		force := false
+		for _, a := range args[1:] {
+			if a == "--force" || a == "-f" || a == "--yes" || a == "-y" {
+				force = true
+			}
+		}
+		if !force && !ensureRunningSafety(false) {
+			return
+		}
+		if err := account.LogoutCurrentSession(); err != nil {
+			ui.PrintStatus("FAIL", "Logout Session", err.Error())
+			os.Exit(1)
+		} else {
+			ui.PrintStatus("OK", "Logged Out", "Active session cleared (saved accounts preserved). Launch Antigravity to sign in to a new account.")
 		}
 	case "list", "ls":
 		list, err := account.ListAccounts()
