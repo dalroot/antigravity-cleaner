@@ -1,8 +1,13 @@
 package patcher
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestPattern(t *testing.T) {
@@ -54,5 +59,111 @@ func TestLanguageServerRealBinary(t *testing.T) {
 		t.Logf("Found free-tier gate (%s) at offset: 0x%x", analyses[0].Status, analyses[0].BranchOffset)
 	} else {
 		t.Fatalf("Neither unpatched nor patched signature found in real binary!")
+	}
+}
+
+func makeSyntheticLanguageServerBinary(t *testing.T) []byte {
+	t.Helper()
+	buf := make([]byte, 8192)
+	// Place x64 unpatched gate signature inside the binary
+	sig := []byte{0x80, 0x78, 0x08, 0x00, 0x74, 0x3b, 0x48, 0x8b, 0x54, 0x24, 0x70, 0x48, 0x89, 0x50, 0x60}
+	copy(buf[128:], sig)
+	return buf
+}
+
+func TestPatchSingleLanguageServer_QuarantinesCorruptBackupAndPreservesPreMultiAccount(t *testing.T) {
+	tmpDir := t.TempDir()
+	binPath := filepath.Join(tmpDir, "language_server")
+	origData := makeSyntheticLanguageServerBinary(t)
+	if err := os.WriteFile(binPath, origData, 0755); err != nil {
+		t.Fatalf("failed to write synthetic binary: %v", err)
+	}
+
+	// Create a corrupt .agybak + mismatched manifest, plus a valid .pre-multiaccount.bak
+	corruptBak := binPath + ".agybak"
+	corruptMan := corruptBak + ".manifest.json"
+	preMulti := binPath + ".pre-multiaccount.bak"
+
+	if err := os.WriteFile(corruptBak, []byte("corrupt-bak"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	manBytes, _ := json.Marshal(BackupManifest{
+		TargetPath: binPath,
+		BackupPath: corruptBak,
+		SHA256:     strings.Repeat("0", 64),
+		Size:       99999,
+	})
+	if err := os.WriteFile(corruptMan, manBytes, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(preMulti, []byte("keep-me-untouched"), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	msg, err := PatchSingleLanguageServer(binPath)
+	if err != nil {
+		t.Fatalf("PatchSingleLanguageServer failed: %v", err)
+	}
+	if !strings.Contains(msg, "Successfully patched") {
+		t.Fatalf("unexpected patch message: %s", msg)
+	}
+
+	// Verify .pre-multiaccount.bak was preserved untouched
+	if got, err := os.ReadFile(preMulti); err != nil || string(got) != "keep-me-untouched" {
+		t.Fatalf(".pre-multiaccount.bak was modified or removed")
+	}
+
+	// Verify fresh .agybak matches original unpatched binary
+	freshBak, err := os.ReadFile(corruptBak)
+	if err != nil || !bytes.Equal(freshBak, origData) {
+		t.Fatalf("expected fresh .agybak to match original binary")
+	}
+
+	// Verify corrupt artifacts were quarantined
+	entries, err := os.ReadDir(tmpDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	quarantinedCount := 0
+	for _, e := range entries {
+		if strings.Contains(e.Name(), ".corrupt.") {
+			quarantinedCount++
+		}
+		if strings.HasSuffix(e.Name(), ".aglock") {
+			t.Fatalf("leftover lockfile found: %s", e.Name())
+		}
+	}
+	if quarantinedCount != 2 {
+		t.Fatalf("expected 2 quarantined files (corrupt backup + manifest), got %d", quarantinedCount)
+	}
+}
+
+func TestPatchSingleLanguageServer_RespectsAdvisoryLock(t *testing.T) {
+	tmpDir := t.TempDir()
+	binPath := filepath.Join(tmpDir, "language_server")
+	if err := os.WriteFile(binPath, makeSyntheticLanguageServerBinary(t), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	lock, err := AcquireFileLock(binPath)
+	if err != nil {
+		t.Fatalf("AcquireFileLock failed: %v", err)
+	}
+
+	go func() {
+		time.Sleep(60 * time.Millisecond)
+		_ = lock.Release()
+	}()
+
+	start := time.Now()
+	msg, err := PatchSingleLanguageServer(binPath)
+	if err != nil {
+		t.Fatalf("PatchSingleLanguageServer failed after lock release: %v", err)
+	}
+	if elapsed := time.Since(start); elapsed < 45*time.Millisecond {
+		t.Fatalf("expected PatchSingleLanguageServer to wait for advisory lock, finished too fast (%v)", elapsed)
+	}
+	if !strings.Contains(msg, "Successfully patched") {
+		t.Fatalf("unexpected message: %s", msg)
 	}
 }

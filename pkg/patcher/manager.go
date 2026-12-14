@@ -53,6 +53,18 @@ func FindLanguageServer() string {
 
 // PatchSingleLanguageServer patches a specific language_server binary to unlock auth and region checks
 func PatchSingleLanguageServer(binPath string) (string, error) {
+	lock, err := AcquireFileLock(binPath)
+	if err != nil {
+		return "", fmt.Errorf("failed to acquire lock for %s: %w", filepath.Base(binPath), err)
+	}
+	defer func() { _ = lock.Release() }()
+
+	// Verify existing backups/manifests before patching, quarantining any corrupt artifacts
+	// while preserving valid .agybak and .pre-multiaccount.bak backups untouched.
+	if _, err := VerifyAndQuarantineBackup(binPath); err != nil {
+		return "", fmt.Errorf("backup verification failed: %w", err)
+	}
+
 	HealPlatformBinaries(filepath.Dir(binPath), nil)
 
 	data, err := os.ReadFile(binPath)
