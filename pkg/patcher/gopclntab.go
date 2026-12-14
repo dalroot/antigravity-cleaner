@@ -52,13 +52,21 @@ type BinarySlice struct {
 	Funcs       map[string]FuncRange
 }
 
+type sectionMapping struct {
+	name string
+	off  int
+	size int
+	va   uint64
+}
+
 type textMapping struct {
-	format  BinaryFormat
-	arch    BinaryArch
-	offset  int
-	size    int
-	textOff int
-	textVA  uint64
+	format   BinaryFormat
+	arch     BinaryArch
+	offset   int
+	size     int
+	textOff  int
+	textVA   uint64
+	sections []sectionMapping
 }
 
 // inspectBinarySlices parses ELF64, PE32+, or Mach-O (including Universal2 Fat binaries)
@@ -82,7 +90,7 @@ func inspectBinarySlices(data []byte, suffixes []string) ([]BinarySlice, error) 
 		sliceBuf := data[m.offset:sliceEnd]
 		// For slices, textOff relative to sliceBuf is m.textOff - m.offset.
 		relTextOff := m.textOff - m.offset
-		funcs := scanGopclntabInSlice(sliceBuf, relTextOff, m.textVA, suffixes)
+		funcs := scanGopclntabInSlice(sliceBuf, relTextOff, m.textVA, m.sections, suffixes)
 
 		absFuncs := make(map[string]FuncRange, len(funcs))
 		for k, fn := range funcs {
@@ -134,13 +142,26 @@ func resolveContainerSlices(data []byte) ([]textMapping, error) {
 		if sec == nil {
 			return nil, fmt.Errorf("ELF .text section not found")
 		}
+		var sections []sectionMapping
+		for _, s := range ef.Sections {
+			if s.Type == elf.SHT_NOBITS || s.Size == 0 {
+				continue
+			}
+			sections = append(sections, sectionMapping{
+				name: s.Name,
+				off:  int(s.Offset),
+				size: int(s.Size),
+				va:   s.Addr,
+			})
+		}
 		return []textMapping{{
-			format:  FormatELF64,
-			arch:    arch,
-			offset:  0,
-			size:    len(data),
-			textOff: int(sec.Offset),
-			textVA:  sec.Addr,
+			format:   FormatELF64,
+			arch:     arch,
+			offset:   0,
+			size:     len(data),
+			textOff:  int(sec.Offset),
+			textVA:   sec.Addr,
+			sections: sections,
 		}}, nil
 	}
 
@@ -168,13 +189,26 @@ func resolveContainerSlices(data []byte) ([]textMapping, error) {
 		if sec == nil {
 			return nil, fmt.Errorf("PE .text section not found")
 		}
+		var sections []sectionMapping
+		for _, s := range pf.Sections {
+			if s.Size == 0 {
+				continue
+			}
+			sections = append(sections, sectionMapping{
+				name: s.Name,
+				off:  int(s.Offset),
+				size: int(s.Size),
+				va:   imageBase + uint64(s.VirtualAddress),
+			})
+		}
 		return []textMapping{{
-			format:  FormatPE32,
-			arch:    arch,
-			offset:  0,
-			size:    len(data),
-			textOff: int(sec.Offset),
-			textVA:  imageBase + uint64(sec.VirtualAddress),
+			format:   FormatPE32,
+			arch:     arch,
+			offset:   0,
+			size:     len(data),
+			textOff:  int(sec.Offset),
+			textVA:   imageBase + uint64(sec.VirtualAddress),
+			sections: sections,
 		}}, nil
 	}
 
@@ -191,13 +225,26 @@ func resolveContainerSlices(data []byte) ([]textMapping, error) {
 			if sec == nil {
 				continue
 			}
+			var sections []sectionMapping
+			for _, s := range fa.Sections {
+				if s.Size == 0 {
+					continue
+				}
+				sections = append(sections, sectionMapping{
+					name: s.Name,
+					off:  int(s.Offset),
+					size: int(s.Size),
+					va:   s.Addr,
+				})
+			}
 			out = append(out, textMapping{
-				format:  FormatMachO,
-				arch:    arch,
-				offset:  int(fa.Offset),
-				size:    int(fa.Size),
-				textOff: int(fa.Offset) + int(sec.Offset),
-				textVA:  sec.Addr,
+				format:   FormatMachO,
+				arch:     arch,
+				offset:   int(fa.Offset),
+				size:     int(fa.Size),
+				textOff:  int(fa.Offset) + int(sec.Offset),
+				textVA:   sec.Addr,
+				sections: sections,
 			})
 		}
 		if len(out) == 0 {
@@ -217,13 +264,26 @@ func resolveContainerSlices(data []byte) ([]textMapping, error) {
 		if sec == nil {
 			return nil, fmt.Errorf("Mach-O __text section not found")
 		}
+		var sections []sectionMapping
+		for _, s := range mf.Sections {
+			if s.Size == 0 {
+				continue
+			}
+			sections = append(sections, sectionMapping{
+				name: s.Name,
+				off:  int(s.Offset),
+				size: int(s.Size),
+				va:   s.Addr,
+			})
+		}
 		return []textMapping{{
-			format:  FormatMachO,
-			arch:    arch,
-			offset:  0,
-			size:    len(data),
-			textOff: int(sec.Offset),
-			textVA:  sec.Addr,
+			format:   FormatMachO,
+			arch:     arch,
+			offset:   0,
+			size:     len(data),
+			textOff:  int(sec.Offset),
+			textVA:   sec.Addr,
+			sections: sections,
 		}}, nil
 	}
 
@@ -243,7 +303,7 @@ func machoCPUtoArch(cpu macho.Cpu) (BinaryArch, bool) {
 
 // scanGopclntabInSlice scans a binary slice for Go 1.18+ (0xFFFFFFF0) or Go 1.20+ (0xFFFFFFF1)
 // .gopclntab headers and extracts [Start, End) file offsets for matching function suffixes.
-func scanGopclntabInSlice(buf []byte, textOff int, textVA uint64, suffixes []string) map[string]FuncRange {
+func scanGopclntabInSlice(buf []byte, textOff int, textVA uint64, sections []sectionMapping, suffixes []string) map[string]FuncRange {
 	magics := [][]byte{
 		{0xf1, 0xff, 0xff, 0xff, 0x00, 0x00}, // Go 1.20+
 		{0xf0, 0xff, 0xff, 0xff, 0x00, 0x00}, // Go 1.18+
@@ -287,10 +347,15 @@ func scanGopclntabInSlice(buf []byte, textOff int, textVA uint64, suffixes []str
 				continue
 			}
 
-			// Adjust textOff if headerTextStart points inside .text (e.g. .text.hot precedes .text).
+			// Adjust textOff if resolvedTextStart points inside .text (e.g. .text.hot precedes .text).
+			// For newer Go binaries (e.g. Go 1.26+), pcHeader.textStart is 0, so resolve via runtime.firstmoduledata.
+			resolvedTextStart := headerTextStart
+			if resolvedTextStart == 0 {
+				resolvedTextStart = resolveFirstModuledataTextStart(buf, sections, i, fnOff, pclnOff)
+			}
 			goTextOff := textOff
-			if headerTextStart != 0 && textVA != 0 && headerTextStart != textVA {
-				diff := int64(headerTextStart) - int64(textVA)
+			if resolvedTextStart != 0 && textVA != 0 && resolvedTextStart != textVA {
+				diff := int64(resolvedTextStart) - int64(textVA)
 				candidate := int64(textOff) + diff
 				if candidate >= 0 && candidate < int64(len(buf)) {
 					goTextOff = int(candidate)
@@ -360,4 +425,60 @@ func readCStringAt(buf []byte, start, maxLen int) string {
 		return string(buf[start:limit])
 	}
 	return string(buf[start : start+end])
+}
+
+// resolveFirstModuledataTextStart locates runtime.firstmoduledata in data sections when
+// pcHeader.textStart == 0 and returns its moduledata.text virtual address.
+func resolveFirstModuledataTextStart(buf []byte, sections []sectionMapping, pcHeaderOff int, fnOff, pclnOff uint64) uint64 {
+	var pcHeaderVA uint64
+	for _, s := range sections {
+		if pcHeaderOff >= s.off && pcHeaderOff < s.off+s.size {
+			pcHeaderVA = s.va + uint64(pcHeaderOff-s.off)
+			break
+		}
+	}
+	if pcHeaderVA == 0 {
+		return 0
+	}
+
+	// Scan primary data sections first, then fallback read-only/noptr data sections.
+	priorities := [][]string{
+		{".data", "__data"},
+		{".noptrdata", "__noptrdata", ".data.rel.ro", "__const", ".rdata"},
+	}
+	for _, names := range priorities {
+		for _, s := range sections {
+			matched := false
+			for _, n := range names {
+				if s.name == n {
+					matched = true
+					break
+				}
+			}
+			if !matched || s.off < 0 || s.size < 192 {
+				continue
+			}
+			secEnd := s.off + s.size
+			if secEnd > len(buf) {
+				secEnd = len(buf)
+			}
+			for off := s.off; off+192 <= secEnd; off += 8 {
+				if binary.LittleEndian.Uint64(buf[off:off+8]) != pcHeaderVA {
+					continue
+				}
+				funcnamePtr := binary.LittleEndian.Uint64(buf[off+8 : off+16])
+				pclnPtr := binary.LittleEndian.Uint64(buf[off+104 : off+112])
+				ftabPtr := binary.LittleEndian.Uint64(buf[off+128 : off+136])
+				if funcnamePtr != pcHeaderVA+fnOff && pclnPtr != pcHeaderVA+pclnOff && ftabPtr != pcHeaderVA+pclnOff {
+					continue
+				}
+				text := binary.LittleEndian.Uint64(buf[off+176 : off+184])
+				etext := binary.LittleEndian.Uint64(buf[off+184 : off+192])
+				if text != 0 && etext > text {
+					return text
+				}
+			}
+		}
+	}
+	return 0
 }
