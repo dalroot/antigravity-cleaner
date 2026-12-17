@@ -89,6 +89,7 @@ func TestGuiServerAndEndpoints(t *testing.T) {
 		}
 	}
 
+	t.Setenv("AG_NO_BROWSER", "1")
 	extGood, err := client.Get(server.URL() + "api/open-external?url=https://t.me/dallrep")
 	if err == nil {
 		defer extGood.Body.Close()

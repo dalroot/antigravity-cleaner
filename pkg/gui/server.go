@@ -442,21 +442,23 @@ func (s *Server) handleOpenExternal(w http.ResponseWriter, r *http.Request) {
 	if target == "" {
 		target = "https://t.me/dallrep"
 	}
-	if !strings.HasPrefix(target, "https://t.me/") && !strings.HasPrefix(target, "https://github.com/") {
+	if !strings.HasPrefix(target, "https://t.me/") && !strings.HasPrefix(target, "https://github.com/") && !strings.HasPrefix(target, "https://dalroot.github.io/") {
 		http.Error(w, "Forbidden URL", http.StatusForbidden)
 		return
 	}
 
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", target)
-	case "darwin":
-		cmd = exec.Command("open", target)
-	default:
-		cmd = exec.Command("xdg-open", target)
+	if os.Getenv("AG_NO_BROWSER") == "" {
+		var cmd *exec.Cmd
+		switch runtime.GOOS {
+		case "windows":
+			cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", target)
+		case "darwin":
+			cmd = exec.Command("open", target)
+		default:
+			cmd = exec.Command("xdg-open", target)
+		}
+		_ = cmd.Start()
 	}
-	_ = cmd.Start()
 
 	_ = json.NewEncoder(w).Encode(Response{
 		Success: true,

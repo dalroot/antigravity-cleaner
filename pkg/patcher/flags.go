@@ -55,9 +55,9 @@ type EnterpriseFlagsOptions struct {
 func DefaultEnterpriseFlagsOptions() EnterpriseFlagsOptions {
 	return EnterpriseFlagsOptions{
 		DisableTelemetry:        true,
-		IsGoogleInternal:        true,
+		IsGoogleInternal:        false, // Disabled by default on v2.40+: skips external user migrations and triggers internal corp paths
 		JetboxReleaseChannel:   "insiders",
-		StubbyAuthMode:          "business_licensed_enterprise",
+		StubbyAuthMode:          "",    // Disabled by default on v2.40+: business_licensed_enterprise forces auth_method="gcp" on new logins, causing "No models available / IAM permissions" on personal Gmail & Google AI Pro accounts
 		UseLocalChrome:          true,
 		BrowserEvalEnv:          true,
 		LocalChromeHeadless:     false,

@@ -61,7 +61,7 @@ func NewWrapperManager(pathOrDir string, logger LogFunc) *WrapperManager {
 		binName = strings.ReplaceAll(binName, ".bin", "")
 	}
 	if runtime.GOOS == "windows" {
-		if !strings.HasSuffix(strings.ToLower(binName), ".exe") {
+		if binName != "" && !strings.HasSuffix(strings.ToLower(binName), ".exe") {
 			binName += ".exe"
 		}
 		// On Windows, proactively heal any damaged/missing core binaries in binDir

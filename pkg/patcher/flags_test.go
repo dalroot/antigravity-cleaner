@@ -17,8 +17,8 @@ func TestBuildServerFlags(t *testing.T) {
 	}
 
 	flags := BuildServerFlags(opts, logger)
-	if len(flags) != 12 {
-		t.Fatalf("expected 12 flags, got %d: %v", len(flags), flags)
+	if len(flags) != 10 {
+		t.Fatalf("expected 10 flags, got %d: %v", len(flags), flags)
 	}
 
 	var hasTelemetry, hasInternal, hasChannel, hasStubby, hasChrome, hasBrowserEval, hasVisualHeadless, hasSidecars bool
@@ -57,14 +57,14 @@ func TestBuildServerFlags(t *testing.T) {
 	if !hasTelemetry {
 		t.Errorf("missing --disable_telemetry=true flag")
 	}
-	if !hasInternal {
-		t.Errorf("missing --is_google_internal=true flag")
+	if hasInternal {
+		t.Errorf("did not expect --is_google_internal=true by default (causes internal corp/GCP issues on v2.40+)")
 	}
 	if !hasChannel {
 		t.Errorf("missing --jetbox_release_channel=insiders flag")
 	}
-	if !hasStubby {
-		t.Errorf("missing --stubby_auth_mode=business_licensed_enterprise flag")
+	if hasStubby {
+		t.Errorf("did not expect --stubby_auth_mode=business_licensed_enterprise by default (forces gcp auth_method on new logins)")
 	}
 	if !hasChrome {
 		t.Errorf("missing --use_local_chrome=true flag")
@@ -93,8 +93,8 @@ func TestBuildServerFlags(t *testing.T) {
 	if hasCppLogger {
 		t.Errorf("expected --suppress_cpp_logger_module_check_and_dont_log_cpp_to_stderr flag to be disabled by default (Issue #42)")
 	}
-	if len(logs) != 12 {
-		t.Errorf("expected 12 log entries, got %d", len(logs))
+	if len(logs) != 10 {
+		t.Errorf("expected 10 log entries, got %d", len(logs))
 	}
 }
 
@@ -117,8 +117,8 @@ func TestBuildServerFlagsWithCppLoggerExplicit(t *testing.T) {
 	if !hasCppLogger {
 		t.Errorf("expected cpp logger flag when SuppressCppLoggerCheck is true")
 	}
-	if len(logs) != 13 {
-		t.Errorf("expected 13 logs, got %d", len(logs))
+	if len(logs) != 11 {
+		t.Errorf("expected 11 logs, got %d", len(logs))
 	}
 }
 
@@ -130,21 +130,21 @@ func TestMergeLaunchArguments(t *testing.T) {
 	merged := MergeLaunchArguments(existing, opts, nil)
 
 	// Since --disable_telemetry was already present in existing, it should keep existing to prevent duplicate flags
-	var countTelemetry, countInternal bool
+	var countTelemetry, countSidecars bool
 	for _, a := range merged {
 		if a == "--disable_telemetry=false" {
 			countTelemetry = true
 		}
-		if a == "--is_google_internal=true" {
-			countInternal = true
+		if a == "--allow_all_sidecars=true" {
+			countSidecars = true
 		}
 	}
 
 	if !countTelemetry {
 		t.Errorf("expected existing telemetry flag to be preserved")
 	}
-	if !countInternal {
-		t.Errorf("expected new internal flag to be merged")
+	if !countSidecars {
+		t.Errorf("expected new sidecars flag to be merged")
 	}
 }
 

@@ -355,10 +355,18 @@ func buildMultiAccountMainScript(cleanerExecPath string) string {
       let antiUpdate = false;
       try {
         const resDir = process.resourcesPath || path.join(path.dirname(process.execPath), 'resources');
-        const lsBak = path.join(resDir, 'bin', 'language_server.agybak');
-        const lsBin = path.join(resDir, 'bin', 'language_server.bin');
-        corePatched = fs.existsSync(lsBak) || fs.existsSync(lsBin);
-        enterpriseActive = fs.existsSync(lsBin);
+        const binDir = path.join(resDir, 'bin');
+        if (fs.existsSync(binDir)) {
+          const entries = fs.readdirSync(binDir);
+          const hasBak = entries.some((f) => f.startsWith('language_server') && f.endsWith('.agybak'));
+          const hasBin = entries.some((f) => f.startsWith('language_server') && (f.endsWith('.bin') || f.endsWith('.bin.exe')));
+          corePatched = hasBak || hasBin;
+          if (process.platform === 'win32' || process.platform === 'darwin') {
+            enterpriseActive = corePatched;
+          } else {
+            enterpriseActive = hasBin;
+          }
+        }
         const ymlPath = path.join(resDir, 'app-update.yml');
         if (fs.existsSync(ymlPath)) {
           antiUpdate = fs.readFileSync(ymlPath, 'utf8').includes('127.0.0.1:0');

@@ -615,6 +615,9 @@ func runQuickAutoFix() {
 				lipgloss.NewStyle().Foreground(lipgloss.Color("#FFD700")).Render("⭐ If this helped you, star us: https://github.com/dalroot/antigravity-cleaner"),
 			))
 		fmt.Println(successBox)
+		if os.Getenv("CI") == "" && os.Getenv("AG_NO_BROWSER") == "" {
+			openTerminalURL("https://dalroot.github.io/antigravity-cleaner/welcome.html")
+		}
 	}
 }
 
