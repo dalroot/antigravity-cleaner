@@ -309,6 +309,9 @@ func handleSubcommand(cmd string, args []string) {
 					_ = wm.InstallWrapper(patcher.DefaultEnterpriseFlagsOptions())
 				}
 			}
+			if os.Getenv("CI") == "" && os.Getenv("AG_NO_BROWSER") == "" {
+				openTerminalURL("https://dalroot.github.io/antigravity-cleaner/welcome.html")
+			}
 		case "ide":
 			runPatchIde()
 		case "remote":
