@@ -23,7 +23,7 @@ import (
 	"github.com/dalroot/antigravity-cleaner/pkg/updater"
 )
 
-const Version = "5.7.0-beta.1"
+const Version = "5.7.0"
 
 func init() {
 	patcher.RegisterPostInstallHook(func(logger patcher.LogFunc) {
