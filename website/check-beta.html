@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antigravity Checker (Beta) — Will Antigravity work for you?</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Simple 5-second check with a friendly guide: get a score out of 100, do the tasks to reach a full pass, and ask questions about Antigravity Cleaner.">
+<link rel="canonical" href="https://dalroot.github.io/antigravity-cleaner/check-beta.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --spec:linear-gradient(92deg,#ff6b5e,#ffa53b 22%,#ffd93b 40%,#8be04e 58%,#3b82f6 80%,#22d3ee);
+    --grn:#34d399; --yel:#facc15; --red:#fb7185;
+  }
+  html[data-theme="dark"]{
+    --bg:#14161f; --ink:#f2f4fa; --mut:#a7aec4;
+    --glass:rgba(255,255,255,.055); --glass2:rgba(255,255,255,.09);
+    --line:rgba(255,255,255,.13); --shadow:0 18px 44px rgba(0,0,0,.42);
+    --mesh1:rgba(59,130,246,.20); --mesh2:rgba(255,107,94,.13); --mesh3:rgba(139,224,78,.10);
+    --code:#0c0e14; --codeink:#b9f6c9; --bubble:#1b1e29;
+  }
+  html[data-theme="light"]{
+    --bg:#eef1f7; --ink:#171a24; --mut:#5b6378;
+    --glass:rgba(255,255,255,.55); --glass2:rgba(255,255,255,.75);
+    --line:rgba(23,26,36,.12); --shadow:0 18px 44px rgba(60,70,110,.16);
+    --mesh1:rgba(59,130,246,.22); --mesh2:rgba(255,107,94,.16); --mesh3:rgba(139,224,78,.16);
+    --code:#171a24; --codeink:#b9f6c9; --bubble:#ffffff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;transition:background .4s,color .4s}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
+    radial-gradient(820px 460px at 18% -6%,var(--mesh1),transparent 62%),
+    radial-gradient(700px 400px at 88% 2%,var(--mesh2),transparent 60%),
+    radial-gradient(760px 460px at 55% 108%,var(--mesh3),transparent 62%)}
+  .wrap{position:relative;max-width:900px;margin:0 auto;padding:26px 18px 56px}
+  .glass{background:var(--glass);border:1px solid var(--line);border-radius:24px;backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.22)}
+  .toolbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:999px;position:sticky;top:12px;z-index:5}
+  .toolbar .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:14.5px;margin-inline-end:auto}
+  .toolbar select,.toolbar button{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--glass2);border:1px solid var(--line);border-radius:999px;padding:8px 13px;cursor:pointer;backdrop-filter:blur(10px)}
+  header{display:flex;align-items:center;gap:18px;margin-top:26px}
+  h1{font-size:clamp(25px,4.8vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  h1 .grad{background:var(--spec);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{color:var(--mut);font-size:15px;margin-top:5px;line-height:1.65}
+  .mascot-wrap{flex:none;text-align:center}
+  .mascot{width:104px;height:104px;animation:bob 3.2s ease-in-out infinite;cursor:pointer;filter:drop-shadow(0 10px 22px rgba(0,0,0,.25))}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .mascot .eye{transform-origin:center;animation:blink 4.6s infinite}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+  .mascot .arm-l{transform-origin:18px 62px;animation:wave 2.8s ease-in-out infinite}
+  @keyframes wave{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-14deg)}}
+  .mascot.happy{animation:hop .55s ease-in-out 3}
+  @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px) rotate(-2deg)}}
+  .mascot .ant-light{animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .bubble{position:relative;background:var(--bubble);border:1px solid var(--line);border-radius:18px;padding:13px 16px;font-size:13.5px;line-height:1.65;max-width:540px;box-shadow:var(--shadow)}
+  .bubble::before{content:"";position:absolute;inset-inline-start:-7px;top:26px;width:12px;height:12px;background:var(--bubble);border-inline-start:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+  @media(max-width:640px){.steps{grid-template-columns:1fr}}
+  .step{padding:15px 16px;display:flex;gap:12px;align-items:flex-start}
+  .step .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#0a0a0c;background:var(--spec)}
+  .step b{font-size:14.5px;display:block}
+  .step span{font-size:12.5px;color:var(--mut);line-height:1.55;display:block;margin-top:2px}
+  .main{display:grid;grid-template-columns:1fr 300px;gap:14px;margin-top:14px}
+  @media(max-width:720px){.main{grid-template-columns:1fr}}
+  .panel{padding:20px}
+  .runbtn{width:100%;border:none;border-radius:16px;padding:16px;font-size:17px;font-weight:800;color:#0a0a0c;background:var(--spec);cursor:pointer;transition:transform .15s,filter .2s;box-shadow:0 10px 28px rgba(59,130,246,.25),inset 0 1px 0 rgba(255,255,255,.5)}
+  .runbtn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}
+  .runbtn:disabled{opacity:.6;cursor:wait}
+  .checks{margin-top:16px;display:grid;gap:8px}
+  .chk{display:flex;align-items:center;gap:12px;background:var(--glass2);border:1px solid var(--line);border-radius:16px;padding:11px 14px;opacity:.55;transition:all .4s}
+  .chk.on{opacity:1}
+  .chk .ic{font-size:17px;flex:none;width:26px;text-align:center}
+  .chk .tx{flex:1;min-width:0}
+  .chk .tx b{font-size:14px;display:block}
+  .chk .tx span{font-size:12px;color:var(--mut);display:block;line-height:1.5;word-break:break-all}
+  .chk .pts{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;border:1px solid var(--line);color:var(--mut)}
+  .chk.ok .pts{color:var(--grn);border-color:rgba(52,211,153,.45)}
+  .chk.warn .pts{color:var(--yel);border-color:rgba(250,204,21,.45)}
+  .chk.bad .pts{color:var(--red);border-color:rgba(251,113,133,.45)}
+  .scorebox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+  .ringbox{position:relative;width:176px;height:176px}
+  .ringbox svg{transform:rotate(-90deg)}
+  .ringnum{position:absolute;inset:0;display:grid;place-items:center}
+  .ringnum b{font-size:46px;font-weight:800}
+  .ringnum span{display:block;font-size:10.5px;color:var(--mut);letter-spacing:.09em;text-transform:uppercase;margin-top:-6px}
+  .verdict{font-size:18px;font-weight:800;line-height:1.35}
+  .vsub{font-size:13px;color:var(--mut);line-height:1.65}
+  .path{width:100%;margin-top:6px}
+  .path .bar{height:8px;border-radius:99px;background:var(--glass2);overflow:hidden}
+  .path .bar i{display:block;height:100%;background:var(--spec);width:0;transition:width .9s cubic-bezier(.2,.8,.3,1)}
+  .path .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:6px}
+  section{margin-top:14px}
+  h2{font-size:19px;font-weight:800;letter-spacing:-.01em}
+  .hsub{color:var(--mut);font-size:13.5px;margin-top:5px;line-height:1.65}
+  .tasks{display:grid;gap:10px;margin-top:14px}
+  .task{display:flex;gap:14px;padding:15px 16px;align-items:flex-start}
+  .task .plus{flex:none;background:var(--spec);color:#0a0a0c;font-weight:800;font-size:13px;border-radius:12px;padding:8px 10px;text-align:center;line-height:1.2}
+  .task .plus small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.05em}
+  .task b{font-size:15px;display:block}
+  .task p{font-size:13px;color:var(--mut);line-height:1.65;margin-top:3px}
+  .task .act{margin-top:9px;display:flex;gap:8px;flex-wrap:wrap}
+  .task .act a{font-size:12.5px;font-weight:700;border-radius:999px;padding:8px 13px;text-decoration:none}
+  .act .pri{background:var(--ink);color:var(--bg)}
+  .act .sec{background:var(--glass2);color:var(--ink);border:1px solid var(--line)}
+  .done-all{border:1px solid rgba(52,211,153,.45);border-radius:18px;padding:18px;text-align:center;font-size:15px;line-height:1.7;background:var(--glass)}
+  .chatbox{padding:18px;margin-top:14px}
+  .msgs{display:grid;gap:10px;max-height:380px;overflow-y:auto;padding-inline-end:4px}
+  .msg{max-width:85%;border-radius:16px;padding:11px 14px;font-size:13.5px;line-height:1.7}
+  .msg.bot{background:var(--glass2);border:1px solid var(--line);justify-self:start;border-end-start-radius:5px}
+  .msg.me{background:linear-gradient(120deg,#1d4ed8,#0ea5e9);color:#fff;justify-self:end;border-end-end-radius:5px}
+  .msg a{color:#38bdf8}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .chip{font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--glass2);color:var(--ink);border-radius:999px;padding:8px 13px;cursor:pointer}
+  .askrow{display:flex;gap:8px;margin-top:12px}
+  .askrow input{flex:1;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;color:var(--ink);font-size:14px;outline:none}
+  .askrow button{border:none;border-radius:14px;padding:0 20px;font-weight:800;font-size:14px;color:#0a0a0c;background:var(--spec);cursor:pointer}
+  .ostabs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .ostab{border:1px solid var(--line);background:var(--glass2);color:var(--ink);border-radius:999px;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer}
+  .ostab.sel{background:var(--spec);color:#0a0a0c;border-color:transparent}
+  .gsteps{display:grid;gap:10px;margin-top:14px}
+  .gstep{display:flex;gap:13px;padding:15px 16px;align-items:flex-start;opacity:.55;transition:all .35s}
+  .gstep.cur{opacity:1;outline:1.5px solid #3b82f6}
+  .gstep.done{opacity:1;outline:1.5px solid rgba(52,211,153,.5)}
+  .gstep .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--glass2);border:1px solid var(--line)}
+  .gstep.done .n{background:var(--grn);color:#04150c;border-color:transparent}
+  .gstep b{font-size:14.5px;display:block}
+  .gstep p{font-size:13px;color:var(--mut);line-height:1.65;margin-top:3px}
+  code.cmd{display:block;background:var(--code);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:11.5px;margin-top:10px;overflow-x:auto;white-space:nowrap;color:var(--codeink)}
+  .cmdrow{display:flex;gap:8px;align-items:stretch}
+  .cmdrow code{flex:1}
+  .copybtn{flex:none;margin-top:10px;background:var(--glass2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:12.5px;font-weight:700;cursor:pointer}
+  .nextbtn{margin-top:10px;border:none;border-radius:12px;padding:10px 18px;font-weight:800;font-size:13px;color:#0a0a0c;background:var(--spec);cursor:pointer}
+  .privacy{margin-top:20px;font-size:12.5px;color:var(--mut);line-height:1.85;border:1px dashed var(--line);border-radius:18px;padding:14px 16px}
+  .privacy b{color:var(--ink)}
+  footer{margin-top:24px;text-align:center;color:var(--mut);font-size:12.5px;line-height:2}
+  footer a{color:#38bdf8;text-decoration:none}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:#22d3ee;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-inline-end:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app" class="wrap"></div>
+<script type="module">
+import { h, render } from "https://esm.sh/preact@10.24.3";
+import { useState, useRef, useEffect } from "https://esm.sh/preact@10.24.3/hooks";
+import htm from "https://esm.sh/htm@3.1.1";
+const html = htm.bind(h);
+
+const SUPPORTED = new Set(["US","GB","DE","FR","NL","ES","IT","SE","NO","DK","FI","PL","BE","AT","CH","IE","PT","CZ","SK","HU","RO","GR","HR","BG","LT","LV","EE","SI","LU","MT","CY","JP","KR","TW","HK","SG","AU","NZ","CA","BR","MX","AR","CL","CO","PE","IN","ID","PH","VN","TH","MY","AE","SA","QA","KW","IL","TR","ZA","EG","NG","KE","MA","DZ","TN","PK","BD","LK","NP","UA","GE","AM","AZ","KZ","UZ"]);
+const DC_WORDS = ["hosting","datacenter","data center","cloud","server","vps","vpn","proxy","amazon","google cloud","microsoft azure","digitalocean","linode","vultr","ovh","hetzner","contabo","oracle","alibaba","tencent","leaseweb","m247","datacamp","packethub","tzulo","colocrossing","psychz","cogent","choopa","quadranet","serverius","clouvider","hivelocity","sharktech","servermania","hostwinds","interserver","kamatera","upcloud","scaleway","netcup","ionos","strato","worldstream","nforce","vds","dedicated"];
+const getJSON = async (url, opts) => { const r = await fetch(url, opts); if(!r.ok) throw new Error(r.status); return r.json(); };
+const LANGS = [["en","English"],["fa","فارسی"],["ru","Русский"],["zh","中文"],["ar","العربية"],["es","Español"],["tr","Türkçe"],["ur","اردو"]];
+const RTL = new Set(["fa","ar","ur"]);
+
+const T = {
+en:{ title:"Will Antigravity work <g>for you?</g>", tagline:"A simple check of your connection, guided by A-bot. Get a score out of 100, then do the tasks to reach a full pass.",
+ speech0:"Hi! I'm <b>A-bot</b> 🤖 Press <b>Start the Check</b> and I'll test your connection, score it out of 100, and show you exactly how to reach a full pass. You can also ask me anything below.",
+ speechRun:"Testing your connection now… I check 8 things: your IP, country, speed to Google, DNS and more.",
+ speechMid:"Halfway there! Now I measure your speed to Google and test your DNS…",
+ speechGreen:"🎉 <b>{n}/100!</b> Your connection passes. If Antigravity still shows Error 403, install Cleaner below — it removes the lock inside the app.",
+ speechYellow:"You scored <b>{n}/100</b> — close! Do the tasks below, biggest points first, then press <b>Check Again</b>.",
+ speechRed:"You scored <b>{n}/100</b>. Don't worry — start with the first task below. Each one adds points.",
+ s1t:"Press the button", s1:"A-bot checks 8 things about your connection in about 5 seconds.",
+ s2t:"See your score", s2:"100 means a full pass. Every point is explained in plain words.",
+ s3t:"Do the tasks", s3:"Each task adds points. Finish them, check again, reach 100.",
+ run:"▶ Start the Check", again:"↻ Check Again", checking:"⏳ Checking…", waiting:"Waiting…", checkingDots:"Checking…",
+ outof:"out of 100", fullpass:"100 = full pass", yourScore:"Your score", scoreHint:"Your score appears here as the checks finish.",
+ copyReport:"📋 Copy my report", copied:"✅ Copied",
+ vGreen:"🟢 You pass — Antigravity should work", vGreenS:"Your connection scores well. If Antigravity still shows Error 403, that is a lock inside the app — Cleaner removes it in one click.",
+ vYellow:"🟡 Almost there", vYellowS:"You are close. Do the tasks below to reach 100, then run the check again.",
+ vRed:"🔴 Not yet", vRedS:"A few things block you. Start with the first task below — each one adds points.",
+ tasksTitle:"Your tasks to reach 100", tasksSub:"Do them in order — the biggest points first. After each task, press Check Again.", points:"POINTS",
+ doneAll:"🎉 <b>Full pass.</b> Your connection scores 100. Install Antigravity Cleaner below to keep it that way.",
+ installTitle:"Install Antigravity Cleaner", installSub:"Free and open source. Pick your system and follow A-bot's steps — press Done after each one.",
+ doneNext:"Done — next step", installDone:"🎉 <b>Installation complete.</b> Antigravity should now open without the region lock. Run the check above to confirm your score.",
+ preferFile:"Prefer a file instead of a command?", downloadPage:"Open the download page", copy:"Copy",
+ askTitle:"Ask A-bot", askSub:"Answers about the tool, installation, errors and this check — right here, no account needed.",
+ askPh:"Ask about Antigravity Cleaner…", askBtn:"Ask",
+ botHello:"Hi! Ask me about Antigravity Cleaner — installation, Error 403, Error 429, proxies, safety, anything. Or tap a question below.",
+ chips:["How do I install it?","Error 403 — what do I do?","Error 429 quota fix","Is it safe?","Proxy without TUN?","Will it delete my chats?","How do I reach 100 points?"],
+ privacy:"🔒 <b>Private by design.</b> The check and A-bot's answers run in your browser. The page asks only ipify and ipwho.is (your IP and location), Google (speed timing) and Google DNS. Nothing is sent to us and nothing is logged. No website can read your Google account's registered country — check it with the official Google form.",
+ footNote:"The supported-country list is approximate; the final decision is always Google's.",
+ labels:{ ip:"Your internet address (IP)", geo:"Your country", type:"IP type", ping:"Speed to Google", dns:"DNS (address lookup)", tz:"Clock & timezone", rtc:"Browser leak test", stable:"IP stays the same" },
+ n:{ ipOk:"This is the address Google sees when you connect.", ipBad:"We could not read your IP address.", notFound:"Not found",
+  geoOk:"Antigravity is available in this country.", geoBad:"Antigravity is not offered in this country yet.", geoFail:"Location lookup failed. Try again.",
+  typeDC:"Server / VPN address", typeHome:"Home internet address", typeDCn:"Google trusts home addresses more than server addresses.", typeHomen:"Home addresses pass Google's checks most easily.",
+  tzOk:"Matches your IP", tzBad:"Does not match", tzUnk:"Not sure", tzOkn:"Your clock agrees with your IP country.", tzBadn:"Your clock says {a}, your IP says {b}.",
+  pingBad:"No answer", pingBadn:"Google did not respond from this connection.", pingFast:"Fast. Antigravity will feel smooth.", pingOk:"OK. Usable, with a little delay.", pingSlow:"Slow. Antigravity will feel heavy.",
+  dnsOk:"Works", dnsBad:"Problem", dnsOkn:"Your DNS finds Google's addresses quickly.", dnsBadn:"A Google address could not be found.", dnsFail:"Failed", dnsFailn:"The DNS test could not run.",
+  rtcOk:"No leak", rtcBad:"Small leak found", rtcOkn:"Your browser keeps local addresses private.", rtcBadn:"Your browser shows a local address. Minor, but fixable.",
+  stOk:"Same all along", stBad:"It changed", stOkn:"One steady address — good for Google sign-in.", stBadn:"Your address changed during the test." },
+ tasks:{ country:["Use a supported country","Antigravity is not offered in your IP country. Turn on a VPN or proxy set to a supported country (for example Germany or the US), then run this check again. Antigravity Cleaner also removes the region lock inside the app itself."],
+  dc:["Switch to a home-style connection","Your IP looks like a server/VPN address, and Google flags those more often. If your VPN offers residential or ISP nodes, pick one. A home connection scores best."],
+  dns:["Fix your DNS","Your DNS could not find Google's addresses. Set your DNS to 1.1.1.1 (Cloudflare) or 8.8.8.8 (Google), then run the check again."],
+  slow:["Get closer to Google","Your connection to Google is slow ({ms} ms). Choose a VPN/proxy server in a nearer country, or check your internet speed, then re-run."],
+  noping:["Restore access to Google","Google did not answer at all. Check that your VPN/proxy is on and working, then run the check again."],
+  tz:["Match your clock to your IP country","Your device timezone does not match your IP country. Set your device timezone to the country of your VPN/proxy exit, then re-run."],
+  rtc:["Close the browser leak","Your browser shows a local IP address (WebRTC). Launching Antigravity through Cleaner keeps this private automatically."],
+  stable:["Use one steady server","Your IP changed during the test. Pick one fixed VPN/proxy server instead of auto-rotate, then re-run."] },
+ actInstall:"Install Cleaner (free)", actGuide403:"Region-lock guide", actProxy:"Proxy guide (no TUN)", actTrouble:"Troubleshooting guide",
+ osSteps:{ windows:[["Open PowerShell","Press the Windows key, type PowerShell, and open it."],["Run the install command","Paste the command below and press Enter. It downloads Cleaner for you."],["Press Auto-Fix","Open Cleaner and press the Auto-Fix button. Wait a few seconds."],["Launch Antigravity","Press Launch IDE. Done — Antigravity opens through your proxy."]],
+  linux:[["Open a terminal","Press Ctrl+Alt+T on most Linux desktops."],["Run the install command","Paste the command below and press Enter."],["Press Auto-Fix","Open Cleaner (or run ag-cleaner gui) and press Auto-Fix."],["Launch Antigravity","Press Launch IDE, or run ag-cleaner launch."]],
+  mac:[["Open Terminal","Press Cmd+Space, type Terminal, and open it."],["Run the install command","Paste the command below and press Enter."],["Press Auto-Fix","Open Cleaner and press Auto-Fix."],["Launch Antigravity","Press Launch IDE. Done."]] } },
+fa:{ title:"آنتی‌گرویتی برای شما <g>کار می‌کند؟</g>", tagline:"بررسی سادهٔ اتصال شما با راهنمایی ربات A. امتیازتان را از ۱۰۰ بگیرید و با انجام تسک‌ها به عبور کامل برسید.",
+ speech0:"سلام! من <b>ربات A</b> هستم 🤖 دکمهٔ <b>شروع بررسی</b> را بزنید تا اتصالتان را تست کنم، امتیاز بدهم و دقیق بگویم چطور به ۱۰۰ برسید. پایین صفحه هم می‌توانید هر سؤالی بپرسید.",
+ speechRun:"دارم اتصالتان را تست می‌کنم… هشت چیز را می‌سنجم: آی‌پی، کشور، سرعت تا گوگل، DNS و بقیه.",
+ speechMid:"نیمهٔ راهیم! حالا سرعت تا گوگل و DNS را می‌سنجم…",
+ speechGreen:"🎉 <b>{n} از ۱۰۰!</b> اتصالتان قبول شد. اگر آنتی‌گرویتی باز هم خطای ۴۰۳ داد، Cleaner را از پایین نصب کنید؛ قفل داخل برنامه را برمی‌دارد.",
+ speechYellow:"امتیازتان <b>{n} از ۱۰۰</b> شد؛ نزدیکید! تسک‌های پایین را از پرامتیازترین انجام دهید و دوباره بررسی کنید.",
+ speechRed:"امتیازتان <b>{n} از ۱۰۰</b> شد. نگران نباشید؛ از اولین تسک شروع کنید، هرکدام امتیاز اضافه می‌کند.",
+ s1t:"دکمه را بزنید", s1:"ربات A در حدود ۵ ثانیه هشت چیز اتصالتان را بررسی می‌کند.",
+ s2t:"امتیازتان را ببینید", s2:"۱۰۰ یعنی عبور کامل. هر امتیاز با زبان ساده توضیح داده شده است.",
+ s3t:"تسک‌ها را انجام دهید", s3:"هر تسک امتیاز اضافه می‌کند. انجامشان دهید، دوباره بررسی کنید و به ۱۰۰ برسید.",
+ run:"▶ شروع بررسی", again:"↻ بررسی دوباره", checking:"⏳ در حال بررسی…", waiting:"در انتظار…", checkingDots:"در حال بررسی…",
+ outof:"از ۱۰۰", fullpass:"۱۰۰ = عبور کامل", yourScore:"امتیاز شما", scoreHint:"امتیازتان با کامل‌شدن بررسی‌ها اینجا دیده می‌شود.",
+ copyReport:"📋 کپی گزارش من", copied:"✅ کپی شد",
+ vGreen:"🟢 قبول شدید — آنتی‌گرویتی باید کار کند", vGreenS:"اتصالتان امتیاز خوبی گرفت. اگر باز هم خطای ۴۰۳ دیدید، قفل داخل برنامه است؛ Cleaner با یک کلیک برش می‌دارد.",
+ vYellow:"🟡 نزدیک شدید", vYellowS:"نزدیکید. تسک‌های پایین را انجام دهید تا به ۱۰۰ برسید، بعد دوباره بررسی کنید.",
+ vRed:"🔴 هنوز نه", vRedS:"چند چیز جلوتان را گرفته است. از اولین تسک شروع کنید؛ هرکدام امتیاز اضافه می‌کند.",
+ tasksTitle:"تسک‌های شما برای رسیدن به ۱۰۰", tasksSub:"به ترتیب انجامشان دهید؛ پرامتیازترین اول. بعد از هر تسک، «بررسی دوباره» را بزنید.", points:"امتیاز",
+ doneAll:"🎉 <b>عبور کامل.</b> اتصالتان ۱۰۰ گرفت. برای ماندگاری، Cleaner را از پایین نصب کنید.",
+ installTitle:"نصب Antigravity Cleaner", installSub:"رایگان و متن‌باز. سیستمتان را انتخاب کنید و قدم‌های ربات A را دنبال کنید؛ بعد از هر قدم «انجام شد» را بزنید.",
+ doneNext:"انجام شد — قدم بعدی", installDone:"🎉 <b>نصب کامل شد.</b> آنتی‌گرویتی حالا باید بدون قفل منطقه‌ای باز شود. برای تأیید امتیاز، بررسی بالا را اجرا کنید.",
+ preferFile:"به‌جای دستور، فایل می‌خواهید؟", downloadPage:"صفحهٔ دانلود را باز کنید", copy:"کپی",
+ askTitle:"از ربات A بپرسید", askSub:"پاسخ دربارهٔ ابزار، نصب، خطاها و همین بررسی — همین‌جا، بدون نیاز به حساب.",
+ askPh:"دربارهٔ Antigravity Cleaner بپرسید…", askBtn:"بپرس",
+ botHello:"سلام! دربارهٔ Antigravity Cleaner هر سؤالی دارید بپرسید؛ نصب، خطای ۴۰۳، خطای ۴۲۹، پروکسی و امنیت. یا یکی از سؤال‌های پایین را بزنید.",
+ chips:["چطور نصبش کنم؟","خطای ۴۰۳ چه کار کنم؟","رفع خطای ۴۲۹","امن است؟","پروکسی بدون TUN؟","چت‌هایم حذف می‌شود؟","چطور به ۱۰۰ برسم؟"],
+ privacy:"🔒 <b>خصوصی از طراحی.</b> بررسی و پاسخ‌های ربات در مرورگر شما اجرا می‌شوند. صفحه فقط از ipify و ipwho.is (آی‌پی و موقعیت)، گوگل (سنجش سرعت) و DNS گوگل می‌پرسد. هیچ داده‌ای برای ما ارسال یا ثبت نمی‌شود. هیچ سایتی نمی‌تواند کشور ثبت‌شدهٔ حساب گوگل شما را بخواند؛ با فرم رسمی گوگل بررسی‌اش کنید.",
+ footNote:"فهرست کشورهای مجاز تقریبی است؛ تصمیم نهایی همیشه با گوگل است.",
+ labels:{ ip:"آدرس اینترنتی شما (IP)", geo:"کشور شما", type:"نوع آی‌پی", ping:"سرعت تا گوگل", dns:"DNS (یافتن آدرس)", tz:"ساعت و منطقهٔ زمانی", rtc:"تست نشت مرورگر", stable:"ثابت‌ماندن آی‌پی" },
+ n:{ ipOk:"این همان آدرسی است که گوگل هنگام اتصال شما می‌بیند.", ipBad:"آدرس آی‌پی خوانده نشد.", notFound:"پیدا نشد",
+  geoOk:"آنتی‌گرویتی در این کشور در دسترس است.", geoBad:"آنتی‌گرویتی هنوز در این کشور عرضه نشده است.", geoFail:"یافتن موقعیت ناموفق بود. دوباره تلاش کنید.",
+  typeDC:"آدرس سرور / VPN", typeHome:"آدرس اینترنت خانگی", typeDCn:"گوگل به آدرس‌های خانگی بیشتر از سروری اعتماد می‌کند.", typeHomen:"آدرس‌های خانگی راحت‌تر از بررسی گوگل رد می‌شوند.",
+  tzOk:"با آی‌پی شما یکی است", tzBad:"یکی نیست", tzUnk:"مطمئن نیستیم", tzOkn:"ساعت شما با کشور آی‌پی‌تان هماهنگ است.", tzBadn:"ساعت شما {a} است و آی‌پی‌تان {b}.",
+  pingBad:"پاسخی نیامد", pingBadn:"گوگل از این اتصال پاسخ نداد.", pingFast:"سریع است. آنتی‌گرویتی روان کار می‌کند.", pingOk:"قابل قبول است؛ کمی تأخیر دارد.", pingSlow:"کند است. آنتی‌گرویتی سنگین حس می‌شود.",
+  dnsOk:"کار می‌کند", dnsBad:"مشکل دارد", dnsOkn:"DNS شما آدرس‌های گوگل را سریع پیدا می‌کند.", dnsBadn:"یک آدرس گوگل پیدا نشد.", dnsFail:"ناموفق", dnsFailn:"تست DNS اجرا نشد.",
+  rtcOk:"نشتی نیست", rtcBad:"نشت کوچکی پیدا شد", rtcOkn:"مرورگرتان آدرس‌های محلی را خصوصی نگه می‌دارد.", rtcBadn:"مرورگرتان یک آدرس محلی نشان می‌دهد؛ جزئی است ولی قابل رفع.",
+  stOk:"همه‌جا یکی بود", stBad:"عوض شد", stOkn:"یک آدرس ثابت؛ برای ورود گوگل خوب است.", stBadn:"آدرستان وسط تست عوض شد." },
+ tasks:{ country:["از کشور مجاز استفاده کنید","آنتی‌گرویتی در کشور آی‌پی شما عرضه نشده است. VPN یا پروکسی را روی کشور مجاز (مثل آلمان یا آمریکا) بگذارید و دوباره بررسی کنید. Cleaner قفل منطقه‌ای داخل برنامه را هم برمی‌دارد."],
+  dc:["به اتصال خانگی‌مانند بروید","آی‌پی شما شبیه آدرس سرور/VPN است و گوگل این‌ها را بیشتر رد می‌کند. اگر VPN شما نود مسکونی دارد همان را انتخاب کنید."],
+  dns:["DNS را درست کنید","DNS شما آدرس‌های گوگل را پیدا نکرد. DNS را روی 1.1.1.1 یا 8.8.8.8 بگذارید و دوباره بررسی کنید."],
+  slow:["به گوگل نزدیک‌تر شوید","اتصال شما به گوگل کند است ({ms} میلی‌ثانیه). سرور VPN نزدیک‌تری انتخاب کنید یا سرعت اینترنت را بررسی کنید."],
+  noping:["دسترسی به گوگل را برگردانید","گوگل اصلاً پاسخ نداد. مطمئن شوید VPN/پروکسی روشن و سالم است، بعد دوباره بررسی کنید."],
+  tz:["ساعت را با کشور آی‌پی یکی کنید","منطقهٔ زمانی دستگاه با کشور آی‌پی یکی نیست. منطقهٔ زمانی را روی کشور خروجی VPN بگذارید و دوباره بررسی کنید."],
+  rtc:["نشت مرورگر را ببندید","مرورگرتان یک آی‌پی محلی نشان می‌دهد (WebRTC). اجرای آنتی‌گرویتی با Cleaner این را خودکار خصوصی نگه می‌دارد."],
+  stable:["از یک سرور ثابت استفاده کنید","آی‌پی‌تان وسط تست عوض شد. یک سرور ثابت انتخاب کنید، نه چرخشی، و دوباره بررسی کنید."] },
+ actInstall:"نصب Cleaner (رایگان)", actGuide403:"راهنمای قفل منطقه‌ای", actProxy:"راهنمای پروکسی (بدون TUN)", actTrouble:"راهنمای عیب‌یابی",
+ osSteps:{ windows:[["PowerShell را باز کنید","کلید ویندوز را بزنید، PowerShell را تایپ و باز کنید."],["دستور نصب را اجرا کنید","دستور پایین را بچسبانید و Enter بزنید؛ Cleaner برایتان دانلود می‌شود."],["Auto-Fix را بزنید","Cleaner را باز کنید و دکمهٔ Auto-Fix را بزنید؛ چند ثانیه صبر کنید."],["آنتی‌گرویتی را اجرا کنید","Launch IDE را بزنید. تمام؛ آنتی‌گرویتی با پروکسی شما باز می‌شود."]],
+  linux:[["ترمینال را باز کنید","در بیشتر دسکتاپ‌ها Ctrl+Alt+T."],["دستور نصب را اجرا کنید","دستور پایین را بچسبانید و Enter بزنید."],["Auto-Fix را بزنید","Cleaner را باز کنید (یا ag-cleaner gui) و Auto-Fix را بزنید."],["آنتی‌گرویتی را اجرا کنید","Launch IDE را بزنید یا ag-cleaner launch."]],
+  mac:[["Terminal را باز کنید","Cmd+Space، بعد Terminal."],["دستور نصب را اجرا کنید","دستور پایین را بچسبانید و Enter بزنید."],["Auto-Fix را بزنید","Cleaner را باز کنید و Auto-Fix را بزنید."],["آنتی‌گرویتی را اجرا کنید","Launch IDE را بزنید. تمام."]] } },
+ru:{ title:"Заработает ли Antigravity <g>у вас?</g>", tagline:"Простая проверка вашего соединения с помощью A-бота. Получите оценку из 100 и выполните задания, чтобы пройти полностью.",
+ speech0:"Привет! Я <b>A-бот</b> 🤖 Нажмите <b>Начать проверку</b> — я протестирую соединение, поставлю оценку из 100 и покажу, как дойти до полного прохождения. Ниже можно задать любой вопрос.",
+ speechRun:"Проверяю ваше соединение… Смотрю 8 вещей: IP, страну, скорость до Google, DNS и другое.",
+ speechMid:"Половина позади! Теперь измеряю скорость до Google и проверяю DNS…",
+ speechGreen:"🎉 <b>{n}/100!</b> Ваше соединение проходит. Если Antigravity всё ещё показывает ошибку 403, установите Cleaner ниже — он снимает блокировку внутри приложения.",
+ speechYellow:"Вы набрали <b>{n}/100</b> — близко! Выполните задания ниже, начиная с самых ценных, и нажмите <b>Проверить снова</b>.",
+ speechRed:"Вы набрали <b>{n}/100</b>. Не волнуйтесь — начните с первого задания ниже. Каждое добавляет очки.",
+ s1t:"Нажмите кнопку", s1:"A-бот проверит 8 вещей о вашем соединении примерно за 5 секунд.",
+ s2t:"Посмотрите оценку", s2:"100 — полное прохождение. Каждое очко объяснено простыми словами.",
+ s3t:"Выполните задания", s3:"Каждое задание добавляет очки. Выполните их, проверьте снова и дойдите до 100.",
+ run:"▶ Начать проверку", again:"↻ Проверить снова", checking:"⏳ Проверка…", waiting:"Ожидание…", checkingDots:"Проверка…",
+ outof:"из 100", fullpass:"100 = полное прохождение", yourScore:"Ваша оценка", scoreHint:"Оценка появится здесь по мере завершения проверок.",
+ copyReport:"📋 Скопировать отчёт", copied:"✅ Скопировано",
+ vGreen:"🟢 Вы проходите — Antigravity должен работать", vGreenS:"Ваше соединение набрало хороший балл. Если всё ещё видна ошибка 403 — это блокировка внутри приложения; Cleaner снимает её в один клик.",
+ vYellow:"🟡 Почти готово", vYellowS:"Вы близко. Выполните задания ниже, чтобы дойти до 100, и проверьте снова.",
+ vRed:"🔴 Пока нет", vRedS:"Несколько вещей мешают. Начните с первого задания ниже — каждое добавляет очки.",
+ tasksTitle:"Ваши задания до 100", tasksSub:"Выполняйте по порядку — сначала самые ценные. После каждого задания нажимайте «Проверить снова».", points:"ОЧКОВ",
+ doneAll:"🎉 <b>Полное прохождение.</b> Ваше соединение набрало 100. Установите Antigravity Cleaner ниже, чтобы так и оставалось.",
+ installTitle:"Установка Antigravity Cleaner", installSub:"Бесплатно и с открытым кодом. Выберите систему и следуйте шагам A-бота — после каждого нажимайте «Готово».",
+ doneNext:"Готово — следующий шаг", installDone:"🎉 <b>Установка завершена.</b> Antigravity теперь должен открываться без региональной блокировки. Запустите проверку выше, чтобы подтвердить оценку.",
+ preferFile:"Нужен файл вместо команды?", downloadPage:"Открыть страницу загрузки", copy:"Копировать",
+ askTitle:"Спросить A-бота", askSub:"Ответы об инструменте, установке, ошибках и этой проверке — прямо здесь, без аккаунта.",
+ askPh:"Спросите об Antigravity Cleaner…", askBtn:"Спросить",
+ botHello:"Привет! Спросите меня об Antigravity Cleaner — установка, ошибка 403, ошибка 429, прокси, безопасность. Или нажмите вопрос ниже.",
+ chips:["Как установить?","Ошибка 403 — что делать?","Исправить ошибку 429","Это безопасно?","Прокси без TUN?","Удалит ли мои чаты?","Как дойти до 100 очков?"],
+ privacy:"🔒 <b>Приватность по дизайну.</b> Проверка и ответы A-бота работают в вашем браузере. Страница обращается только к ipify и ipwho.is (ваш IP и местоположение), Google (замер скорости) и Google DNS. Ничего не отправляется нам и не записывается. Ни один сайт не может прочитать страну вашего аккаунта Google — проверьте её официальной формой Google.",
+ footNote:"Список поддерживаемых стран приблизительный; окончательное решение всегда за Google.",
+ labels:{ ip:"Ваш интернет-адрес (IP)", geo:"Ваша страна", type:"Тип IP", ping:"Скорость до Google", dns:"DNS (поиск адресов)", tz:"Часы и часовой пояс", rtc:"Тест утечки браузера", stable:"IP не меняется" },
+ n:{ ipOk:"Этот адрес видит Google при вашем подключении.", ipBad:"Не удалось прочитать ваш IP-адрес.", notFound:"Не найдено",
+  geoOk:"Antigravity доступен в этой стране.", geoBad:"Antigravity пока не предлагается в этой стране.", geoFail:"Не удалось определить местоположение. Попробуйте снова.",
+  typeDC:"Адрес сервера / VPN", typeHome:"Домашний интернет-адрес", typeDCn:"Google больше доверяет домашним адресам, чем серверным.", typeHomen:"Домашние адреса легче всего проходят проверки Google.",
+  tzOk:"Совпадает с IP", tzBad:"Не совпадает", tzUnk:"Не уверены", tzOkn:"Ваши часы согласуются со страной IP.", tzBadn:"Ваши часы: {a}, IP: {b}.",
+  pingBad:"Нет ответа", pingBadn:"Google не ответил с этого соединения.", pingFast:"Быстро. Antigravity будет работать плавно.", pingOk:"Нормально, с небольшой задержкой.", pingSlow:"Медленно. Antigravity будет тормозить.",
+  dnsOk:"Работает", dnsBad:"Проблема", dnsOkn:"Ваш DNS быстро находит адреса Google.", dnsBadn:"Один из адресов Google не найден.", dnsFail:"Ошибка", dnsFailn:"Тест DNS не запустился.",
+  rtcOk:"Утечки нет", rtcBad:"Найдена небольшая утечка", rtcOkn:"Ваш браузер держит локальные адреса в тайне.", rtcBadn:"Ваш браузер показывает локальный адрес. Мелочь, но исправимо.",
+  stOk:"Один и тот же", stBad:"Изменился", stOkn:"Один стабильный адрес — хорошо для входа в Google.", stBadn:"Ваш адрес изменился во время теста." },
+ tasks:{ country:["Используйте поддерживаемую страну","Antigravity не предлагается в стране вашего IP. Включите VPN или прокси на поддерживаемую страну (например, Германию или США) и проверьте снова. Cleaner также снимает региональную блокировку внутри приложения."],
+  dc:["Переключитесь на домашнее соединение","Ваш IP похож на серверный/VPN-адрес, а Google чаще их отклоняет. Если у VPN есть резидентные узлы — выберите такой."],
+  dns:["Исправьте DNS","Ваш DNS не нашёл адреса Google. Установите DNS 1.1.1.1 (Cloudflare) или 8.8.8.8 (Google) и проверьте снова."],
+  slow:["Станьте ближе к Google","Соединение с Google медленное ({ms} мс). Выберите сервер VPN/прокси в более близкой стране или проверьте скорость интернета."],
+  noping:["Восстановите доступ к Google","Google вообще не ответил. Проверьте, что VPN/прокси включён и работает, и проверьте снова."],
+  tz:["Согласуйте часы со страной IP","Часовой пояс устройства не совпадает со страной IP. Установите пояс страны выхода VPN/прокси и проверьте снова."],
+  rtc:["Закройте утечку браузера","Ваш браузер показывает локальный IP (WebRTC). Запуск Antigravity через Cleaner автоматически сохраняет приватность."],
+  stable:["Используйте один стабильный сервер","Ваш IP изменился во время теста. Выберите один фиксированный сервер вместо автоповорота и проверьте снова."] },
+ actInstall:"Установить Cleaner (бесплатно)", actGuide403:"Гайд по региональной блокировке", actProxy:"Гайд по прокси (без TUN)", actTrouble:"Гайд по устранению ошибок",
+ osSteps:{ windows:[["Откройте PowerShell","Нажмите клавишу Windows, введите PowerShell и откройте его."],["Запустите команду установки","Вставьте команду ниже и нажмите Enter — Cleaner скачается сам."],["Нажмите Auto-Fix","Откройте Cleaner и нажмите Auto-Fix. Подождите несколько секунд."],["Запустите Antigravity","Нажмите Launch IDE. Готово — Antigravity откроется через ваш прокси."]],
+  linux:[["Откройте терминал","Нажмите Ctrl+Alt+T в большинстве окружений."],["Запустите команду установки","Вставьте команду ниже и нажмите Enter."],["Нажмите Auto-Fix","Откройте Cleaner (или ag-cleaner gui) и нажмите Auto-Fix."],["Запустите Antigravity","Нажмите Launch IDE или выполните ag-cleaner launch."]],
+  mac:[["Откройте Terminal","Нажмите Cmd+Space и введите Terminal."],["Запустите команду установки","Вставьте команду ниже и нажмите Enter."],["Нажмите Auto-Fix","Откройте Cleaner и нажмите Auto-Fix."],["Запустите Antigravity","Нажмите Launch IDE. Готово."]] } },
+zh:{ title:"Antigravity 能在你这里 <g>运行吗？</g>", tagline:"由 A-bot 引导的简单连接检查。获得百分制分数，完成任务达到满分通过。",
+ speech0:"你好！我是 <b>A-bot</b> 🤖 点击<b>开始检查</b>，我会测试你的连接并打出百分制分数，告诉你如何达到满分。你也可以在下方提问。",
+ speechRun:"正在测试你的连接…我会检查 8 项：IP、国家、到 Google 的速度、DNS 等。",
+ speechMid:"过半啦！现在测量到 Google 的速度并测试 DNS…",
+ speechGreen:"🎉 <b>{n}/100！</b>你的连接通过了。如果 Antigravity 仍显示 403 错误，请安装下方的 Cleaner——它能解除应用内的锁定。",
+ speechYellow:"你得了 <b>{n}/100</b>——很接近了！按分值从高到低完成下方任务，然后再次检查。",
+ speechRed:"你得了 <b>{n}/100</b>。别担心——从第一个任务开始，每项都会加分。",
+ s1t:"点击按钮", s1:"A-bot 约 5 秒检查你连接的 8 个方面。",
+ s2t:"查看分数", s2:"100 分即满分通过，每一分都有通俗说明。",
+ s3t:"完成任务", s3:"每个任务都会加分。完成后再检查一次，达到 100。",
+ run:"▶ 开始检查", again:"↻ 再次检查", checking:"⏳ 检查中…", waiting:"等待中…", checkingDots:"检查中…",
+ outof:"满分 100", fullpass:"100 = 满分通过", yourScore:"你的分数", scoreHint:"分数会随着检查完成而显示。",
+ copyReport:"📋 复制我的报告", copied:"✅ 已复制",
+ vGreen:"🟢 通过 — Antigravity 应该可以运行", vGreenS:"你的连接得分良好。如果仍出现 403 错误，那是应用内的锁定——Cleaner 一键即可解除。",
+ vYellow:"🟡 就快好了", vYellowS:"你很接近了。完成下方任务达到 100 分，然后再次检查。",
+ vRed:"🔴 还不行", vRedS:"有几处阻碍。从下方第一个任务开始——每项都会加分。",
+ tasksTitle:"达到 100 分的任务", tasksSub:"按顺序完成——分值高的先做。每完成一项就再次检查。", points:"分",
+ doneAll:"🎉 <b>满分通过。</b>你的连接得了 100 分。安装下方 Antigravity Cleaner 以保持状态。",
+ installTitle:"安装 Antigravity Cleaner", installSub:"免费开源。选择你的系统，跟着 A-bot 的步骤操作——每完成一步点“完成”。",
+ doneNext:"完成 — 下一步", installDone:"🎉 <b>安装完成。</b>Antigravity 现在应可无区域锁定打开。运行上方检查确认分数。",
+ preferFile:"想要文件而不是命令？", downloadPage:"打开下载页", copy:"复制",
+ askTitle:"问 A-bot", askSub:"关于工具、安装、错误和本次检查的解答——就在这里，无需账号。",
+ askPh:"询问 Antigravity Cleaner…", askBtn:"提问",
+ botHello:"你好！问我关于 Antigravity Cleaner 的任何问题——安装、403 错误、429 错误、代理、安全。或点击下方问题。",
+ chips:["如何安装？","403 错误怎么办？","修复 429 错误","安全吗？","不用 TUN 的代理？","会删除我的聊天吗？","如何达到 100 分？"],
+ privacy:"🔒 <b>隐私设计。</b>检查和 A-bot 的回答都在你的浏览器中运行。本页仅询问 ipify 与 ipwho.is（你的 IP 与位置）、Google（测速）和 Google DNS。不会向我们发送或记录任何数据。任何网站都无法读取你 Google 账号的注册国家——请用 Google 官方表单核查。",
+ footNote:"支持国家列表为近似值；最终决定权始终在 Google。",
+ labels:{ ip:"你的网络地址 (IP)", geo:"你的国家", type:"IP 类型", ping:"到 Google 的速度", dns:"DNS（地址查询）", tz:"时钟与时区", rtc:"浏览器泄漏测试", stable:"IP 保持不变" },
+ n:{ ipOk:"这是 Google 看到的你的地址。", ipBad:"无法读取你的 IP 地址。", notFound:"未找到",
+  geoOk:"Antigravity 在该国家可用。", geoBad:"Antigravity 尚未在该国家提供。", geoFail:"位置查询失败，请重试。",
+  typeDC:"服务器 / VPN 地址", typeHome:"家庭网络地址", typeDCn:"Google 更信任家庭地址而非服务器地址。", typeHomen:"家庭地址最容易通过 Google 的检查。",
+  tzOk:"与 IP 一致", tzBad:"不一致", tzUnk:"不确定", tzOkn:"你的时钟与 IP 国家一致。", tzBadn:"你的时钟是 {a}，IP 是 {b}。",
+  pingBad:"无响应", pingBadn:"Google 未从此连接响应。", pingFast:"很快，Antigravity 会很流畅。", pingOk:"尚可，略有延迟。", pingSlow:"较慢，Antigravity 会卡顿。",
+  dnsOk:"正常", dnsBad:"有问题", dnsOkn:"你的 DNS 能快速找到 Google 的地址。", dnsBadn:"一个 Google 地址未能找到。", dnsFail:"失败", dnsFailn:"DNS 测试未能运行。",
+  rtcOk:"无泄漏", rtcBad:"发现小泄漏", rtcOkn:"你的浏览器不会暴露本地地址。", rtcBadn:"你的浏览器显示了本地地址。问题不大，可修复。",
+  stOk:"全程一致", stBad:"发生了变化", stOkn:"地址稳定——有利于 Google 登录。", stBadn:"你的地址在测试中发生了变化。" },
+ tasks:{ country:["使用受支持的国家","Antigravity 未在你的 IP 国家提供。将 VPN 或代理切换到受支持国家（如德国或美国），然后再次检查。Cleaner 也能解除应用内的区域锁定。"],
+  dc:["切换到家庭式连接","你的 IP 像服务器/VPN 地址，Google 更常拦截这类地址。如 VPN 有住宅节点，请选择它。"],
+  dns:["修复 DNS","你的 DNS 未能找到 Google 的地址。将 DNS 设为 1.1.1.1 或 8.8.8.8，然后再次检查。"],
+  slow:["更靠近 Google","你到 Google 的连接较慢（{ms} ms）。选择更近国家的 VPN/代理服务器，或检查网速后重试。"],
+  noping:["恢复对 Google 的访问","Google 完全没有响应。确认 VPN/代理已开启且工作正常，然后再次检查。"],
+  tz:["让时钟与 IP 国家一致","设备时区与 IP 国家不一致。将设备时区设为 VPN 出口国家，然后再次检查。"],
+  rtc:["关闭浏览器泄漏","你的浏览器显示了本地 IP（WebRTC）。通过 Cleaner 启动 Antigravity 可自动保持隐私。"],
+  stable:["使用一个稳定的服务器","你的 IP 在测试中变化了。选择一个固定服务器而非自动轮换，然后再次检查。"] },
+ actInstall:"安装 Cleaner（免费）", actGuide403:"区域锁定指南", actProxy:"代理指南（无 TUN）", actTrouble:"故障排除指南",
+ osSteps:{ windows:[["打开 PowerShell","按 Windows 键，输入 PowerShell 并打开。"],["运行安装命令","粘贴下方命令并按 Enter，它会自动下载 Cleaner。"],["点击 Auto-Fix","打开 Cleaner 并点击 Auto-Fix，等待几秒。"],["启动 Antigravity","点击 Launch IDE。完成——Antigravity 将通过你的代理打开。"]],
+  linux:[["打开终端","在大多数桌面按 Ctrl+Alt+T。"],["运行安装命令","粘贴下方命令并按 Enter。"],["点击 Auto-Fix","打开 Cleaner（或运行 ag-cleaner gui）并点击 Auto-Fix。"],["启动 Antigravity","点击 Launch IDE，或运行 ag-cleaner launch。"]],
+  mac:[["打开终端","按 Cmd+Space，输入 Terminal。"],["运行安装命令","粘贴下方命令并按 Enter。"],["点击 Auto-Fix","打开 Cleaner 并点击 Auto-Fix。"],["启动 Antigravity","点击 Launch IDE。完成。"]] } },
+ar:{ title:"هل سيعمل Antigravity <g>لديك؟</g>", tagline:"فحص بسيط لاتصالك بإرشاد A-bot. احصل على درجة من 100 وأنجز المهام لاجتياز كامل.",
+ speech0:"مرحبًا! أنا <b>A-bot</b> 🤖 اضغط <b>بدء الفحص</b> وسأختبر اتصالك وأمنحه درجة من 100 وأوضح لك كيفية الاجتياز الكامل. يمكنك أيضًا سؤالي أدناه.",
+ speechRun:"أختبر اتصالك الآن… أفحص 8 أشياء: IP والبلد والسرعة إلى Google وDNS وغيرها.",
+ speechMid:"وصلنا إلى النصف! الآن أقيس السرعة إلى Google وأختبر DNS…",
+ speechGreen:"🎉 <b>{n}/100!</b> اتصالك ناجح. إن ظهر خطأ 403 في Antigravity، ثبّت Cleaner أدناه — يزيل القفل داخل التطبيق.",
+ speechYellow:"حصلت على <b>{n}/100</b> — قريب! أنجز المهام أدناه بدءًا بالأعلى نقاطًا ثم أعد الفحص.",
+ speechRed:"حصلت على <b>{n}/100</b>. لا تقلق — ابدأ بالمهمة الأولى أدناه، كل مهمة تضيف نقاطًا.",
+ s1t:"اضغط الزر", s1:"يفحص A-bot ثمانية أشياء في اتصالك خلال 5 ثوانٍ تقريبًا.",
+ s2t:"شاهد درجتك", s2:"100 تعني اجتيازًا كاملًا. كل نقطة مشروحة بكلمات بسيطة.",
+ s3t:"أنجز المهام", s3:"كل مهمة تضيف نقاطًا. أنجزها وأعد الفحص واصل إلى 100.",
+ run:"▶ بدء الفحص", again:"↻ الفحص مجددًا", checking:"⏳ جارٍ الفحص…", waiting:"بانتظار…", checkingDots:"جارٍ الفحص…",
+ outof:"من 100", fullpass:"100 = اجتياز كامل", yourScore:"درجتك", scoreHint:"تظهر درجتك هنا مع اكتمال الفحوصات.",
+ copyReport:"📋 نسخ تقريري", copied:"✅ تم النسخ",
+ vGreen:"🟢 ناجح — Antigravity يجب أن يعمل", vGreenS:"اتصالك حصل على درجة جيدة. إن ظهر خطأ 403 فهو قفل داخل التطبيق — يزيله Cleaner بنقرة واحدة.",
+ vYellow:"🟡 اقتربت", vYellowS:"أنت قريب. أنجز المهام أدناه للوصول إلى 100 ثم أعد الفحص.",
+ vRed:"🔴 ليس بعد", vRedS:"بعض الأشياء تعيقك. ابدأ بالمهمة الأولى أدناه — كل مهمة تضيف نقاطًا.",
+ tasksTitle:"مهامك للوصول إلى 100", tasksSub:"أنجزها بالترتيب — الأعلى نقاطًا أولًا. بعد كل مهمة اضغط الفحص مجددًا.", points:"نقطة",
+ doneAll:"🎉 <b>اجتياز كامل.</b> اتصالك حصل على 100. ثبّت Cleaner أدناه للحفاظ على ذلك.",
+ installTitle:"تثبيت Antigravity Cleaner", installSub:"مجاني ومفتوح المصدر. اختر نظامك واتبع خطوات A-bot — اضغط «تم» بعد كل خطوة.",
+ doneNext:"تم — الخطوة التالية", installDone:"🎉 <b>اكتمل التثبيت.</b> يجب أن يفتح Antigravity الآن دون قفل المنطقة. شغّل الفحص أعلاه للتأكيد.",
+ preferFile:"تفضل ملفًا بدل الأمر؟", downloadPage:"افتح صفحة التنزيل", copy:"نسخ",
+ askTitle:"اسأل A-bot", askSub:"إجابات عن الأداة والتثبيت والأخطاء وهذا الفحص — هنا مباشرة، دون حساب.",
+ askPh:"اسأل عن Antigravity Cleaner…", askBtn:"اسأل",
+ botHello:"مرحبًا! اسألني عن Antigravity Cleaner — التثبيت وخطأ 403 وخطأ 429 والبروكسي والأمان. أو اضغط سؤالًا أدناه.",
+ chips:["كيف أثبّته؟","خطأ 403 — ماذا أفعل؟","إصلاح خطأ 429","هل هو آمن؟","بروكسي دون TUN؟","هل سيحذف محادثاتي؟","كيف أصل إلى 100 نقطة؟"],
+ privacy:"🔒 <b>خصوصية بالتصميم.</b> يعمل الفحص وإجابات A-bot في متصفحك. تسأل الصفحة فقط ipify وipwho.is (IP والموقع) وGoogle (قياس السرعة) وGoogle DNS. لا يُرسل إلينا شيء ولا يُسجَّل شيء. لا يستطيع أي موقع قراءة بلد حساب Google المسجل — تحقق منه بنموذج Google الرسمي.",
+ footNote:"قائمة البلدان المدعومة تقريبية؛ القرار النهائي دائمًا لـ Google.",
+ labels:{ ip:"عنوان الإنترنت (IP)", geo:"بلدك", type:"نوع IP", ping:"السرعة إلى Google", dns:"DNS (بحث العناوين)", tz:"الساعة والمنطقة الزمنية", rtc:"اختبار تسرب المتصفح", stable:"ثبات IP" },
+ n:{ ipOk:"هذا العنوان الذي يراه Google عند اتصالك.", ipBad:"تعذّرت قراءة عنوان IP.", notFound:"غير موجود",
+  geoOk:"Antigravity متاح في هذا البلد.", geoBad:"Antigravity غير متاح في هذا البلد بعد.", geoFail:"فشل تحديد الموقع. حاول مجددًا.",
+  typeDC:"عنوان خادم / VPN", typeHome:"عنوان إنترنت منزلي", typeDCn:"يثق Google بالعناوين المنزلية أكثر من عناوين الخوادم.", typeHomen:"العناوين المنزلية تجتاز فحوصات Google بسهولة أكبر.",
+  tzOk:"يطابق IP", tzBad:"لا يطابق", tzUnk:"غير متأكدين", tzOkn:"ساعتك تتفق مع بلد IP.", tzBadn:"ساعتك {a} وIP {b}.",
+  pingBad:"لا رد", pingBadn:"لم يرد Google من هذا الاتصال.", pingFast:"سريع. سيعمل Antigravity بسلاسة.", pingOk:"مقبول مع تأخير بسيط.", pingSlow:"بطيء. سيشعر Antigravity بالثقل.",
+  dnsOk:"يعمل", dnsBad:"مشكلة", dnsOkn:"يجد DNS عناوين Google بسرعة.", dnsBadn:"تعذّر العثور على عنوان Google.", dnsFail:"فشل", dnsFailn:"لم يعمل اختبار DNS.",
+  rtcOk:"لا تسرب", rtcBad:"تسرب صغير", rtcOkn:"متصفحك يحفظ العناوين المحلية خاصة.", rtcBadn:"متصفحك يعرض عنوانًا محليًا. بسيط لكن قابل للإصلاح.",
+  stOk:"ثابت طوال الوقت", stBad:"تغيّر", stOkn:"عنوان ثابت واحد — جيد لتسجيل دخول Google.", stBadn:"تغيّر عنوانك أثناء الاختبار." },
+ tasks:{ country:["استخدم بلدًا مدعومًا","Antigravity غير متاح في بلد IP لديك. شغّل VPN أو بروكسي على بلد مدعوم (مثل ألمانيا أو أمريكا) ثم أعد الفحص. يزيل Cleaner أيضًا قفل المنطقة داخل التطبيق."],
+  dc:["بدّل إلى اتصال منزلي","IP لديك يشبه عنوان خادم/VPN وGoogle يرفضها أكثر. إن وفر VPN عقدًا سكنية فاخترها."],
+  dns:["أصلح DNS","لم يجد DNS عناوين Google. عيّن DNS إلى 1.1.1.1 أو 8.8.8.8 ثم أعد الفحص."],
+  slow:["اقترب من Google","اتصالك بـ Google بطيء ({ms} مللي ثانية). اختر خادم VPN أقرب أو تحقق من سرعة الإنترنت."],
+  noping:["استعد الوصول إلى Google","لم يرد Google إطلاقًا. تأكد أن VPN/البروكسي يعمل ثم أعد الفحص."],
+  tz:["طابق ساعتك مع بلد IP","المنطقة الزمنية للجهاز لا تطابق بلد IP. عيّنها على بلد مخرج VPN ثم أعد الفحص."],
+  rtc:["أغلق تسرب المتصفح","يعرض متصفحك IP محليًا (WebRTC). تشغيل Antigravity عبر Cleaner يحفظ الخصوصية تلقائيًا."],
+  stable:["استخدم خادمًا ثابتًا واحدًا","تغيّر IP أثناء الاختبار. اختر خادمًا ثابتًا بدل التدوير ثم أعد الفحص."] },
+ actInstall:"تثبيت Cleaner (مجاني)", actGuide403:"دليل قفل المنطقة", actProxy:"دليل البروكسي (دون TUN)", actTrouble:"دليل استكشاف الأخطاء",
+ osSteps:{ windows:[["افتح PowerShell","اضغط مفتاح Windows واكتب PowerShell وافتحه."],["شغّل أمر التثبيت","الصق الأمر أدناه واضغط Enter — سينزّل Cleaner لك."],["اضغط Auto-Fix","افتح Cleaner واضغط Auto-Fix وانتظر ثوانٍ."],["شغّل Antigravity","اضغط Launch IDE. تم — سيفتح عبر البروكسي."]],
+  linux:[["افتح الطرفية","اضغط Ctrl+Alt+T في معظم البيئات."],["شغّل أمر التثبيت","الصق الأمر أدناه واضغط Enter."],["اضغط Auto-Fix","افتح Cleaner (أو ag-cleaner gui) واضغط Auto-Fix."],["شغّل Antigravity","اضغط Launch IDE أو شغّل ag-cleaner launch."]],
+  mac:[["افتح Terminal","اضغط Cmd+Space واكتب Terminal."],["شغّل أمر التثبيت","الصق الأمر أدناه واضغط Enter."],["اضغط Auto-Fix","افتح Cleaner واضغط Auto-Fix."],["شغّل Antigravity","اضغط Launch IDE. تم."]] } },
+es:{ title:"¿Funcionará Antigravity <g>para ti?</g>", tagline:"Una comprobación simple de tu conexión, guiada por A-bot. Obtén una puntuación sobre 100 y completa las tareas para aprobar del todo.",
+ speech0:"¡Hola! Soy <b>A-bot</b> 🤖 Pulsa <b>Iniciar comprobación</b> y probaré tu conexión, la puntuaré sobre 100 y te mostraré cómo aprobar del todo. También puedes preguntarme abajo.",
+ speechRun:"Probando tu conexión… Reviso 8 cosas: tu IP, país, velocidad a Google, DNS y más.",
+ speechMid:"¡Mitad hecha! Ahora mido la velocidad a Google y pruebo el DNS…",
+ speechGreen:"🎉 <b>¡{n}/100!</b> Tu conexión aprueba. Si Antigravity aún muestra el error 403, instala Cleaner abajo: quita el bloqueo dentro de la app.",
+ speechYellow:"Sacaste <b>{n}/100</b> — ¡cerca! Haz las tareas de abajo, primero las de más puntos, y pulsa <b>Comprobar otra vez</b>.",
+ speechRed:"Sacaste <b>{n}/100</b>. Sin problema: empieza por la primera tarea; cada una suma puntos.",
+ s1t:"Pulsa el botón", s1:"A-bot revisa 8 cosas de tu conexión en unos 5 segundos.",
+ s2t:"Mira tu puntuación", s2:"100 es aprobar del todo. Cada punto se explica en palabras simples.",
+ s3t:"Haz las tareas", s3:"Cada tarea suma puntos. Termínalas, comprueba otra vez y llega a 100.",
+ run:"▶ Iniciar comprobación", again:"↻ Comprobar otra vez", checking:"⏳ Comprobando…", waiting:"Esperando…", checkingDots:"Comprobando…",
+ outof:"de 100", fullpass:"100 = aprobación total", yourScore:"Tu puntuación", scoreHint:"Tu puntuación aparece aquí al terminar las comprobaciones.",
+ copyReport:"📋 Copiar mi informe", copied:"✅ Copiado",
+ vGreen:"🟢 Apruebas — Antigravity debería funcionar", vGreenS:"Tu conexión puntúa bien. Si aún ves el error 403, es un bloqueo dentro de la app: Cleaner lo quita con un clic.",
+ vYellow:"🟡 Casi listo", vYellowS:"Estás cerca. Haz las tareas de abajo para llegar a 100 y comprueba otra vez.",
+ vRed:"🔴 Aún no", vRedS:"Algunas cosas te bloquean. Empieza por la primera tarea: cada una suma puntos.",
+ tasksTitle:"Tus tareas para llegar a 100", tasksSub:"Hazlas en orden, primero las de más puntos. Tras cada tarea pulsa Comprobar otra vez.", points:"PUNTOS",
+ doneAll:"🎉 <b>Aprobación total.</b> Tu conexión sacó 100. Instala Antigravity Cleaner abajo para mantenerlo.",
+ installTitle:"Instalar Antigravity Cleaner", installSub:"Gratis y de código abierto. Elige tu sistema y sigue los pasos de A-bot; pulsa Hecho tras cada uno.",
+ doneNext:"Hecho — siguiente paso", installDone:"🎉 <b>Instalación completa.</b> Antigravity debería abrirse sin bloqueo regional. Ejecuta la comprobación para confirmar tu puntuación.",
+ preferFile:"¿Prefieres un archivo en vez de un comando?", downloadPage:"Abrir la página de descarga", copy:"Copiar",
+ askTitle:"Pregunta a A-bot", askSub:"Respuestas sobre la herramienta, instalación, errores y esta comprobación, aquí mismo y sin cuenta.",
+ askPh:"Pregunta sobre Antigravity Cleaner…", askBtn:"Preguntar",
+ botHello:"¡Hola! Pregúntame sobre Antigravity Cleaner: instalación, error 403, error 429, proxies, seguridad. O toca una pregunta abajo.",
+ chips:["¿Cómo lo instalo?","Error 403, ¿qué hago?","Arreglar el error 429","¿Es seguro?","¿Proxy sin TUN?","¿Borrará mis chats?","¿Cómo llego a 100 puntos?"],
+ privacy:"🔒 <b>Privado por diseño.</b> La comprobación y las respuestas de A-bot corren en tu navegador. La página solo consulta ipify e ipwho.is (tu IP y ubicación), Google (medición de velocidad) y Google DNS. Nada se nos envía ni se registra. Ningún sitio puede leer el país registrado de tu cuenta de Google: verifícalo con el formulario oficial de Google.",
+ footNote:"La lista de países compatibles es aproximada; la decisión final siempre es de Google.",
+ labels:{ ip:"Tu dirección de internet (IP)", geo:"Tu país", type:"Tipo de IP", ping:"Velocidad a Google", dns:"DNS (búsqueda de direcciones)", tz:"Reloj y zona horaria", rtc:"Prueba de fugas del navegador", stable:"La IP no cambia" },
+ n:{ ipOk:"Es la dirección que Google ve al conectarte.", ipBad:"No pudimos leer tu dirección IP.", notFound:"No encontrado",
+  geoOk:"Antigravity está disponible en este país.", geoBad:"Antigravity aún no se ofrece en este país.", geoFail:"La ubicación falló. Inténtalo otra vez.",
+  typeDC:"Dirección de servidor / VPN", typeHome:"Dirección de internet doméstico", typeDCn:"Google confía más en direcciones domésticas que en servidores.", typeHomen:"Las direcciones domésticas pasan más fácil las comprobaciones de Google.",
+  tzOk:"Coincide con tu IP", tzBad:"No coincide", tzUnk:"No estamos seguros", tzOkn:"Tu reloj coincide con el país de tu IP.", tzBadn:"Tu reloj dice {a} y tu IP {b}.",
+  pingBad:"Sin respuesta", pingBadn:"Google no respondió desde esta conexión.", pingFast:"Rápido. Antigravity irá fluido.", pingOk:"Aceptable, con algo de retraso.", pingSlow:"Lento. Antigravity se sentirá pesado.",
+  dnsOk:"Funciona", dnsBad:"Problema", dnsOkn:"Tu DNS encuentra rápido las direcciones de Google.", dnsBadn:"Una dirección de Google no se encontró.", dnsFail:"Falló", dnsFailn:"La prueba DNS no pudo ejecutarse.",
+  rtcOk:"Sin fugas", rtcBad:"Fuga pequeña", rtcOkn:"Tu navegador mantiene privadas las direcciones locales.", rtcBadn:"Tu navegador muestra una dirección local. Menor, pero reparable.",
+  stOk:"Igual todo el tiempo", stBad:"Cambió", stOkn:"Una dirección estable: buena para iniciar sesión en Google.", stBadn:"Tu dirección cambió durante la prueba." },
+ tasks:{ country:["Usa un país compatible","Antigravity no se ofrece en el país de tu IP. Activa una VPN o proxy en un país compatible (por ejemplo Alemania o EE. UU.) y comprueba otra vez. Cleaner también quita el bloqueo regional dentro de la app."],
+  dc:["Cambia a una conexión doméstica","Tu IP parece de servidor/VPN y Google las marca más. Si tu VPN ofrece nodos residenciales, elige uno."],
+  dns:["Arregla tu DNS","Tu DNS no encontró las direcciones de Google. Pon el DNS en 1.1.1.1 o 8.8.8.8 y comprueba otra vez."],
+  slow:["Acércate a Google","Tu conexión a Google es lenta ({ms} ms). Elige un servidor VPN/proxy en un país más cercano o revisa tu velocidad."],
+  noping:["Restaura el acceso a Google","Google no respondió en absoluto. Revisa que tu VPN/proxy esté activo y comprueba otra vez."],
+  tz:["Iguala tu reloj al país de tu IP","La zona horaria del dispositivo no coincide con el país de tu IP. Ajústala al país de salida de tu VPN y comprueba otra vez."],
+  rtc:["Cierra la fuga del navegador","Tu navegador muestra una IP local (WebRTC). Lanzar Antigravity con Cleaner lo mantiene privado automáticamente."],
+  stable:["Usa un servidor fijo","Tu IP cambió durante la prueba. Elige un servidor fijo en vez de rotación automática y comprueba otra vez."] },
+ actInstall:"Instalar Cleaner (gratis)", actGuide403:"Guía de bloqueo regional", actProxy:"Guía de proxy (sin TUN)", actTrouble:"Guía de solución de problemas",
+ osSteps:{ windows:[["Abre PowerShell","Pulsa la tecla Windows, escribe PowerShell y ábrelo."],["Ejecuta el comando de instalación","Pega el comando de abajo y pulsa Enter: descargará Cleaner."],["Pulsa Auto-Fix","Abre Cleaner y pulsa Auto-Fix. Espera unos segundos."],["Lanza Antigravity","Pulsa Launch IDE. Listo: Antigravity se abre con tu proxy."]],
+  linux:[["Abre una terminal","Pulsa Ctrl+Alt+T en la mayoría de escritorios."],["Ejecuta el comando de instalación","Pega el comando de abajo y pulsa Enter."],["Pulsa Auto-Fix","Abre Cleaner (o ag-cleaner gui) y pulsa Auto-Fix."],["Lanza Antigravity","Pulsa Launch IDE o ejecuta ag-cleaner launch."]],
+  mac:[["Abre Terminal","Pulsa Cmd+Espacio y escribe Terminal."],["Ejecuta el comando de instalación","Pega el comando de abajo y pulsa Enter."],["Pulsa Auto-Fix","Abre Cleaner y pulsa Auto-Fix."],["Lanza Antigravity","Pulsa Launch IDE. Listo."]] } },
+tr:{ title:"Antigravity <g>sende</g> çalışır mı?", tagline:"A-bot rehberliğinde basit bir bağlantı kontrolü. 100 üzerinden puan al, tam geçiş için görevleri yap.",
+ speech0:"Merhaba! Ben <b>A-bot</b> 🤖 <b>Kontrolü Başlat</b>'a bas; bağlantını test edip 100 üzerinden puanlayayım ve tam geçişi nasıl yapacağını göstereyim. Aşağıdan da soru sorabilirsin.",
+ speechRun:"Bağlantını test ediyorum… 8 şeyi kontrol ediyorum: IP, ülke, Google hızı, DNS ve daha fazlası.",
+ speechMid:"Yarıya geldik! Şimdi Google hızını ölçüp DNS'i test ediyorum…",
+ speechGreen:"🎉 <b>{n}/100!</b> Bağlantın geçti. Antigravity hâlâ 403 hatası verirse aşağıdaki Cleaner'ı kur — uygulama içindeki kilidi kaldırır.",
+ speechYellow:"<b>{n}/100</b> aldın — yakınsın! Aşağıdaki görevleri en yüksek puanlıdan başlayarak yap ve <b>Tekrar Kontrol Et</b>'e bas.",
+ speechRed:"<b>{n}/100</b> aldın. Sorun değil — ilk görevden başla; her biri puan ekler.",
+ s1t:"Düğmeye bas", s1:"A-bot bağlantının 8 yönünü yaklaşık 5 saniyede kontrol eder.",
+ s2t:"Puanını gör", s2:"100 tam geçiş demek. Her puan sade sözlerle açıklanır.",
+ s3t:"Görevleri yap", s3:"Her görev puan ekler. Bitir, tekrar kontrol et, 100'e ulaş.",
+ run:"▶ Kontrolü Başlat", again:"↻ Tekrar Kontrol Et", checking:"⏳ Kontrol ediliyor…", waiting:"Bekleniyor…", checkingDots:"Kontrol ediliyor…",
+ outof:"100 üzerinden", fullpass:"100 = tam geçiş", yourScore:"Puanın", scoreHint:"Kontroller bitince puanın burada görünür.",
+ copyReport:"📋 Raporumu kopyala", copied:"✅ Kopyalandı",
+ vGreen:"🟢 Geçtin — Antigravity çalışmalı", vGreenS:"Bağlantın iyi puan aldı. Hâlâ 403 hatası görürsen bu uygulama içindeki kilittir; Cleaner tek tıkla kaldırır.",
+ vYellow:"🟡 Neredeyse oldu", vYellowS:"Yakınsın. 100'e ulaşmak için görevleri yap ve tekrar kontrol et.",
+ vRed:"🔴 Henüz değil", vRedS:"Birkaç şey seni engelliyor. İlk görevden başla — her biri puan ekler.",
+ tasksTitle:"100'e ulaşma görevlerin", tasksSub:"Sırayla yap — en yüksek puanlı önce. Her görevden sonra Tekrar Kontrol Et'e bas.", points:"PUAN",
+ doneAll:"🎉 <b>Tam geçiş.</b> Bağlantın 100 aldı. Böyle kalması için aşağıdaki Cleaner'ı kur.",
+ installTitle:"Antigravity Cleaner Kurulumu", installSub:"Ücretsiz ve açık kaynak. Sistemini seç ve A-bot'un adımlarını izle — her adımda Bitti'ye bas.",
+ doneNext:"Bitti — sonraki adım", installDone:"🎉 <b>Kurulum tamam.</b> Antigravity artık bölge kilidi olmadan açılmalı. Puanını doğrulamak için kontrolü çalıştır.",
+ preferFile:"Komut yerine dosya mı istersin?", downloadPage:"İndirme sayfasını aç", copy:"Kopyala",
+ askTitle:"A-bot'a Sor", askSub:"Araç, kurulum, hatalar ve bu kontrol hakkında cevaplar — tam burada, hesap gerekmez.",
+ askPh:"Antigravity Cleaner hakkında sor…", askBtn:"Sor",
+ botHello:"Merhaba! Antigravity Cleaner hakkında sor: kurulum, 403 hatası, 429 hatası, proxy, güvenlik. Ya da aşağıdaki soruya dokun.",
+ chips:["Nasıl kurarım?","403 hatası — ne yapayım?","429 hatasını düzelt","Güvenli mi?","TUN'suz proxy?","Sohbetlerimi siler mi?","100 puana nasıl ulaşırım?"],
+ privacy:"🔒 <b>Tasarım gereği özel.</b> Kontrol ve A-bot'un cevapları tarayıcında çalışır. Sayfa yalnızca ipify ve ipwho.is (IP ve konum), Google (hız ölçümü) ve Google DNS'e sorar. Bize hiçbir şey gönderilmez ve kaydedilmez. Hiçbir site Google hesabının kayıtlı ülkesini okuyamaz — resmi Google formuyla kontrol et.",
+ footNote:"Desteklenen ülke listesi yaklaşıktır; son karar her zaman Google'ındır.",
+ labels:{ ip:"İnternet adresin (IP)", geo:"Ülken", type:"IP türü", ping:"Google'a hız", dns:"DNS (adres arama)", tz:"Saat ve saat dilimi", rtc:"Tarayıcı sızıntı testi", stable:"IP aynı kalıyor" },
+ n:{ ipOk:"Google'ın bağlanırken gördüğü adres bu.", ipBad:"IP adresin okunamadı.", notFound:"Bulunamadı",
+  geoOk:"Antigravity bu ülkede kullanılabilir.", geoBad:"Antigravity bu ülkede henüz sunulmuyor.", geoFail:"Konum bulunamadı. Tekrar dene.",
+  typeDC:"Sunucu / VPN adresi", typeHome:"Ev interneti adresi", typeDCn:"Google ev adreslerine sunucu adreslerinden çok güvenir.", typeHomen:"Ev adresleri Google kontrollerini en kolay geçer.",
+  tzOk:"IP ile uyumlu", tzBad:"Uyumlu değil", tzUnk:"Emin değiliz", tzOkn:"Saatin IP ülkenle uyumlu.", tzBadn:"Saatin {a}, IP'in {b}.",
+  pingBad:"Yanıt yok", pingBadn:"Google bu bağlantıdan yanıt vermedi.", pingFast:"Hızlı. Antigravity akıcı çalışır.", pingOk:"İdare eder, biraz gecikme var.", pingSlow:"Yavaş. Antigravity ağır hissettirir.",
+  dnsOk:"Çalışıyor", dnsBad:"Sorun var", dnsOkn:"DNS'in Google adreslerini hızla buluyor.", dnsBadn:"Bir Google adresi bulunamadı.", dnsFail:"Başarısız", dnsFailn:"DNS testi çalışamadı.",
+  rtcOk:"Sızıntı yok", rtcBad:"Küçük sızıntı bulundu", rtcOkn:"Tarayıcın yerel adresleri gizli tutuyor.", rtcBadn:"Tarayıcın yerel bir adres gösteriyor. Küçük ama düzeltilebilir.",
+  stOk:"Hep aynı", stBad:"Değişti", stOkn:"Tek kararlı adres — Google girişi için iyi.", stBadn:"Adresin test sırasında değişti." },
+ tasks:{ country:["Desteklenen ülke kullan","Antigravity IP ülkende sunulmuyor. VPN/proxy'yi desteklenen ülkeye (ör. Almanya veya ABD) ayarla ve tekrar kontrol et. Cleaner uygulama içindeki bölge kilidini de kaldırır."],
+  dc:["Ev tarzı bağlantıya geç","IP'in sunucu/VPN adresine benziyor ve Google bunları daha çok işaretliyor. VPN'inde konut düğümleri varsa onu seç."],
+  dns:["DNS'i düzelt","DNS'in Google adreslerini bulamadı. DNS'i 1.1.1.1 veya 8.8.8.8 yap ve tekrar kontrol et."],
+  slow:["Google'a yaklaş","Google bağlantın yavaş ({ms} ms). Daha yakın ülkede VPN/proxy sunucusu seç veya internet hızını kontrol et."],
+  noping:["Google erişimini geri getir","Google hiç yanıt vermedi. VPN/proxy'nin açık ve çalıştığını kontrol edip tekrar dene."],
+  tz:["Saati IP ülkesine uydur","Cihaz saat dilimi IP ülkesiyle uyuşmuyor. Saat dilimini VPN çıkış ülkesine ayarla ve tekrar kontrol et."],
+  rtc:["Tarayıcı sızıntısını kapat","Tarayıcın yerel IP gösteriyor (WebRTC). Antigravity'yi Cleaner ile başlatmak bunu otomatik gizli tutar."],
+  stable:["Tek kararlı sunucu kullan","IP'in test sırasında değişti. Otomatik döndürme yerine sabit sunucu seç ve tekrar kontrol et."] },
+ actInstall:"Cleaner'ı kur (ücretsiz)", actGuide403:"Bölge kilidi rehberi", actProxy:"Proxy rehberi (TUN'suz)", actTrouble:"Sorun giderme rehberi",
+ osSteps:{ windows:[["PowerShell'i aç","Windows tuşuna bas, PowerShell yaz ve aç."],["Kurulum komutunu çalıştır","Aşağıdaki komutu yapıştırıp Enter'a bas — Cleaner'ı indirir."],["Auto-Fix'e bas","Cleaner'ı aç ve Auto-Fix düğmesine bas. Birkaç saniye bekle."],["Antigravity'yi başlat","Launch IDE'ye bas. Bitti — Antigravity proxy'inle açılır."]],
+  linux:[["Terminal aç","Çoğu masaüstünde Ctrl+Alt+T."],["Kurulum komutunu çalıştır","Aşağıdaki komutu yapıştırıp Enter'a bas."],["Auto-Fix'e bas","Cleaner'ı aç (veya ag-cleaner gui) ve Auto-Fix'e bas."],["Antigravity'yi başlat","Launch IDE'ye bas veya ag-cleaner launch çalıştır."]],
+  mac:[["Terminal'i aç","Cmd+Space'a bas, Terminal yaz."],["Kurulum komutunu çalıştır","Aşağıdaki komutu yapıştırıp Enter'a bas."],["Auto-Fix'e bas","Cleaner'ı aç ve Auto-Fix'e bas."],["Antigravity'yi başlat","Launch IDE'ye bas. Bitti."]] } },
+ur:{ title:"کیا Antigravity <g>آپ کے لیے</g> چلے گا؟", tagline:"A-bot کی رہنمائی میں آپ کے کنکشن کی سادہ جانچ۔ 100 میں سے اسکور لیں اور مکمل پاس کے لیے ٹاسک مکمل کریں۔",
+ speech0:"سلام! میں <b>A-bot</b> ہوں 🤖 <b>جانچ شروع کریں</b> دبائیں، میں آپ کا کنکشن ٹیسٹ کر کے 100 میں سے اسکور دوں گا اور مکمل پاس کا طریقہ بتاؤں گا۔ نیچے سوال بھی پوچھ سکتے ہیں۔",
+ speechRun:"آپ کا کنکشن ٹیسٹ کر رہا ہوں… 8 چیزیں دیکھ رہا ہوں: IP، ملک، Google کی رفتار، DNS وغیرہ۔",
+ speechMid:"آدھا ہو گیا! اب Google کی رفتار ناپتا ہوں اور DNS ٹیسٹ کرتا ہوں…",
+ speechGreen:"🎉 <b>{n}/100!</b> آپ کا کنکشن پاس ہو گیا۔ اگر Antigravity پھر بھی 403 خرابی دے تو نیچے Cleaner انسٹال کریں — یہ ایپ کے اندر کا لاک ہٹا دیتا ہے۔",
+ speechYellow:"آپ کو <b>{n}/100</b> ملے — قریب ہیں! نیچے کے ٹاسک زیادہ پوائنٹس سے شروع کر کے مکمل کریں اور دوبارہ جانچیں۔",
+ speechRed:"آپ کو <b>{n}/100</b> ملے۔ فکر نہ کریں — پہلے ٹاسک سے شروع کریں، ہر ٹاسک پوائنٹس بڑھاتا ہے۔",
+ s1t:"بٹن دبائیں", s1:"A-bot تقریباً 5 سیکنڈ میں آپ کے کنکشن کی 8 چیزیں جانچتا ہے۔",
+ s2t:"اپنا اسکور دیکھیں", s2:"100 کا مطلب مکمل پاس ہے۔ ہر پوائنٹ سادہ الفاظ میں سمجھایا گیا ہے۔",
+ s3t:"ٹاسک مکمل کریں", s3:"ہر ٹاسک پوائنٹس بڑھاتا ہے۔ مکمل کریں، دوبارہ جانچیں اور 100 تک پہنچیں۔",
+ run:"▶ جانچ شروع کریں", again:"↻ دوبارہ جانچیں", checking:"⏳ جانچ جاری…", waiting:"انتظار…", checkingDots:"جانچ جاری…",
+ outof:"100 میں سے", fullpass:"100 = مکمل پاس", yourScore:"آپ کا اسکور", scoreHint:"جانچ مکمل ہونے پر اسکور یہاں نظر آئے گا۔",
+ copyReport:"📋 میری رپورٹ کاپی کریں", copied:"✅ کاپی ہو گئی",
+ vGreen:"🟢 پاس — Antigravity چلنا چاہیے", vGreenS:"آپ کے کنکشن کا اسکور اچھا ہے۔ اگر پھر بھی 403 خرابی آئے تو یہ ایپ کے اندر کا لاک ہے — Cleaner ایک کلک میں ہٹا دیتا ہے۔",
+ vYellow:"🟡 تقریباً ہو گیا", vYellowS:"آپ قریب ہیں۔ 100 تک پہنچنے کے لیے نیچے کے ٹاسک مکمل کریں اور دوبارہ جانچیں۔",
+ vRed:"🔴 ابھی نہیں", vRedS:"کچھ چیزیں رکاوٹ ہیں۔ پہلے ٹاسک سے شروع کریں — ہر ٹاسک پوائنٹس بڑھاتا ہے۔",
+ tasksTitle:"100 تک پہنچنے کے ٹاسک", tasksSub:"ترتیب سے مکمل کریں — زیادہ پوائنٹس والے پہلے۔ ہر ٹاسک کے بعد دوبارہ جانچیں۔", points:"پوائنٹس",
+ doneAll:"🎉 <b>مکمل پاس۔</b> آپ کے کنکشن کو 100 ملے۔ اسے برقرار رکھنے کے لیے نیچے Cleaner انسٹال کریں۔",
+ installTitle:"Antigravity Cleaner انسٹال کریں", installSub:"مفت اور اوپن سورس۔ اپنا سسٹم منتخب کریں اور A-bot کے مراحل پر عمل کریں — ہر مرحلے کے بعد «ہو گیا» دبائیں۔",
+ doneNext:"ہو گیا — اگلا مرحلہ", installDone:"🎉 <b>انسٹال مکمل۔</b> Antigravity اب علاقائی لاک کے بغیر کھلنا چاہیے۔ اسکور کی تصدیق کے لیے اوپر جانچ چلائیں۔",
+ preferFile:"کمانڈ کے بجائے فائل چاہیے؟", downloadPage:"ڈاؤن لوڈ صفحہ کھولیں", copy:"کاپی",
+ askTitle:"A-bot سے پوچھیں", askSub:"ٹول، انسٹال، خرابیوں اور اس جانچ کے جوابات — یہیں، اکاؤنٹ کے بغیر۔",
+ askPh:"Antigravity Cleaner کے بارے میں پوچھیں…", askBtn:"پوچھیں",
+ botHello:"سلام! Antigravity Cleaner کے بارے میں پوچھیں — انسٹال، 403 خرابی، 429 خرابی، پراکسی، حفاظت۔ یا نیچے سوال منتخب کریں۔",
+ chips:["انسٹال کیسے کروں؟","403 خرابی — کیا کروں؟","429 خرابی ٹھیک کریں","کیا یہ محفوظ ہے؟","TUN کے بغیر پراکسی؟","کیا میری چیٹس حذف ہوں گی؟","100 پوائنٹس تک کیسے پہنچوں؟"],
+ privacy:"🔒 <b>ڈیزائن سے نجی۔</b> جانچ اور A-bot کے جوابات آپ کے براؤزر میں چلتے ہیں۔ صفحہ صرف ipify اور ipwho.is (IP اور مقام)، Google (رفتار) اور Google DNS سے پوچھتا ہے۔ ہمیں کچھ نہیں بھیجا جاتا اور کچھ ریکارڈ نہیں ہوتا۔ کوئی ویب سائٹ آپ کے Google اکاؤنٹ کا رجسٹرڈ ملک نہیں پڑھ سکتی — سرکاری Google فارم سے تصدیق کریں۔",
+ footNote:"معاون ممالک کی فہرست تقریبی ہے؛ حتمی فیصلہ ہمیشہ Google کا ہوتا ہے۔",
+ labels:{ ip:"آپ کا انٹرنیٹ ایڈریس (IP)", geo:"آپ کا ملک", type:"IP کی قسم", ping:"Google تک رفتار", dns:"DNS (ایڈریس تلاش)", tz:"گھڑی اور ٹائم زون", rtc:"براؤزر لیک ٹیسٹ", stable:"IP برقرار رہتا ہے" },
+ n:{ ipOk:"یہ وہ ایڈریس ہے جو Google آپ کے کنکشن پر دیکھتا ہے۔", ipBad:"آپ کا IP ایڈریس پڑھا نہیں جا سکا۔", notFound:"نہیں ملا",
+  geoOk:"Antigravity اس ملک میں دستیاب ہے۔", geoBad:"Antigravity اس ملک میں ابھی دستیاب نہیں۔", geoFail:"مقام معلوم نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+  typeDC:"سرور / VPN ایڈریس", typeHome:"گھریلو انٹرنیٹ ایڈریس", typeDCn:"Google گھریلو ایڈریس پر سرور ایڈریس سے زیادہ بھروسا کرتا ہے۔", typeHomen:"گھریلو ایڈریس Google کی جانچ سب سے آسانی سے پاس کرتے ہیں۔",
+  tzOk:"IP سے مطابقت", tzBad:"مطابقت نہیں", tzUnk:"یقین نہیں", tzOkn:"آپ کی گھڑی IP کے ملک سے ہم آہنگ ہے۔", tzBadn:"آپ کی گھڑی {a} ہے، IP {b}۔",
+  pingBad:"کوئی جواب نہیں", pingBadn:"Google نے اس کنکشن سے جواب نہیں دیا۔", pingFast:"تیز۔ Antigravity ہموار چلے گا۔", pingOk:"قابل قبول، کچھ تاخیر ہے۔", pingSlow:"سست۔ Antigravity بھاری محسوس ہوگا۔",
+  dnsOk:"کام کر رہا ہے", dnsBad:"مسئلہ ہے", dnsOkn:"آپ کا DNS Google کے ایڈریس تیزی سے ڈھونڈتا ہے۔", dnsBadn:"ایک Google ایڈریس نہیں ملا۔", dnsFail:"ناکام", dnsFailn:"DNS ٹیسٹ نہیں چل سکا۔",
+  rtcOk:"کوئی لیک نہیں", rtcBad:"چھوٹا لیک ملا", rtcOkn:"آپ کا براؤزر مقامی ایڈریس نجی رکھتا ہے۔", rtcBadn:"آپ کا براؤزر مقامی ایڈریس دکھاتا ہے۔ معمولی ہے مگر قابل اصلاح۔",
+  stOk:"پورا وقت ایک جیسا", stBad:"بدل گیا", stOkn:"ایک مستحکم ایڈریس — Google سائن ان کے لیے اچھا۔", stBadn:"ٹیسٹ کے دوران آپ کا ایڈریس بدل گیا۔" },
+ tasks:{ country:["معاون ملک استعمال کریں","Antigravity آپ کے IP ملک میں دستیاب نہیں۔ VPN یا پراکسی کو معاون ملک (مثلاً جرمنی یا امریکا) پر لگائیں اور دوبارہ جانچیں۔ Cleaner ایپ کے اندر کا علاقائی لاک بھی ہٹا دیتا ہے۔"],
+  dc:["گھریلو طرز کے کنکشن پر جائیں","آپ کا IP سرور/VPN ایڈریس جیسا ہے اور Google ایسے ایڈریس زیادہ روکتا ہے۔ اگر VPN میں رہائشی نوڈز ہوں تو وہ منتخب کریں۔"],
+  dns:["DNS ٹھیک کریں","آپ کے DNS کو Google کے ایڈریس نہیں ملے۔ DNS کو 1.1.1.1 یا 8.8.8.8 پر لگائیں اور دوبارہ جانچیں۔"],
+  slow:["Google کے قریب آئیں","Google تک آپ کا کنکشن سست ہے ({ms} ملی سیکنڈ)۔ قریبی ملک کا VPN/پراکسی سرور منتخب کریں یا انٹرنیٹ رفتار جانچیں۔"],
+  noping:["Google تک رسائی بحال کریں","Google نے بالکل جواب نہیں دیا۔ یقینی بنائیں VPN/پراکسی چل رہا ہے، پھر دوبارہ جانچیں۔"],
+  tz:["گھڑی کو IP ملک سے ملائیں","ڈیوائس کا ٹائم زون IP ملک سے نہیں ملتا۔ ٹائم زون کو VPN کے اخراجی ملک پر لگائیں اور دوبارہ جانچیں۔"],
+  rtc:["براؤزر لیک بند کریں","آپ کا براؤزر مقامی IP دکھاتا ہے (WebRTC)۔ Cleaner کے ذریعے Antigravity چلانا اسے خودکار نجی رکھتا ہے۔"],
+  stable:["ایک مستحکم سرور استعمال کریں","ٹیسٹ کے دوران آپ کا IP بدل گیا۔ خودکار گردش کے بجائے ایک مقررہ سرور منتخب کریں اور دوبارہ جانچیں۔"] },
+ actInstall:"Cleaner انسٹال کریں (مفت)", actGuide403:"علاقائی لاک گائیڈ", actProxy:"پراکسی گائیڈ (TUN کے بغیر)", actTrouble:"مسئلہ حل گائیڈ",
+ osSteps:{ windows:[["PowerShell کھولیں","Windows کلید دبائیں، PowerShell لکھیں اور کھولیں۔"],["انسٹال کمانڈ چلائیں","نیچے کی کمانڈ چسپاں کر کے Enter دبائیں — Cleaner ڈاؤن لوڈ ہو جائے گا۔"],["Auto-Fix دبائیں","Cleaner کھولیں اور Auto-Fix بٹن دبائیں۔ چند سیکنڈ انتظار کریں۔"],["Antigravity چلائیں","Launch IDE دبائیں۔ ہو گیا — Antigravity آپ کی پراکسی سے کھلے گا۔"]],
+  linux:[["ٹرمینل کھولیں","زیادہ تر ڈیسک ٹاپ پر Ctrl+Alt+T۔"],["انسٹال کمانڈ چلائیں","نیچے کی کمانڈ چسپاں کر کے Enter دبائیں۔"],["Auto-Fix دبائیں","Cleaner کھولیں (یا ag-cleaner gui) اور Auto-Fix دبائیں۔"],["Antigravity چلائیں","Launch IDE دبائیں یا ag-cleaner launch چلائیں۔"]],
+  mac:[["Terminal کھولیں","Cmd+Space دبائیں، Terminal لکھیں۔"],["انسٹال کمانڈ چلائیں","نیچے کی کمانڈ چسپاں کر کے Enter دبائیں۔"],["Auto-Fix دبائیں","Cleaner کھولیں اور Auto-Fix دبائیں۔"],["Antigravity چلائیں","Launch IDE دبائیں۔ ہو گیا۔"]] } }
+};
+const tr = (lang, key) => (T[lang] && T[lang][key]) ?? T.en[key] ?? key;
+const fmt = (s, vars={}) => String(s).replace(/\{(\w+)\}/g, (m,k) => vars[k] ?? m);
+
+const KB = [
+  { k:["what is","what does","about","چیه","چیست","درباره","что такое","什么是","ما هو","qué es","nedir","کیا ہے"], a:`Antigravity Cleaner is a free, open-source tool that fixes Google Antigravity region problems: it removes the 403 "Not available in your country" lock, resets the 429 quota error without losing chats, and connects the IDE through your proxy — no TUN mode, no root. It runs fully offline on your computer.` },
+  { k:["safe","virus","trust","امن","ویروس","مطمئن","безопас","安全","آمن","seguro","güvenli","محفوظ"], a:`Yes — it is open source under the Apache 2.0 license, so anyone can read the code. It works 100% offline on your own machine, sends no telemetry, and every change it makes can be undone with the Restore button (it keeps .agybak backups).` },
+  { k:["403","forbidden","region","country","not available","تحریم","کشور","منطقه","регион","区域","منطقة","región","bölge","علاقہ"], a:`Error 403 means Google thinks your region is not eligible. Fix: 1) Use a VPN/proxy exit in a supported country (run the check above to see yours). 2) Install Cleaner and press Auto-Fix — it removes the region gates inside Antigravity. 3) Also verify your Google account country with the official form, because account history matters too. Full guide: <a href="blog-google-antigravity-403-region-lock.html">403 region-lock guide</a>.` },
+  { k:["429","quota","resource exhausted","سهمیه","کوئتا","квот","配额","حصة","cuota","kota","کوٹا"], a:`Error 429 is the quota limit. Open Cleaner and press the quota reset (or run <b>ag-cleaner clean</b>). It clears only the rate-limit tokens — your chat history stays 100% intact.` },
+  { k:["install","download","setup","نصب","دانلود","установ","安装","تثبيت","instalar","kurulum","انسٹال"], a:`Three steps: 1) Download Cleaner for your system (or use the one-line command in the install guide below). 2) Open it and press <b>Auto-Fix</b>. 3) Press <b>Launch IDE</b>. The guided installer below walks you through it — pick your system and follow along.` },
+  { k:["windows","win","ویندوز","виндовс","ويندوز"], a:`On Windows: open PowerShell and run the install command shown in the guide below (Windows tab), or download the .exe from the <a href="download.html">download page</a>. Then press Auto-Fix → Launch IDE.` },
+  { k:["linux","ubuntu","debian","لینوکس","линукс","لينكس"], a:`On Linux: run the install command in the guide below (Linux tab), or download the AppImage. Then press Auto-Fix → Launch IDE. Cleaner detects your local proxy (v2rayN, Clash, sing-box…) automatically.` },
+  { k:["mac","macos","apple","مک","мак"], a:`On macOS: download the universal build (Apple Silicon and Intel) from the <a href="download.html">download page</a>, or use the install command in the guide below. Then Auto-Fix → Launch IDE.` },
+  { k:["proxy","vpn","tun","v2ray","clash","socks","پروکسی","فیلترشکن","прокси","代理","بروكسي","پراکسی"], a:`Cleaner finds your local proxy automatically (ports 10808, 7890, 2080…) and routes only Antigravity through it — no TUN mode and no root needed. Once Antigravity connects, you can even turn the proxy off. Guide: <a href="blog-antigravity-no-tun-proxy-guide.html">proxy without TUN</a>.` },
+  { k:["chat","history","delete","lose","چت","حذف","чат","聊天","محادثة","chats","sohbet","چیٹ"], a:`No — Cleaner never deletes your chats. The quota reset clears only 16 rate-limit cache items; your conversation history and workspace stay untouched. Every patch is also reversible with Restore.` },
+  { k:["restore","undo","rollback","برگردون","لغو","восстанов","恢复","استعادة","restaurar","geri al","بحال"], a:`Press <b>Restore</b> in Cleaner (or run <b>ag-cleaner restore</b>). It puts back the original files from the automatic .agybak backups — a full undo in one click.` },
+  { k:["update","new version","upgrade","آپدیت","به‌روز","обнов","更新","تحديث","actualizar","güncelle","اپ ڈیٹ"], a:`Cleaner can update itself: press Update in the app or run <b>ag-cleaner update</b>. New releases are on the <a href="https://github.com/dalroot/antigravity-cleaner/releases">GitHub releases page</a>.` },
+  { k:["free","price","cost","pay","رایگان","قیمت","бесплат","免费","مجاني","gratis","ücretsiz","مفت"], a:`Completely free and open source (Apache 2.0). No account, no payment, no telemetry.` },
+  { k:["bug","error","problem","report","help","مشکل","خطا","گزارش","ошибк","错误","مشكلة","error","hata","خرابی"], a:`Sorry about that. First run <b>ag-cleaner doctor</b> — it checks your proxy, patches and connection. Then press <b>Report</b> in Cleaner to copy a diagnostic report, and share it in the Telegram group or as a <a href="https://github.com/dalroot/antigravity-cleaner/issues">GitHub issue</a> with your Antigravity and Cleaner versions.` },
+  { k:["account","google account","eligible","حساب","اکانت","аккаунт","账号","حساب","cuenta","hesap","اکاؤنٹ"], a:`Google also checks your account's registered country, not just your IP. Verify it with the <a href="https://support.google.com/accounts/answer/32046">official Google country form</a>. If it shows an unsupported country, submit it while your proxy is on and choose "I frequently use a VPN".` },
+  { k:["score","100","points","امтиاز","صد","очк","分数","نقاط","puntos","puan","پوائنٹس"], a:`The score above adds up 8 checks: country 30, IP type 20, speed 20, DNS 15, and 5 each for timezone, leak test and IP stability. Each task under your score tells you exactly how to earn the missing points. Reach 100 and your connection passes everything we can measure.` },
+];
+const FALLBACK = `I don't have a ready answer for that yet. You can browse the <a href="faq.html">FAQ</a> and <a href="troubleshooting.html">troubleshooting guide</a>, ask in the Telegram group, or open a <a href="https://github.com/dalroot/antigravity-cleaner/issues">GitHub issue</a> — a human will see it there.`;
+function answer(q){
+  const s = " " + q.toLowerCase() + " ";
+  let best = null, bestScore = 0;
+  for(const e of KB){ let sc = 0; for(const k of e.k){ if(s.includes(k.toLowerCase())) sc += k.length > 3 ? 2 : 1; } if(sc > bestScore){ bestScore = sc; best = e; } }
+  return bestScore > 0 ? best.a : FALLBACK;
+}
+
+function Mascot({ mood }){
+  return html`<svg class=${"mascot" + (mood === "happy" ? " happy" : "")} viewBox="0 0 120 120" role="img" aria-label="A-bot">
+    <defs><linearGradient id="abody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff6b5e"/><stop offset="25%" stop-color="#ffa53b"/>
+      <stop offset="45%" stop-color="#ffd93b"/><stop offset="62%" stop-color="#8be04e"/>
+      <stop offset="82%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient></defs>
+    <line x1="60" y1="8" x2="60" y2="20" stroke="#a1a1b3" stroke-width="3" stroke-linecap="round"/>
+    <circle class="ant-light" cx="60" cy="7" r="4.5" fill="#22d3ee"/>
+    <path class="arm-l" d="M22 66 Q8 60 7 48" fill="none" stroke="#3b82f6" stroke-width="6" stroke-linecap="round"/>
+    <path d="M98 66 Q112 60 113 48" fill="none" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/>
+    <path d="M60 18 C74 18 84 44 96 84 C100 97 96 104 90 102 C80 98 72 74 60 74 C48 74 40 98 30 102 C24 104 20 97 24 84 C36 44 46 18 60 18 Z" fill="url(#abody)"/>
+    <ellipse cx="50" cy="46" rx="6" ry="7.5" fill="#0a0a0c" class="eye"/>
+    <ellipse cx="70" cy="46" rx="6" ry="7.5" fill="#0a0a0c" class="eye"/>
+    <circle cx="52" cy="43" r="2" fill="#fff"/><circle cx="72" cy="43" r="2" fill="#fff"/>
+    ${mood === "happy" ? html`<path d="M50 60 Q60 69 70 60" fill="none" stroke="#0a0a0c" stroke-width="3.4" stroke-linecap="round"/>`
+      : mood === "think" ? html`<circle cx="60" cy="62" r="3" fill="#0a0a0c"/>`
+      : html`<path d="M52 61 Q60 66 68 61" fill="none" stroke="#0a0a0c" stroke-width="3.2" stroke-linecap="round"/>`}
+    <circle cx="40" cy="57" r="4" fill="#ff6b5e" opacity=".55"/><circle cx="80" cy="57" r="4" fill="#ff6b5e" opacity=".55"/>
+  </svg>`;
+}
+
+function Ring({ score }){
+  const R = 78, C = 2 * Math.PI * R;
+  return html`<div class="ringbox">
+    <svg width="176" height="176">
+      <defs><linearGradient id="spec" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ff6b5e"/><stop offset="25%" stop-color="#ffa53b"/>
+        <stop offset="45%" stop-color="#ffd93b"/><stop offset="62%" stop-color="#8be04e"/>
+        <stop offset="82%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#22d3ee"/>
+      </linearGradient></defs>
+      <circle cx="88" cy="88" r=${R} fill="none" stroke="rgba(127,140,170,.25)" stroke-width="11"/>
+      <circle cx="88" cy="88" r=${R} fill="none" stroke="url(#spec)" stroke-width="11" stroke-linecap="round"
+        stroke-dasharray=${C} stroke-dashoffset=${C - (C * score / 100)}
+        style=${{ transition:"stroke-dashoffset 1s cubic-bezier(.2,.8,.3,1)" }}/>
+    </svg>
+    <div class="ringnum"><div><b>${score}</b><span>100</span></div></div>
+  </div>`;
+}
+
+const DEFS = [
+  { id:"ip", icon:"🌐", max:0 }, { id:"geo", icon:"📍", max:30 }, { id:"type", icon:"🏠", max:20 },
+  { id:"ping", icon:"📶", max:20 }, { id:"dns", icon:"🔎", max:15 }, { id:"tz", icon:"🕐", max:5 },
+  { id:"rtc", icon:"🛡️", max:5 }, { id:"stable", icon:"🔁", max:5 },
+];
+const INSTALL_CMD = { windows:"irm https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/install.ps1 | iex",
+  linux:"curl -fsSL https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/install.sh | bash",
+  mac:"curl -fsSL https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/install.sh | bash" };
+
+function App(){
+  const [lang, setLang] = useState(() => { const s = localStorage.getItem("ac-lang"); if(s && T[s]) return s;
+    const nav = (navigator.language || "en").slice(0,2); return T[nav] ? nav : "en"; });
+  const [theme, setTheme] = useState(() => localStorage.getItem("ac-theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+  const [cells, setCells] = useState({});
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState(null);
+  const [copied, setCopied] = useState("");
+  const [mood, setMood] = useState("idle");
+  const [speechKey, setSpeechKey] = useState("speech0");
+  const [msgs, setMsgs] = useState([]);
+  const [input, setInput] = useState("");
+  const [os, setOs] = useState("windows");
+  const [gstep, setGstep] = useState(0);
+  const reportRef = useRef({});
+  const msgsRef = useRef(null);
+  const t = k => tr(lang, k);
+  const set = (id, patch) => setCells(c => ({ ...c, [id]: { ...(c[id] || {}), ...patch } }));
+  const score = DEFS.reduce((s, d) => s + ((cells[d.id] && cells[d.id].pts) || 0), 0);
+
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("ac-theme", theme); }, [theme]);
+  useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = RTL.has(lang) ? "rtl" : "ltr"; localStorage.setItem("ac-lang", lang); }, [lang]);
+  useEffect(() => { setMsgs([{ who:"bot", text: t("botHello") }]); }, [lang]);
+  useEffect(() => { if(msgsRef.current) msgsRef.current.scrollTop = msgsRef.current.scrollHeight; }, [msgs]);
+
+  async function copy(text, key){
+    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(""), 2000); } catch(e){}
+  }
+  function ask(q){
+    const text = (q || input).trim(); if(!text) return;
+    setMsgs(m => [...m, { who:"me", text }, { who:"bot", text: answer(text) }]);
+    setInput(""); setMood("think"); setTimeout(() => setMood("idle"), 1200);
+  }
+
+  async function run(){
+    setRunning(true); setResult(null); setCells({}); setMood("think"); setSpeechKey("speechRun");
+    const R = { when: new Date().toISOString(), checks: {} };
+    reportRef.current = R;
+    const got = {}; const n = t("n");
+
+    set("ip", { loading:true });
+    let v4 = null, v6 = null;
+    try { v4 = (await getJSON("https://api.ipify.org?format=json")).ip; } catch(e){}
+    try { v6 = (await getJSON("https://api64.ipify.org?format=json")).ip; if(v6 === v4) v6 = null; } catch(e){}
+    const ip = v4 || v6; R.checks.ip = { v4, v6 };
+    set("ip", { loading:false, on:true, cls: ip ? "ok" : "bad", val: ip || n.notFound, note: ip ? n.ipOk : n.ipBad });
+
+    set("geo", { loading:true }); set("type", { loading:true }); set("tz", { loading:true });
+    let geo = null;
+    try { const g = await getJSON("https://ipwho.is/" + (ip || "")); if(g.success) geo = g; } catch(e){}
+    if(!geo){ try { const a = await getJSON("https://ipapi.co/json/");
+      geo = { country:a.country_name, country_code:a.country_code, city:a.city,
+              connection:{ isp:a.org, org:a.org, asn:a.asn }, timezone:{ id:a.timezone } }; } catch(e){} }
+    let supported = false, isDC = true, tzMatch = null;
+    if(geo){
+      const cc = (geo.country_code || "").toUpperCase();
+      supported = SUPPORTED.has(cc); got.geo = supported ? 30 : 0;
+      R.checks.geo = { country: geo.country, cc, city: geo.city, supported };
+      set("geo", { loading:false, on:true, cls: supported ? "ok" : "bad", pts: got.geo,
+        val: (geo.city ? geo.city + ", " : "") + (geo.country || cc), note: supported ? n.geoOk : n.geoBad });
+      const org = (geo.connection && (geo.connection.org || geo.connection.isp)) || "";
+      const isp = (geo.connection && geo.connection.isp) || org;
+      isDC = DC_WORDS.some(w => (org + " " + isp).toLowerCase().includes(w));
+      got.type = isDC ? 6 : 20;
+      R.checks.ipType = { org, isp, datacenter: isDC };
+      set("type", { loading:false, on:true, cls: isDC ? "warn" : "ok", pts: got.type,
+        val: isDC ? n.typeDC : n.typeHome, note: isDC ? n.typeDCn : n.typeHomen });
+      const bTZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      const iTZ = (geo.timezone && geo.timezone.id) || "";
+      tzMatch = iTZ ? bTZ === iTZ : null; got.tz = tzMatch ? 5 : 1;
+      R.checks.tz = { browserTZ: bTZ, ipTZ: iTZ, match: tzMatch };
+      set("tz", { loading:false, on:true, cls: tzMatch ? "ok" : "warn", pts: got.tz,
+        val: tzMatch === null ? n.tzUnk : tzMatch ? n.tzOk : n.tzBad,
+        note: tzMatch ? n.tzOkn : fmt(n.tzBadn, { a:bTZ, b:iTZ || "?" }) });
+    } else {
+      got.geo = 0; got.type = 0; got.tz = 0;
+      set("geo", { loading:false, on:true, cls:"bad", pts:0, val:n.notFound, note:n.geoFail });
+      set("type", { loading:false, on:true, cls:"warn", pts:0, val:n.notFound, note:"" });
+      set("tz", { loading:false, on:true, cls:"warn", pts:0, val:n.notFound, note:"" });
+    }
+
+    setSpeechKey("speechMid");
+    set("ping", { loading:true }); set("dns", { loading:true });
+    const pingP = (async () => {
+      const targets = ["https://www.google.com/generate_204", "https://generativelanguage.googleapis.com/"];
+      const samples = [];
+      for(const tg of targets) for(let i = 0; i < 3; i++){
+        const t0 = performance.now();
+        try { await fetch(tg, { mode:"no-cors", cache:"no-store" }); samples.push(Math.round(performance.now() - t0)); } catch(e){}
+      }
+      if(!samples.length){ got.ping = 0; R.checks.ping = null;
+        set("ping", { loading:false, on:true, cls:"bad", pts:0, val:n.pingBad, note:n.pingBadn }); return null; }
+      const sorted = [...samples].sort((a,b) => a-b);
+      const med = sorted[Math.floor(sorted.length/2)];
+      got.ping = med < 120 ? 20 : med < 300 ? 14 : med < 600 ? 7 : 2;
+      R.checks.ping = { medianMs: med, samples };
+      set("ping", { loading:false, on:true, cls: got.ping >= 14 ? "ok" : got.ping >= 7 ? "warn" : "bad", pts: got.ping,
+        val: med + " ms", note: med < 120 ? n.pingFast : med < 300 ? n.pingOk : n.pingSlow });
+      return med;
+    })();
+    const dnsP = (async () => {
+      const doh = async name => { const t0 = performance.now();
+        const r = await getJSON("https://dns.google/resolve?name=" + name + "&type=A");
+        const ans = (r.Answer || []).filter(a => a.type === 1).map(a => a.data);
+        return { ms: Math.round(performance.now()-t0), ok: r.Status === 0 && ans.length > 0 }; };
+      try {
+        const a = await doh("generativelanguage.googleapis.com");
+        const b = await doh("accounts.google.com");
+        const ok = a.ok && b.ok; got.dns = ok ? 15 : 0; R.checks.dns = { api:a, accounts:b, ok };
+        set("dns", { loading:false, on:true, cls: ok ? "ok" : "bad", pts: got.dns, val: ok ? n.dnsOk : n.dnsBad, note: ok ? n.dnsOkn : n.dnsBadn });
+        return ok;
+      } catch(e){ got.dns = 0; R.checks.dns = { ok:false };
+        set("dns", { loading:false, on:true, cls:"bad", pts:0, val:n.dnsFail, note:n.dnsFailn }); return false; }
+    })();
+    const [pingMs, dnsOk] = await Promise.all([pingP, dnsP]);
+
+    set("rtc", { loading:true });
+    const noLeak = await new Promise(resolve => {
+      const locals = new Set(); let done = false;
+      const finish = () => { if(done) return; done = true;
+        const leak = locals.size > 0; got.rtc = leak ? 1 : 5; R.checks.webrtc = { leak, locals:[...locals] };
+        set("rtc", { loading:false, on:true, cls: leak ? "warn" : "ok", pts: got.rtc,
+          val: leak ? n.rtcBad : n.rtcOk, note: leak ? n.rtcBadn : n.rtcOkn });
+        resolve(!leak); };
+      try {
+        const pc = new RTCPeerConnection({ iceServers:[{ urls:"stun:stun.l.google.com:19302" }] });
+        pc.createDataChannel("x");
+        pc.onicecandidate = e => { if(!e.candidate) return finish();
+          const m = e.candidate.candidate.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+          if(m && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(m[1])) locals.add(m[1]); };
+        pc.createOffer().then(o => pc.setLocalDescription(o)).catch(finish);
+        setTimeout(finish, 2500);
+      } catch(e){ finish(); }
+    });
+
+    set("stable", { loading:true });
+    await new Promise(r => setTimeout(r, 600));
+    let now = null;
+    try { now = (await getJSON("https://api.ipify.org?format=json")).ip; } catch(e){}
+    const stable = !!(now && ip && now === ip); got.stable = stable ? 5 : 1;
+    R.checks.stable = { firstIP: ip, now, stable };
+    set("stable", { loading:false, on:true, cls: stable ? "ok" : "warn", pts: got.stable,
+      val: stable ? n.stOk : n.stBad, note: stable ? n.stOkn : n.stBadn });
+
+    const total = DEFS.reduce((s, d) => s + (got[d.id] || 0), 0);
+    let level = (pingMs === null || !dnsOk || !geo) ? "red" : total >= 80 ? "green" : total >= 50 ? "yellow" : "red";
+    const tk = t("tasks");
+    const tasks = [];
+    if(geo && !supported) tasks.push({ pts:30, id:"country", act:[{ t:t("actInstall"), href:"#install", pri:true }, { t:t("actGuide403"), href:"blog-google-antigravity-403-region-lock.html" }] });
+    if(geo && isDC) tasks.push({ pts:14, id:"dc", act:[{ t:t("actProxy"), href:"blog-antigravity-no-tun-proxy-guide.html" }] });
+    if(!dnsOk) tasks.push({ pts:15, id:"dns", act:[{ t:t("actTrouble"), href:"troubleshooting.html", pri:true }] });
+    if(pingMs !== null && pingMs >= 300) tasks.push({ pts:20 - got.ping, id:"slow", ms:pingMs, act:[] });
+    if(pingMs === null) tasks.push({ pts:20, id:"noping", act:[{ t:t("actTrouble"), href:"troubleshooting.html", pri:true }] });
+    if(tzMatch === false) tasks.push({ pts:4, id:"tz", act:[] });
+    if(!noLeak) tasks.push({ pts:4, id:"rtc", act:[{ t:t("actInstall"), href:"#install", pri:true }] });
+    if(!stable) tasks.push({ pts:4, id:"stable", act:[] });
+    tasks.sort((a,b) => b.pts - a.pts);
+    R.score = total; R.verdict = level; R.tasks = tasks.map(x => "+" + x.pts + " " + tk[x.id][0]);
+    setResult({ level, total, tasks });
+    setRunning(false);
+    setSpeechKey(level === "green" ? "speechGreen" : level === "yellow" ? "speechYellow" : "speechRed");
+    setMood(level === "green" ? "happy" : "idle");
+    setTimeout(() => setMood("idle"), 2600);
+  }
+
+  const labels = t("labels");
+  const speech = fmt(t(speechKey), { n: result ? result.total : score });
+  const titleHtml = t("title").replace("<g>", '<span class="grad">').replace("</g>", "</span>");
+  const instSteps = t("osSteps")[os];
+
+  return html`<div>
+    <div class="toolbar glass">
+      <span class="brand">⚡ Antigravity Checker <span style="background:var(--spec);color:#0a0a0c;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:800;letter-spacing:.06em">BETA</span></span>
+      <select value=${lang} onChange=${e => setLang(e.target.value)} aria-label="Language">
+        ${LANGS.map(([c, name]) => html`<option value=${c}>${name}</option>`)}
+      </select>
+      <button onClick=${() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Theme">${theme === "dark" ? "☀️" : "🌙"}</button>
+    </div>
+
+    <header>
+      <div class="mascot-wrap" onClick=${() => { setMood("happy"); setTimeout(() => setMood("idle"), 1800); }} title="A-bot">
+        <${Mascot} mood=${mood}/>
+      </div>
+      <div style=${{ flex:1 }}>
+        <h1 dangerouslySetInnerHTML=${{ __html: titleHtml }}></h1>
+        <p class="tagline">${t("tagline")}</p>
+        <div class="bubble" style=${{ marginTop:"12px" }} dangerouslySetInnerHTML=${{ __html: speech }}></div>
+      </div>
+    </header>
+
+    <div class="steps">
+      <div class="step glass"><span class="n">1</span><div><b>${t("s1t")}</b><span>${t("s1")}</span></div></div>
+      <div class="step glass"><span class="n">2</span><div><b>${t("s2t")}</b><span>${t("s2")}</span></div></div>
+      <div class="step glass"><span class="n">3</span><div><b>${t("s3t")}</b><span>${t("s3")}</span></div></div>
+    </div>
+
+    <div class="main">
+      <div class="panel glass">
+        <button class="runbtn" disabled=${running} onClick=${run}>${running ? t("checking") : result ? t("again") : t("run")}</button>
+        <div class="checks">
+          ${DEFS.map(d => { const c = cells[d.id] || {}; return html`<div class=${"chk" + (c.on || c.loading ? " on " + (c.cls || "") : "")}>
+            <span class="ic">${d.icon}</span>
+            <div class="tx"><b>${labels[d.id]}</b><span>${c.loading ? html`<span class="spin"></span>${t("checkingDots")}` : (c.val ? c.val + " — " + (c.note || "") : t("waiting"))}</span></div>
+            ${d.max ? html`<span class="pts">${c.pts ?? "—"} / ${d.max}</span>` : ""}
+          </div>`; })}
+        </div>
+      </div>
+      <div class="panel glass scorebox">
+        <${Ring} score=${score}/>
+        <div class="verdict">${result ? t(result.level === "green" ? "vGreen" : result.level === "yellow" ? "vYellow" : "vRed") : running ? t("checking") : t("yourScore")}</div>
+        <p class="vsub">${result ? t(result.level === "green" ? "vGreenS" : result.level === "yellow" ? "vYellowS" : "vRedS") : t("scoreHint")}</p>
+        <div class="path">
+          <div class="bar"><i style=${{ width: score + "%" }}></i></div>
+          <div class="lbl"><span>0</span><span>${score} / 100</span><span>${t("fullpass")}</span></div>
+        </div>
+        ${result ? html`<button class="runbtn" style=${{ marginTop:"10px", fontSize:"14px", padding:"12px" }}
+          onClick=${() => copy("Antigravity Check — Score " + result.total + "/100\n" + result.tasks.map(x => "+" + x.pts + " " + t("tasks")[x.id][0]).join("\n") + "\n\n" + JSON.stringify(reportRef.current.checks, null, 1), "report")}>
+          ${copied === "report" ? t("copied") : t("copyReport")}</button>` : ""}
+      </div>
+    </div>
+
+    ${result ? html`<section>
+      <h2>${t("tasksTitle")}</h2>
+      <p class="hsub">${result.tasks.length ? t("tasksSub") : ""}</p>
+      ${result.tasks.length ? html`<div class="tasks">${result.tasks.map(x => html`<div class="task glass">
+        <div class="plus">+${x.pts}<small>${t("points")}</small></div>
+        <div style=${{ flex:1 }}>
+          <b>${t("tasks")[x.id][0]}</b><p>${fmt(t("tasks")[x.id][1], { ms: x.ms || "" })}</p>
+          ${x.act.length ? html`<div class="act">${x.act.map(a => html`<a class=${a.pri ? "pri" : "sec"} href=${a.href}>${a.t}</a>`)}</div>` : ""}
+        </div>
+      </div>`)}</div>`
+      : html`<div class="done-all" dangerouslySetInnerHTML=${{ __html: t("doneAll") }}></div>`}
+    </section>` : ""}
+
+    <section id="install">
+      <h2>${t("installTitle")}</h2>
+      <p class="hsub">${t("installSub")}</p>
+      <div class="ostabs">${[["windows","🪟 Windows"],["linux","🐧 Linux"],["mac","🍎 macOS"]].map(([k, name]) => html`<button class=${"ostab" + (os === k ? " sel" : "")} onClick=${() => { setOs(k); setGstep(0); }}>${name}</button>`)}</div>
+      <div class="gsteps">
+        ${instSteps.map((s, i) => html`<div class=${"gstep glass" + (i < gstep ? " done" : i === gstep ? " cur" : "")}>
+          <span class="n">${i < gstep ? "✓" : i + 1}</span>
+          <div style=${{ flex:1 }}>
+            <b>${s[0]}</b><p>${s[1]}</p>
+            ${i === 1 ? html`<div class="cmdrow"><code class="cmd">${INSTALL_CMD[os]}</code>
+              <button class="copybtn" onClick=${() => copy(INSTALL_CMD[os], "cmd")}>${copied === "cmd" ? "✅" : t("copy")}</button></div>` : ""}
+            ${i === gstep && gstep < instSteps.length ? html`<button class="nextbtn" onClick=${() => { setGstep(gstep + 1); if(gstep === instSteps.length - 1){ setMood("happy"); setTimeout(() => setMood("idle"), 2600); } }}>${t("doneNext")}</button>` : ""}
+          </div>
+        </div>`)}
+        ${gstep >= instSteps.length ? html`<div class="done-all" dangerouslySetInnerHTML=${{ __html: t("installDone") }}></div>` : ""}
+      </div>
+      <p class="hsub" style=${{ marginTop:"10px" }}>${t("preferFile")} <a href="download.html" style="color:#38bdf8">${t("downloadPage")}</a></p>
+    </section>
+
+    <section>
+      <h2>${t("askTitle")}</h2>
+      <p class="hsub">${t("askSub")}</p>
+      <div class="chatbox glass">
+        <div class="msgs" ref=${msgsRef}>
+          ${msgs.map(m => html`<div class=${"msg " + m.who} dangerouslySetInnerHTML=${{ __html: m.text }}></div>`)}
+        </div>
+        <div class="chips">${t("chips").map(c => html`<button class="chip" onClick=${() => ask(c)}>${c}</button>`)}</div>
+        <div class="askrow">
+          <input value=${input} placeholder=${t("askPh")} onInput=${e => setInput(e.target.value)}
+            onKeyDown=${e => { if(e.key === "Enter") ask(); }}/>
+          <button onClick=${() => ask()}>${t("askBtn")}</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="privacy" dangerouslySetInnerHTML=${{ __html: t("privacy") }}></p>
+
+    <footer>Antigravity Cleaner · <a href="./">Home</a> · <a href="https://github.com/dalroot/antigravity-cleaner">GitHub</a> · <a href="faq.html">FAQ</a> · <a href="troubleshooting.html">Troubleshooting</a><br/>
+    ${t("footNote")}</footer>
+  </div>`;
+}
+
+render(html`<${App}/>`, document.getElementById("app"));
+</script>
+</body>
+</html>
