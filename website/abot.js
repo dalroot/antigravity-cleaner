@@ -116,7 +116,7 @@ var css = ""
 + "#abot button{font:inherit;font-size:12.5px;font-weight:700;border-radius:999px;padding:11px 15px;min-height:44px;cursor:pointer;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit}"
 + "html[data-theme='light'] #abot button{border-color:rgba(23,26,36,.15);background:rgba(23,26,36,.05)}html[data-theme='light'] #abot button.pri,#abot .card button.pri{background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none}#abot a{text-decoration:none}"
 + "#abot button.pri{border:none;color:#fff;min-height:44px;background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2)}"
-+ "#abot .x{position:absolute;top:8px;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;line-height:1;"+(RTL?"left":"right")+":8px;width:26px;height:26px;padding:0;border-radius:50%}"
++ "#abot .x{position:absolute;top:8px;width:32px;height:32px;min-height:32px;max-height:32px;padding:0;border-radius:50%;line-height:1;flex:none;"+(RTL?"left":"right")+":8px}"
 + "#abot .msgs{display:grid;gap:8px;max-height:240px;overflow-y:auto;margin-bottom:10px}"
 + "#abot .msg{max-width:88%;border-radius:14px;padding:9px 12px;font-size:12.5px;line-height:1.6}"
 + "#abot .msg.bot{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);justify-self:start}"
@@ -162,18 +162,18 @@ function init(){
   function showTip(){
     mode = "tip"; mood("idle");
     card.innerHTML = '<button class="x" aria-label="'+t.close+'">×</button><p>'+t.hello+'</p><p>'+t.tips[PK]+'</p>'
-      + '<div class="row"><button class="pri" data-a="guide">'+t.guide+'</button><button data-a="ask">'+t.ask+'</button></div>'
+      + '<div class="row"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="guide">'+t.guide+'</button><button data-a="ask">'+t.ask+'</button></div>'
       + '<p style="margin-top:12px"><b>'+t.community.title+'</b><br>'+t.community.note+'</p>'
       + '<div class="row"><a href="https://t.me/dallrep" target="_blank" rel="noopener"><button>'+t.community.channel+'</button></a>'
       + '<a href="https://t.me/WildlandsGP" target="_blank" rel="noopener"><button>'+t.community.group+'</button></a>'
-      + '<a href="https://t.me/WildlandsGP" target="_blank" rel="noopener"><button class="pri">'+t.community.report+'</button></a></div>';
+      + '<a href="https://t.me/WildlandsGP" target="_blank" rel="noopener"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none">'+t.community.report+'</button></a></div>';
     bind(); open();
   }
   function showChat(){
     mode = "chat"; mood("idle");
     card.innerHTML = '<button class="x" aria-label="'+t.close+'">×</button><div class="msgs"></div>'
       + '<div class="row" style="margin-bottom:9px">' + t.chips.map(function(c){ return '<button data-q="'+c.replace(/"/g,"&quot;")+'">'+c+'</button>'; }).join("") + '</div>'
-      + '<div class="askrow"><input placeholder="'+t.ph+'"><button class="pri" data-a="send">'+t.send+'</button></div>';
+      + '<div class="askrow"><input placeholder="'+t.ph+'"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="send">'+t.send+'</button></div>';
     bind();
     var msgs = card.querySelector(".msgs");
     msgs.innerHTML = '<div class="msg bot">'+t.hello+'</div>';
@@ -196,14 +196,14 @@ function init(){
     clearHL();
     if(i >= steps.length){ tourIdx = -1; mood("happy");
       card.innerHTML = '<button class="x" aria-label="'+t.close+'">×</button><p>🎉 '+t.done+'! '+t.tips[PK]+'</p>'
-        + '<div class="row"><button class="pri" data-a="ask">'+t.ask+'</button><button data-a="guide">'+t.guide+'</button></div>';
+        + '<div class="row"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="ask">'+t.ask+'</button><button data-a="guide">'+t.guide+'</button></div>';
       bind(); open(); setTimeout(function(){ mood("idle"); }, 2000); return; }
     tourIdx = i;
     var el = document.querySelector(steps[i][0]); hl = el; el.classList.add("ab-hl");
     el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "center" });
     mood("idle");
     card.innerHTML = '<button class="x" aria-label="'+t.close+'">×</button><p><b>'+(i+1)+'/'+steps.length+'</b> — '+steps[i][1]+'</p>'
-      + '<div class="row"><button class="pri" data-a="next">'+(i === steps.length-1 ? t.done : t.next)+'</button><button data-a="skip">'+t.skip+'</button></div>';
+      + '<div class="row"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="next">'+(i === steps.length-1 ? t.done : t.next)+'</button><button data-a="skip">'+t.skip+'</button></div>';
     bind(); open();
   }
   function bind(){
