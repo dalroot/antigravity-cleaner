@@ -1,7 +1,6 @@
-/* A-bot v4 — roaming guide companion for Antigravity Cleaner.
-   The robot physically flies to elements: guide tours move it step by step,
-   and it reacts to the user's clicks by flying to the clicked control and explaining.
-   One script tag on any page: <script src="abot.js" defer></script> */
+/* A-bot v5 — quiet docked assistant icon for Antigravity Cleaner.
+   Stays quietly docked in the bottom corner with no auto-popups, no badges,
+   no flying over content, and no notification bars. Opens only on click. */
 (function(){
 "use strict";
 if(window.__abot) return; window.__abot = true;
@@ -111,47 +110,39 @@ function pageKey(){
 var PK = pageKey();
 
 var css = ""
-+ "#abot{position:fixed;left:0;top:0;z-index:9999;font-family:Inter,system-ui,sans-serif;direction:"+(RTL?"rtl":"ltr")+";will-change:transform}"
-+ "#abot .bot{width:76px;height:76px;cursor:pointer;filter:drop-shadow(0 10px 22px rgba(0,0,0,.35));animation:ab-bob 3.2s ease-in-out infinite}"
-+ "@keyframes ab-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}"
-+ "#abot.flying .bot{animation:ab-lean .5s ease-in-out infinite alternate}"
-+ "@keyframes ab-lean{from{transform:rotate(-7deg) translateY(-2px)}to{transform:rotate(7deg) translateY(2px)}}"
++ "#abot{position:fixed;bottom:18px;"+(RTL?"left:18px":"right:18px")+";z-index:9999;font-family:Vazirmatn,Inter,system-ui,sans-serif;direction:"+(RTL?"rtl":"ltr")+"}"
++ "#abot .bot{width:56px;height:56px;cursor:pointer;display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.32));animation:ab-bob 3.6s ease-in-out infinite;transition:transform .2s}"
++ "#abot .bot:hover{transform:scale(1.06)}"
++ "@keyframes ab-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}"
 + "#abot .eye{transform-origin:center;animation:ab-blink 4.6s infinite}"
 + "@keyframes ab-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}"
-+ "#abot .arm{transform-origin:18px 62px;animation:ab-wave 2.8s ease-in-out infinite}"
-+ "@keyframes ab-wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}"
-+ "#abot.pointing .arm{animation:none;transform:rotate(-38deg)}"
-+ "#abot .happy{animation:ab-hop .55s ease-in-out 3}"
-+ "@keyframes ab-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-13px) rotate(-2deg)}}"
-+ "#abot .ant{animation:ab-pulse 1.6s infinite}"
-+ "@keyframes ab-pulse{0%,100%{opacity:1}50%{opacity:.3}}"
-+ "#abot .card{position:absolute;bottom:92px;"+(RTL?"left:0":"right:0")+";width:min(330px,86vw);max-height:min(70vh,560px);overflow-y:auto;border-radius:20px;padding:16px;padding-inline-end:46px;"
++ "#abot .arm{transform-origin:18px 62px;animation:ab-wave 3.2s ease-in-out infinite}"
++ "@keyframes ab-wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}"
++ "#abot .happy{animation:ab-hop .55s ease-in-out 2}"
++ "@keyframes ab-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px) rotate(-2deg)}}"
++ "#abot .ant{animation:ab-pulse 2s infinite}"
++ "@keyframes ab-pulse{0%,100%{opacity:1}50%{opacity:.35}}"
++ "#abot .card{position:absolute;bottom:68px;"+(RTL?"left:0":"right:0")+";width:min(320px,88vw);max-height:min(68vh,480px);overflow-y:auto;border-radius:20px;padding:15px;padding-inline-end:44px;"
 + "background:rgba(24,27,38,.96);color:#f2f4fa;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(20px) saturate(160%);"
-+ "box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18);opacity:0;transform:translateY(10px) scale(.97);pointer-events:none;transition:opacity .3s,transform .3s}"
-+ "#abot.flip .card{bottom:auto;top:92px}#abot.flipx .card{right:auto;left:0}"
++ "box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18);opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;transition:opacity .22s,transform .22s}"
 + "html[data-theme='light'] #abot .card{background:rgba(255,255,255,.97);color:#171a24;border-color:rgba(23,26,36,.12)}"
 + "#abot .card.open{opacity:1;transform:none;pointer-events:auto}"
-+ "#abot .card p{font-size:13.5px;line-height:1.65;margin:0 0 10px}"
++ "#abot .card p{font-size:13px;line-height:1.65;margin:0 0 10px}"
 + "#abot .card a{color:#38bdf8;text-decoration:none}"
-+ "#abot .row{display:flex;gap:8px;flex-wrap:wrap}"
-+ "#abot button{font:inherit;font-size:12.5px;font-weight:700;border-radius:999px;padding:11px 15px;min-height:44px;cursor:pointer;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit}"
++ "#abot .row{display:flex;gap:7px;flex-wrap:wrap}"
++ "#abot button{font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:8px 13px;min-height:36px;cursor:pointer;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit}"
 + "html[data-theme='light'] #abot button{border-color:rgba(23,26,36,.15);background:rgba(23,26,36,.05)}"
 + "#abot button.pri{border:none;color:#fff;background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2)}"
-+ "#abot .x{position:absolute;top:8px;"+(RTL?"left":"right")+":8px;width:32px;height:32px;min-height:32px;max-height:32px;padding:0;border-radius:50%;line-height:1}"
-+ "#abot .msgs{display:grid;gap:8px;max-height:240px;overflow-y:auto;margin-bottom:10px}"
++ "#abot .x{position:absolute;top:8px;"+(RTL?"left":"right")+":8px;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;line-height:1}"
++ "#abot .msgs{display:grid;gap:8px;max-height:220px;overflow-y:auto;margin-bottom:10px}"
 + "#abot .msg{max-width:88%;border-radius:14px;padding:9px 12px;font-size:12.5px;line-height:1.6}"
 + "#abot .msg.bot{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);justify-self:start}"
++ "html[data-theme='light'] #abot .msg.bot{background:rgba(23,26,36,.05);border-color:rgba(23,26,36,.1)}"
 + "#abot .msg.me{background:linear-gradient(120deg,#1d4ed8,#0ea5e9);color:#fff;justify-self:end}"
 + "#abot .askrow{display:flex;gap:7px}"
-+ "#abot input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 12px;color:inherit;font-size:13px;outline:none;min-width:0}"
-+ ".ab-hl{outline:3px solid #22d3ee !important;outline-offset:4px;border-radius:10px;transition:outline .3s;box-shadow:0 0 0 6px rgba(34,211,238,.18),0 0 32px rgba(34,211,238,.35) !important}"
-+ "#ab-bar{position:fixed;left:50%;transform:translate(-50%,140%);bottom:16px;z-index:10000;width:min(560px,92vw);border-radius:18px;padding:14px 16px;background:rgba(24,27,38,.96);color:#f2f4fa;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(20px) saturate(160%);box-shadow:0 20px 50px rgba(0,0,0,.45);transition:transform .35s;font-family:Inter,system-ui,sans-serif;direction:"+(RTL?"rtl":"ltr")+"}"
-+ "#ab-bar.show{transform:translate(-50%,0)}"
-+ "#ab-bar p{font-size:13.5px;line-height:1.65;margin:0 0 10px}"
-+ "#ab-bar .row{display:flex;gap:8px;flex-wrap:wrap}"
-+ "#ab-bar button{font:inherit;font-size:12.5px;font-weight:700;border-radius:999px;padding:11px 15px;min-height:44px;cursor:pointer;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit}"
-+ "#abot .badge{position:absolute;top:-4px;"+(RTL?"left":"right")+":-4px;background:#e8c15a;color:#171a24;font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px;animation:ab-pulse 1.4s infinite}"
-+ (REDUCED ? "#abot .bot,#abot .eye,#abot .arm{animation:none !important}" : "");
++ "#abot input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:9px 11px;color:inherit;font-size:12.5px;outline:none;min-width:0}"
++ "html[data-theme='light'] #abot input{background:rgba(23,26,36,.04);border-color:rgba(23,26,36,.15)}"
++ (REDUCED ? "#abot .bot,#abot .eye,#abot .arm,#abot .ant{animation:none !important}" : "");
 
 var svg = '<svg class="bot" viewBox="0 0 120 120" role="img" aria-label="A-bot">'
 + '<defs><linearGradient id="abg" x1="0" y1="0" x2="1" y2="1">'
@@ -168,86 +159,29 @@ var svg = '<svg class="bot" viewBox="0 0 120 120" role="img" aria-label="A-bot">
 + '<circle cx="40" cy="57" r="4" fill="#e8c15a" opacity=".5"/><circle cx="80" cy="57" r="4" fill="#e8c15a" opacity=".5"/></svg>';
 
 function init(){
-  if(sessionStorage.getItem("abot-dismissed")) return;
   var style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
   var root = document.createElement("div"); root.id = "abot";
-  root.innerHTML = svg + '<span class="badge">!</span><div class="card" role="dialog"></div>';
+  root.innerHTML = svg + '<div class="card" role="dialog" aria-label="A-bot"></div>';
   document.body.appendChild(root);
-  var bot = root.querySelector(".bot"), card = root.querySelector(".card"), badge = root.querySelector(".badge");
-  var bar = document.createElement("div"); bar.id = "ab-bar"; document.body.appendChild(bar);
-  var barTimer = null;
-  function showBar(html, buttons, autoHide){
-    bar.innerHTML = '<p>'+html+'</p><div class="row">'+buttons+'</div>';
-    bar.classList.add("show");
-    document.body.style.paddingBottom = "190px";
-    bar.querySelectorAll("button.pri").forEach(function(b){ b.style.cssText += ";background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none"; });
-    clearTimeout(barTimer);
-    if(autoHide) barTimer = setTimeout(hideBar, autoHide);
-  }
-  function hideBar(){ bar.classList.remove("show"); document.body.style.paddingBottom = ""; }
+  var bot = root.querySelector(".bot"), card = root.querySelector(".card");
   var mouth = root.querySelector(".mouth"), pupils = root.querySelector(".pupils");
-  var BW = 76, BH = 76;
-  var pos = { x: 0, y: 0 }, tourIdx = -1, hl = null, flying = false, lastReact = 0;
 
-  function homePos(){
-    return { x: RTL ? 18 : document.documentElement.clientWidth - BW - 18, y: innerHeight - BH - 18 };
-  }
-  function place(x, y, animate){
-    pos = { x: x, y: y };
-    root.style.transition = (animate && !REDUCED) ? "transform 1.15s cubic-bezier(.45,.05,.25,1)" : "none";
-    root.style.transform = "translate(" + x + "px," + y + "px)";
-    root.classList.toggle("flip", y < 340);
-  }
-  function flyToEl(el, done){
-    if(!el){ if(done) done(); return; }
-    el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "center" });
-    setTimeout(function(){
-      var r = el.getBoundingClientRect();
-      var vw = document.documentElement.clientWidth, vh = innerHeight;
-      var x, y = r.top + r.height / 2 - BH / 2;
-      if(r.right + BW + 16 <= vw) x = r.right + 12;
-      else if(r.left - BW - 16 >= 0) x = r.left - BW - 12;
-      else { x = r.left + r.width / 2 - BW / 2; y = r.top - BH - 14; if(y < 12) y = r.bottom + 14; }
-      x = Math.max(10, Math.min(vw - BW - 10, x));
-      y = Math.max(10, Math.min(vh - BH - 10, y));
-      root.classList.toggle("flipx", x < vw / 2);
-      flying = true; root.classList.add("flying");
-      place(x, y, true);
-      setTimeout(function(){ flying = false; root.classList.remove("flying"); root.classList.add("pointing"); if(done) done(); }, REDUCED ? 60 : 1180);
-    }, REDUCED ? 60 : 420);
-  }
-  function flyHome(done){
-    root.classList.remove("pointing");
-    var h = homePos(); flying = true; root.classList.add("flying");
-    place(h.x, h.y, true);
-    setTimeout(function(){ flying = false; root.classList.remove("flying"); if(done) done(); }, REDUCED ? 60 : 1180);
-  }
   function mood(m){
     bot.classList.toggle("happy", m === "happy");
     mouth.setAttribute("d", m === "happy" ? "M50 60 Q60 69 70 60" : m === "think" ? "M56 62 Q60 64 64 62" : "M52 61 Q60 66 68 61");
   }
-  function open(){ card.classList.add("open"); badge.style.display = "none"; }
-  function close(){ card.classList.remove("open"); clearHL(); root.classList.remove("pointing"); }
-  function clearHL(){ if(hl){ hl.classList.remove("ab-hl"); hl = null; } }
+  function open(){ card.classList.add("open"); }
+  function close(){ card.classList.remove("open"); }
 
-  function showTip(){
-    mood("idle");
-    card.innerHTML = '<button class="x" aria-label="'+t.close+'">×</button><p>'+t.hello+'</p><p>'+t.tips[PK]+'</p>'
-      + '<div class="row"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="guide">'+t.guide+'</button><button data-a="ask">'+t.ask+'</button></div>'
-      + '<p style="margin-top:12px"><b>'+t.community.title+'</b><br>'+t.community.note+'</p>'
-      + '<div class="row"><a href="https://t.me/dallrep" target="_blank" rel="noopener"><button>'+t.community.channel+'</button></a>'
-      + '<a href="https://t.me/WildlandsGP" target="_blank" rel="noopener"><button>'+t.community.group+'</button></a>'
-      + '<a href="https://t.me/WildlandsGP" target="_blank" rel="noopener"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none">'+t.community.report+'</button></a></div>';
-    bind(); open();
-  }
   function showChat(){
     mood("idle");
     card.innerHTML = '<button class="x" aria-label="'+t.close+'">×</button><div class="msgs"></div>'
       + '<div class="row" style="margin-bottom:9px">' + t.chips.map(function(c){ return '<button data-q="'+c.replace(/"/g,"&quot;")+'">'+c+'</button>'; }).join("") + '</div>'
-      + '<div class="askrow"><input placeholder="'+t.ph+'"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="send">'+t.send+'</button></div>';
-    bind();
+      + '<div class="askrow"><input placeholder="'+t.ph+'"><button class="pri" data-a="send">'+t.send+'</button></div>';
+    var x = card.querySelector(".x");
+    if(x) x.onclick = close;
     var msgs = card.querySelector(".msgs");
-    msgs.innerHTML = '<div class="msg bot">'+t.hello+'</div>';
+    msgs.innerHTML = '<div class="msg bot">'+t.tips[PK]+'</div>';
     card.querySelectorAll("[data-q]").forEach(function(b){ b.onclick = function(){ ask(b.dataset.q); }; });
     var inp = card.querySelector("input");
     card.querySelector("[data-a=send]").onclick = function(){ ask(inp.value); inp.value=""; };
@@ -259,108 +193,21 @@ function init(){
     var msgs = card.querySelector(".msgs"); if(!msgs) return;
     msgs.innerHTML += '<div class="msg me"></div>'; msgs.lastChild.textContent = q;
     mood("think");
-    setTimeout(function(){ msgs.innerHTML += '<div class="msg bot">'+answer(q)+'</div>'; msgs.scrollTop = msgs.scrollHeight; mood("happy"); setTimeout(function(){ mood("idle"); }, 1600); }, 450);
+    setTimeout(function(){ msgs.innerHTML += '<div class="msg bot">'+answer(q)+'</div>'; msgs.scrollTop = msgs.scrollHeight; mood("happy"); setTimeout(function(){ mood("idle"); }, 1400); }, 350);
     msgs.scrollTop = msgs.scrollHeight;
   }
-  function tourStep(i){
-    var steps = (t.tour[PK] || t.tour.generic).filter(function(s){ return document.querySelector(s[0]); });
-    clearHL();
-    if(i >= steps.length){
-      tourIdx = -1; hideBar();
-      flyHome(function(){
-        mood("happy");
-        showBar('🎉 '+t.done+'! '+t.tips[PK],
-          '<button class="pri" data-a="ask">'+t.ask+'</button><button data-a="guide">'+t.guide+'</button>', 8000);
-        bar.querySelector("[data-a=ask]").onclick = function(){ hideBar(); showChat(); };
-        bar.querySelector("[data-a=guide]").onclick = function(){ hideBar(); tourStep(0); };
-        setTimeout(function(){ mood("idle"); }, 2000);
-      });
-      return;
-    }
-    tourIdx = i;
-    var el = document.querySelector(steps[i][0]); hl = el;
-    card.classList.remove("open"); hideBar();
-    flyToEl(el, function(){
-      el.classList.add("ab-hl");
-      showBar('<b>'+(i+1)+'/'+steps.length+'</b> — '+steps[i][1],
-        '<button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="next">'+(i === steps.length-1 ? t.done : t.next)+'</button><button data-a="skip">'+t.skip+'</button>');
-      bar.querySelector("[data-a=next]").onclick = function(){ tourStep(tourIdx + 1); };
-      bar.querySelector("[data-a=skip]").onclick = function(){ tourIdx = -1; clearHL(); hideBar(); flyHome(showTip); };
-    });
-  }
-  function bind(){
-    var x = card.querySelector(".x"); if(x) x.onclick = function(){ close(); flyHome(); sessionStorage.setItem("abot-dismissed","1"); setTimeout(function(){ root.style.display="none"; }, 400); };
-    card.querySelectorAll("[data-a]").forEach(function(b){ b.onclick = function(){
-      var a = b.dataset.a;
-      if(a === "guide") tourStep(0);
-      else if(a === "ask") showChat();
-      else if(a === "next") tourStep(tourIdx + 1);
-      else if(a === "skip"){ tourIdx = -1; clearHL(); flyHome(showTip); }
-    }; });
-  }
+
   bot.addEventListener("click", function(){
-    if(card.classList.contains("open")){ close(); flyHome(); } else showTip();
+    if(card.classList.contains("open")) close(); else showChat();
   });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && card.classList.contains("open")) close(); });
 
-  /* ---- click reactions: the robot flies to what the user pressed ---- */
-  function reactKind(el){
-    var href = (el.getAttribute && (el.getAttribute("href") || "")) || "";
-    var txt = (el.textContent || "").toLowerCase();
-    if(href.indexOf("t.me") >= 0) return "telegram";
-    if(href.indexOf("issues") >= 0) return "issues";
-    if(href.indexOf("download") >= 0) return "download";
-    if(href.indexOf("faq") >= 0) return "faq";
-    if(el.classList && el.classList.contains("runbtn")) return "check";
-    if(txt.indexOf("start the check") >= 0 || txt.indexOf("شروع بررسی") >= 0 || txt.indexOf("начать проверку") >= 0) return "check";
-    return null;
-  }
-  document.addEventListener("click", function(e){
-    if(tourIdx >= 0 || flying) return;
-    if(root.contains(e.target)) return;
-    var el = e.target.closest ? e.target.closest("a,button,[role=button]") : null;
-    if(!el) return;
-    var kind = reactKind(el);
-    if(!kind) return;
-    var now = Date.now(); if(now - lastReact < 2500) return; lastReact = now;
-    flyToEl(el, function(){
-      mood("happy");
-      showBar(t.react[kind],
-        '<button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="guide">'+t.guide+'</button><button data-a="ask">'+t.ask+'</button><button data-a="home">'+t.home+'</button>', 9000);
-      bar.querySelector("[data-a=guide]").onclick = function(){ hideBar(); tourStep(0); };
-      bar.querySelector("[data-a=ask]").onclick = function(){ hideBar(); flyHome(showChat); };
-      bar.querySelector("[data-a=home]").onclick = function(){ hideBar(); flyHome(); };
-      if(kind === "check"){
-        var ring = document.querySelector(".scorebox");
-        setTimeout(function(){ flyToEl(ring, function(){ mood("think"); }); }, 1600);
-        var iv = setInterval(function(){
-          var v = document.querySelector(".verdict");
-          if(v && /pass|Almost|Not yet|قبول|نزدیک|هنوز|проходите|Почти|Пока/.test(v.textContent)){
-            clearInterval(iv); mood("happy");
-            setTimeout(function(){ mood("idle"); }, 2400);
-          }
-        }, 700);
-        setTimeout(function(){ clearInterval(iv); }, 30000);
-      }
-      setTimeout(function(){ mood("idle"); }, 2200);
-    });
-  }, true);
-
-  /* eyes follow the cursor */
+  /* eyes subtly follow the cursor */
   if(!REDUCED) document.addEventListener("mousemove", function(e){
-    var cx = pos.x + BW/2, cy = pos.y + BH/2;
-    var dx = Math.max(-3, Math.min(3, (e.clientX - cx) / 60)), dy = Math.max(-2, Math.min(2, (e.clientY - cy) / 60));
+    var r = bot.getBoundingClientRect();
+    var cx = r.left + r.width/2, cy = r.top + r.height/2;
+    var dx = Math.max(-3, Math.min(3, (e.clientX - cx) / 70)), dy = Math.max(-2, Math.min(2, (e.clientY - cy) / 70));
     pupils.setAttribute("transform", "translate("+dx+","+dy+")");
-  }, { passive:true });
-  addEventListener("resize", function(){ if(tourIdx < 0 && !flying){ var h = homePos(); place(h.x, h.y, false); } });
-
-  var h = homePos(); place(h.x, h.y, false);
-  setTimeout(function(){ if(!card.classList.contains("open")){ mood("happy"); showTip(); setTimeout(function(){ mood("idle"); }, 1800); } }, 2500);
-  var nudged = false;
-  document.addEventListener("scroll", function(){
-    if(nudged) return;
-    var d = document.documentElement;
-    if(d.scrollTop + innerHeight > d.scrollHeight * 0.75){ nudged = true;
-      if(!card.classList.contains("open")){ badge.style.display = ""; mood("happy"); setTimeout(function(){ mood("idle"); }, 1800); } }
   }, { passive:true });
 }
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
