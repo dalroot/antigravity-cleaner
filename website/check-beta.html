@@ -152,12 +152,34 @@
   @keyframes sp{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion: reduce){.mascot,.mascot .eye,.mascot .arm-l,.mascot .ant-light,.mascot.happy{animation:none !important}.path .bar i{transition:none}}
 
-  .seo-static{margin-top:8px;line-height:1.75}
-  .seo-static h2{font-size:22px;margin:18px 0 8px}
-  .seo-static h3{font-size:17px;margin:16px 0 6px}
-  .seo-static h4{font-size:15px;margin:12px 0 4px}
-  .seo-static p{color:var(--mut);margin:6px 0}
+  .seo-static{margin:20px auto 32px;padding:20px 24px;line-height:1.8}
+  .seo-static h2{font-size:20px;margin:6px 0 8px}
+  .seo-static h3{font-size:16px;margin:16px 0 6px}
+  .seo-static h4{font-size:14.5px;margin:12px 0 4px}
+  .seo-static p{color:var(--mut);margin:6px 0;font-size:13.5px}
   .seo-static a{color:#38bdf8}
+  html[dir="rtl"] body{font-family:Vazirmatn,Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;direction:ltr;unicode-bidi:isolate}
+  .snap{padding:18px 20px;margin-top:14px}
+  .snap-hero{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .snap-flag{width:46px;height:32px;border-radius:8px;object-fit:cover;border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.22);flex:none;background:var(--glass2);display:grid;place-items:center;font-weight:800;font-size:12px}
+  .snap-title{flex:1;min-width:190px}
+  .snap-iprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .snap-ip{font-size:clamp(19px,3.2vw,24px);font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+  .snap-sub{font-size:12.5px;color:var(--mut);margin-top:2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .snap-copy{font:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--glass2);color:var(--ink);cursor:pointer}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:var(--glass2);white-space:nowrap}
+  .pill.ok{color:var(--grn);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.09)}
+  .pill.warn{color:var(--yel);border-color:rgba(250,204,21,.45);background:rgba(250,204,21,.09)}
+  .pill.bad{color:var(--red);border-color:rgba(251,113,133,.45);background:rgba(251,113,133,.09)}
+  .snap-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  @media(max-width:720px){.snap-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:480px){.snap-grid{grid-template-columns:1fr}}
+  .snap-tile{background:var(--glass2);border:1px solid var(--line);border-radius:16px;padding:11px 13px;min-width:0}
+  .snap-tile .k{font-size:11px;font-weight:700;color:var(--mut);display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}
+  .snap-tile .v{font-size:13.5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;line-height:1.45}
+  .snap-tile .s{font-size:11.5px;color:var(--mut);margin-top:3px;line-height:1.45;overflow-wrap:anywhere}
+  .snap-tile .s b{color:var(--ink);font-weight:600}
 </style>
 <script type="application/ld+json">
 {
@@ -219,7 +241,7 @@
 </head>
 <body>
 <div id="app" class="wrap"></div>
-<section class="wrap seo-static" aria-label="About the Antigravity Checker">
+<section id="seo-static" class="wrap glass seo-static" lang="en" dir="ltr" aria-label="About the Antigravity Checker">
   <h2>About the Antigravity Checker</h2>
   <p>The Antigravity Checker is a free browser tool from the Antigravity Cleaner project. It answers one question in about five seconds: will Google Antigravity work on this connection? Instead of guessing, it measures the connection you are actually using and scores it out of 100, then shows the exact tasks that raise the score to a full pass.</p>
   <h3>How the check works</h3>
@@ -296,6 +318,23 @@ en:{ title:"Will Antigravity work <g>for you?</g>", tagline:"A simple check of y
   rtc:["Close the browser leak","Your browser shows a local IP address (WebRTC). Launching Antigravity through Cleaner keeps this private automatically."],
   stable:["Use one steady server","Your IP changed during the test. Pick one fixed VPN/proxy server instead of auto-rotate, then re-run."] },
  actInstall:"Install Cleaner (free)", actGuide403:"Region-lock guide", actProxy:"Proxy guide (no TUN)", actTrouble:"Troubleshooting guide",
+ snap:{
+  title:"Connection Snapshot", copyIp:"Copy IP", copied:"Copied",
+  supported:"Supported region", unsupported:"Blocked region",
+  ipv4:"IPv4 Address", ipv6:"IPv6 Address", notDetected:"Not detected",
+  location:"Country & City", isp:"ISP / Provider", asn:"ASN",
+  typeHome:"Residential / ISP", typeDC:"Datacenter / VPN",
+  tz:"Timezone", ipTz:"IP Timezone", devTz:"Device Clock",
+  tzMatch:"Matched", tzMismatch:"Mismatch",
+  rtc:"WebRTC Leak", rtcClean:"No leak", rtcLocal:"Local leak", rtcPublic:"Public IP leak",
+  rtcCleanSub:"No local or mismatched public IP exposed.",
+  rtcPubSub:"STUN exposed {ip} (differs from HTTP IP)",
+  rtcLocSub:"Local IP exposed: {ips}",
+  dns:"DNS (DoH)", dnsOk:"Healthy", dnsBad:"Issue",
+  dnsSub:"Gemini API: {a} ms · Accounts: {b} ms",
+  ping:"Google Latency", pingSub:"Range {min}–{max} ms · Jitter {jit} ms",
+  stable:"IP Stability", stOk:"Steady", stBad:"Changed"
+ },
  osSteps:{ windows:[["Open PowerShell","Press the Windows key, type PowerShell, and open it."],["Run the install command","Paste the command below and press Enter. It downloads Cleaner for you."],["Press Auto-Fix","Open Cleaner and press the Auto-Fix button. Wait a few seconds."],["Launch Antigravity","Press Launch IDE. Done — Antigravity opens through your proxy."]],
   linux:[["Open a terminal","Press Ctrl+Alt+T on most Linux desktops."],["Run the install command","Paste the command below and press Enter."],["Press Auto-Fix","Open Cleaner (or run ag-cleaner gui) and press Auto-Fix."],["Launch Antigravity","Press Launch IDE, or run ag-cleaner launch."]],
   mac:[["Open Terminal","Press Cmd+Space, type Terminal, and open it."],["Run the install command","Paste the command below and press Enter."],["Press Auto-Fix","Open Cleaner and press Auto-Fix."],["Launch Antigravity","Press Launch IDE. Done."]] } },
@@ -344,6 +383,23 @@ fa:{ title:"آنتی‌گرویتی برای شما <g>کار می‌کند؟</g
   rtc:["نشت مرورگر را ببندید","مرورگرتان یک آی‌پی محلی نشان می‌دهد (WebRTC). اجرای آنتی‌گرویتی با Cleaner این را خودکار خصوصی نگه می‌دارد."],
   stable:["از یک سرور ثابت استفاده کنید","آی‌پی‌تان وسط تست عوض شد. یک سرور ثابت انتخاب کنید، نه چرخشی، و دوباره بررسی کنید."] },
  actInstall:"نصب Cleaner (رایگان)", actGuide403:"راهنمای قفل منطقه‌ای", actProxy:"راهنمای پروکسی (بدون TUN)", actTrouble:"راهنمای عیب‌یابی",
+ snap:{
+  title:"نمای کامل اتصال", copyIp:"کپی IP", copied:"کپی شد",
+  supported:"کشور مجاز", unsupported:"منطقه محدود",
+  ipv4:"آدرس IPv4", ipv6:"آدرس IPv6", notDetected:"پیدا نشد",
+  location:"کشور و شهر", isp:"ارائه‌دهنده (ISP)", asn:"شماره ASN",
+  typeHome:"خانگی / ISP", typeDC:"دیتاسنتر / VPN",
+  tz:"منطقه زمانی (Timezone)", ipTz:"تایم‌زون آی‌پی", devTz:"ساعت دستگاه",
+  tzMatch:"هماهنگ", tzMismatch:"ناهماهنگ",
+  rtc:"نشت WebRTC", rtcClean:"بدون نشت", rtcLocal:"نشت آی‌پی داخلی", rtcPublic:"نشت آی‌پی عمومی",
+  rtcCleanSub:"هیچ آی‌پی محلی یا عمومی متفاوتی لو نرفته است.",
+  rtcPubSub:"سرور STUN آی‌پی {ip} را دید (متفاوت از آی‌پی اصلی)",
+  rtcLocSub:"آی‌پی شبکه داخلی لو رفته: {ips}",
+  dns:"وضعیت DNS (DoH)", dnsOk:"سالم", dnsBad:"مشکل",
+  dnsSub:"Gemini API: {a}ms · Accounts: {b}ms",
+  ping:"پینگ به گوگل", pingSub:"بازه {min}–{max}ms · جیتر {jit}ms",
+  stable:"پایداری آی‌پی", stOk:"ثابت", stBad:"تغییر کرد"
+ },
  osSteps:{ windows:[["PowerShell را باز کنید","کلید ویندوز را بزنید، PowerShell را تایپ و باز کنید."],["دستور نصب را اجرا کنید","دستور پایین را بچسبانید و Enter بزنید؛ Cleaner برایتان دانلود می‌شود."],["Auto-Fix را بزنید","Cleaner را باز کنید و دکمهٔ Auto-Fix را بزنید؛ چند ثانیه صبر کنید."],["آنتی‌گرویتی را اجرا کنید","Launch IDE را بزنید. تمام؛ آنتی‌گرویتی با پروکسی شما باز می‌شود."]],
   linux:[["ترمینال را باز کنید","در بیشتر دسکتاپ‌ها Ctrl+Alt+T."],["دستور نصب را اجرا کنید","دستور پایین را بچسبانید و Enter بزنید."],["Auto-Fix را بزنید","Cleaner را باز کنید (یا ag-cleaner gui) و Auto-Fix را بزنید."],["آنتی‌گرویتی را اجرا کنید","Launch IDE را بزنید یا ag-cleaner launch."]],
   mac:[["Terminal را باز کنید","Cmd+Space، بعد Terminal."],["دستور نصب را اجرا کنید","دستور پایین را بچسبانید و Enter بزنید."],["Auto-Fix را بزنید","Cleaner را باز کنید و Auto-Fix را بزنید."],["آنتی‌گرویتی را اجرا کنید","Launch IDE را بزنید. تمام."]] } },
@@ -638,6 +694,33 @@ ur:{ title:"کیا Antigravity <g>آپ کے لیے</g> چلے گا؟", tagline:"
 };
 const tr = (lang, key) => (T[lang] && T[lang][key]) ?? T.en[key] ?? key;
 const fmt = (s, vars={}) => String(s).replace(/\{(\w+)\}/g, (m,k) => vars[k] ?? m);
+const isPrivateIP = ip => /^(10\.|192\.168\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) || /^(fc|fd|fe80|::1)/i.test(ip);
+const ccToEmoji = cc => (cc && /^[A-Za-z]{2}$/.test(cc)) ? [...cc.toUpperCase()].map(c => String.fromCodePoint(127397 + c.charCodeAt(0))).join("") : "🌐";
+const flagUrl = cc => (cc && /^[A-Za-z]{2}$/.test(cc)) ? `https://flagcdn.com/w80/${cc.toLowerCase()}.png` : "";
+function tzOffset(tz){
+  if(!tz) return "";
+  try {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset" }).formatToParts(new Date()).find(x => x.type === "timeZoneName");
+    return p ? p.value.replace("GMT", "UTC") : "";
+  } catch(e){ return ""; }
+}
+const SEO_FA_HTML = `<h2>دربارهٔ Antigravity Checker</h2>
+<p>ابزار Antigravity Checker یک ابزار رایگان تحت مرورگر از پروژهٔ Antigravity Cleaner است که در حدود ۵ ثانیه به یک سؤال پاسخ می‌دهد: آیا Google Antigravity روی همین اتصال کار می‌کند؟ به‌جای حدس‌زدن، اتصال فعلی شما را می‌سنجد، امتیازی از ۱۰۰ می‌دهد و دقیق‌ترین تسک‌ها را برای رسیدن به عبور کامل نشان می‌دهد.</p>
+<h3>این بررسی چطور کار می‌کند؟</h3>
+<p>این ابزار هشت بررسی را مستقیم در مرورگر شما انجام می‌دهد: کشور و مجازبودن منطقه، نوع آی‌پی (خانگی یا دیتاسنتر)، پینگ تا سرورهای گوگل، وضعیت DNS، هماهنگی منطقه زمانی (Timezone)، نشت WebRTC (داخلی و عمومی) و پایداری آی‌پی. هر بررسی بر اساس تأثیرش بر ورود و کارکرد آنتی‌گرویتی امتیاز مشخصی دارد.</p>
+<h3>معنی امتیاز شما چیست؟</h3>
+<p>امتیاز ۱۰۰ یعنی همه‌چیز سبز است و آنتی‌گرویتی باید بدون مشکل کار کند. امتیازهای ۷۰ تا ۸۰ معمولاً نشان‌دهندهٔ یک مشکل قابل‌رفع مانند آی‌پی دیتاسنتر یا نشت WebRTC هستند. امتیازهای پایین‌تر به کشور محدود یا مسیر ناپایدار اشاره دارند و کنار هر کسری، یک تسک راهنما قرار می‌گیرد.</p>
+<h3>سؤال‌های متداول</h3>
+<h4>آیا این بررسی چیزی روی سیستم نصب می‌کند؟</h4>
+<p>خیر. تمام تست‌ها در مرورگر اجرا می‌شوند، نیاز به نصب یا حساب کاربری نیست و هیچ داده‌ای برای ما ارسال یا ذخیره نمی‌شود.</p>
+<h4>چرا بررسی کشور رد شد؟</h4>
+<p>Google Antigravity در همه‌جا در دسترس نیست. اگر آی‌پی شما متعلق به کشور محدودشده باشد، خطاهایی مانند "Your current account is not eligible for Antigravity" یا HTTP 403 می‌بینید. راهنمای گام‌به‌گام رفع این خطا در <a href="blog-google-antigravity-iran-403-farsi.html">راهنمای فارسی رفع خطای ۴۰۳</a> آمده است.</p>
+<h4>آی‌پی دیتاسنتر چه تأثیری روی امتیاز دارد؟</h4>
+<p>گوگل به آی‌پی‌های دیتاسنتر و سرور نسبت به آی‌پی خانگی حساس‌تر است و امتیاز کمتری می‌گیرد. برای اتصال بهینه‌تر بدون TUN mode، <a href="blog-antigravity-no-tun-proxy-guide.html">راهنمای پروکسی بدون TUN</a> را ببینید.</p>
+<h4>بعد از بررسی چه‌کار کنم؟</h4>
+<p>از تسک‌های زیر امتیازتان شروع کنید، برای خطاهای دقیق به <a href="troubleshooting.html">کلینیک عیب‌یابی</a> و برای سؤال‌های امنیتی به <a href="faq.html">سؤالات متداول</a> سر بزنید. خود ابزار Antigravity Cleaner کاملاً رایگان و متن‌باز روی <a href="https://github.com/dalroot/antigravity-cleaner">GitHub</a> در دسترس است.</p>
+<p>آخرین به‌روزرسانی: ۲۰ دسامبر ۲۰۲۶ (۲۹ آذر ۱۴۰۵).</p>`;
+let SEO_EN_CACHE = null;
 
 const KB = [
   { k:["what is","what does","about","چیه","چیست","درباره","что такое","什么是","ما هو","qué es","nedir","کیا ہے"], a:`Antigravity Cleaner is a free, open-source tool that fixes Google Antigravity region problems: it removes the 403 "Not available in your country" lock, resets the 429 quota error without losing chats, and connects the IDE through your proxy — no TUN mode, no root. It runs fully offline on your computer.` },
@@ -705,6 +788,73 @@ function Ring({ score }){
   </div>`;
 }
 
+function FlagBadge({ cc, country }){
+  const [failed, setFailed] = useState(false);
+  const src = flagUrl(cc);
+  if(!src || failed) return html`<span class="snap-flag" aria-label=${country || cc || ""}>${ccToEmoji(cc)}</span>`;
+  return html`<img class="snap-flag" src=${src} alt=${(country || cc) + " flag"} loading="lazy" onError=${() => setFailed(true)}/>`;
+}
+
+function ConnectionSnapshot({ snap, s, copied, onCopy }){
+  if(!snap || (!snap.ip && !snap.geo && !snap.rtc)) return null;
+  const g = snap.geo;
+  const cc = g ? g.cc : "";
+  const ipStr = snap.v4 || snap.v6 || snap.ip || "—";
+  const bOff = snap.tz ? tzOffset(snap.tz.browserTZ) : "";
+  const iOff = snap.tz ? tzOffset(snap.tz.ipTZ) : "";
+  const rtc = snap.rtc;
+  const rtcCls = !rtc ? "" : (rtc.pubLeak || rtc.locals.length) ? (rtc.pubLeak ? "bad" : "warn") : "ok";
+  const rtcBadge = !rtc ? "…" : rtc.pubLeak ? s.rtcPublic : rtc.locals.length ? s.rtcLocal : s.rtcClean;
+  return html`<div class="snap glass" aria-label=${s.title}>
+    <div class="snap-hero">
+      <${FlagBadge} cc=${cc} country=${g ? g.country : ""}/>
+      <div class="snap-title">
+        <div class="snap-iprow">
+          <span class="snap-ip mono">${ipStr}</span>
+          ${snap.ip ? html`<button class="snap-copy" onClick=${() => onCopy(ipStr, "snapip")}>${copied === "snapip" ? "✅ " + s.copied : s.copyIp}</button>` : ""}
+        </div>
+        <div class="snap-sub">
+          ${g ? html`<span>${(g.city ? g.city + ", " : "") + (g.region && g.region !== g.city ? g.region + ", " : "") + (g.country || cc)} ${cc ? "(" + cc + ")" : ""}</span>` : html`<span>${s.title}</span>`}
+          ${g && g.isp ? html`<span>· ${g.isp}</span>` : ""}
+        </div>
+      </div>
+      ${g ? html`<span class=${"pill " + (g.supported ? "ok" : "bad")}>${g.supported ? "● " + s.supported : "● " + s.unsupported}</span>` : ""}
+    </div>
+    <div class="snap-grid">
+      <div class="snap-tile">
+        <div class="k"><span>${s.ipv4} / ${s.ipv6}</span></div>
+        <div class="v mono">${snap.v4 || s.notDetected}</div>
+        <div class="s mono">${snap.v6 ? "v6: " + snap.v6 : "v6: " + s.notDetected}</div>
+      </div>
+      <div class="snap-tile">
+        <div class="k"><span>${s.isp}</span>${snap.type ? html`<span class=${"pill " + (snap.type.datacenter ? "warn" : "ok")}>${snap.type.datacenter ? s.typeDC : s.typeHome}</span>` : ""}</div>
+        <div class="v">${snap.type ? (snap.type.isp || snap.type.org || "—") : "—"}</div>
+        <div class="s">${snap.type && snap.type.asn ? html`<b class="mono">${snap.type.asn}</b>` : ""}${snap.type && snap.type.org && snap.type.org !== snap.type.isp ? (snap.type.asn ? " · " : "") + snap.type.org : ""}</div>
+      </div>
+      <div class="snap-tile">
+        <div class="k"><span>${s.tz}</span>${snap.tz && snap.tz.match !== null ? html`<span class=${"pill " + (snap.tz.match ? "ok" : "warn")}>${snap.tz.match ? s.tzMatch : s.tzMismatch}</span>` : ""}</div>
+        <div class="v mono">${snap.tz ? (snap.tz.ipTZ || "—") + (iOff ? " (" + iOff + ")" : "") : "—"}</div>
+        <div class="s">${s.devTz}: <b class="mono">${snap.tz ? (snap.tz.browserTZ || "—") + (bOff ? " (" + bOff + ")" : "") : "—"}</b></div>
+      </div>
+      <div class="snap-tile">
+        <div class="k"><span>${s.rtc}</span>${rtc ? html`<span class=${"pill " + rtcCls}>${rtcBadge}</span>` : ""}</div>
+        <div class="v">${rtc ? (rtc.pubLeak ? html`<span class="mono">${rtc.pubLeak}</span>` : rtc.locals.length ? html`<span class="mono">${rtc.locals.join(", ")}</span>` : s.rtcClean) : "—"}</div>
+        <div class="s">${rtc ? (rtc.pubLeak ? fmt(s.rtcPubSub, { ip: rtc.pubLeak }) : rtc.locals.length ? fmt(s.rtcLocSub, { ips: rtc.locals.join(", ") }) : s.rtcCleanSub) : ""}</div>
+      </div>
+      <div class="snap-tile">
+        <div class="k"><span>${s.dns}</span>${snap.dns ? html`<span class=${"pill " + (snap.dns.ok ? "ok" : "bad")}>${snap.dns.ok ? s.dnsOk : s.dnsBad}</span>` : ""}</div>
+        <div class="v">${snap.dns ? (snap.dns.ok ? s.dnsOk : s.dnsBad) : "—"}</div>
+        <div class="s">${snap.dns && snap.dns.api ? fmt(s.dnsSub, { a: snap.dns.api.ms, b: snap.dns.accounts.ms }) : ""}</div>
+      </div>
+      <div class="snap-tile">
+        <div class="k"><span>${s.ping}</span>${snap.stable ? html`<span class=${"pill " + (snap.stable.stable ? "ok" : "warn")}>${s.stable}: ${snap.stable.stable ? s.stOk : s.stBad}</span>` : ""}</div>
+        <div class="v mono">${snap.ping ? snap.ping.med + " ms" : "—"}</div>
+        <div class="s">${snap.ping ? fmt(s.pingSub, { min: snap.ping.min, max: snap.ping.max, jit: snap.ping.jitter }) : ""}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
 const DEFS = [
   { id:"ip", icon:"🌐", max:0 }, { id:"geo", icon:"📍", max:30 }, { id:"type", icon:"🏠", max:20 },
   { id:"ping", icon:"📶", max:20 }, { id:"dns", icon:"🔎", max:15 }, { id:"tz", icon:"🕐", max:5 },
@@ -728,6 +878,7 @@ function App(){
   const [input, setInput] = useState("");
   const [os, setOs] = useState("windows");
   const [gstep, setGstep] = useState(0);
+  const [snap, setSnap] = useState(null);
   const reportRef = useRef({});
   const msgsRef = useRef(null);
   const t = k => tr(lang, k);
@@ -735,7 +886,24 @@ function App(){
   const score = DEFS.reduce((s, d) => s + ((cells[d.id] && cells[d.id].pts) || 0), 0);
 
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("ac-theme", theme); }, [theme]);
-  useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = RTL.has(lang) ? "rtl" : "ltr"; localStorage.setItem("ac-lang", lang); }, [lang]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = RTL.has(lang) ? "rtl" : "ltr";
+    localStorage.setItem("ac-lang", lang);
+    const seoEl = document.getElementById("seo-static");
+    if(seoEl){
+      if(SEO_EN_CACHE === null) SEO_EN_CACHE = seoEl.innerHTML;
+      if(lang === "fa"){
+        seoEl.setAttribute("lang", "fa");
+        seoEl.setAttribute("dir", "rtl");
+        seoEl.innerHTML = SEO_FA_HTML;
+      } else {
+        seoEl.setAttribute("lang", "en");
+        seoEl.setAttribute("dir", "ltr");
+        seoEl.innerHTML = SEO_EN_CACHE;
+      }
+    }
+  }, [lang]);
   useEffect(() => { setMsgs([{ who:"bot", text: t("botHello") }]); }, [lang]);
   useEffect(() => { if(msgsRef.current) msgsRef.current.scrollTop = msgsRef.current.scrollHeight; }, [msgs]);
 
@@ -749,7 +917,8 @@ function App(){
   }
 
   async function run(){
-    setRunning(true); setResult(null); setCells({}); setMood("think"); setSpeechKey("speechRun");
+    setRunning(true); setResult(null); setCells({}); setSnap(null); setMood("think"); setSpeechKey("speechRun");
+    const upSnap = patch => setSnap(s => ({ ...(s || {}), ...patch }));
     const R = { when: new Date().toISOString(), checks: {} };
     reportRef.current = R;
     const got = {}; const n = t("n");
@@ -759,34 +928,43 @@ function App(){
     try { v4 = (await getJSON("https://api.ipify.org?format=json")).ip; } catch(e){}
     try { v6 = (await getJSON("https://api64.ipify.org?format=json")).ip; if(v6 === v4) v6 = null; } catch(e){}
     const ip = v4 || v6; R.checks.ip = { v4, v6 };
+    upSnap({ ip, v4, v6 });
     set("ip", { loading:false, on:true, cls: ip ? "ok" : "bad", val: ip || n.notFound, note: ip ? n.ipOk : n.ipBad });
 
     set("geo", { loading:true }); set("type", { loading:true }); set("tz", { loading:true });
     let geo = null;
     try { const g = await getJSON("https://ipwho.is/" + (ip || "")); if(g.success) geo = g; } catch(e){}
     if(!geo){ try { const a = await getJSON("https://ipapi.co/json/");
-      geo = { country:a.country_name, country_code:a.country_code, city:a.city,
+      geo = { country:a.country_name, country_code:a.country_code, region:a.region, city:a.city,
               connection:{ isp:a.org, org:a.org, asn:a.asn }, timezone:{ id:a.timezone } }; } catch(e){} }
     let supported = false, isDC = true, tzMatch = null;
     if(geo){
       const cc = (geo.country_code || "").toUpperCase();
       supported = SUPPORTED.has(cc); got.geo = supported ? 30 : 0;
-      R.checks.geo = { country: geo.country, cc, city: geo.city, supported };
-      set("geo", { loading:false, on:true, cls: supported ? "ok" : "bad", pts: got.geo,
-        val: (geo.city ? geo.city + ", " : "") + (geo.country || cc), note: supported ? n.geoOk : n.geoBad });
+      const asnRaw = geo.connection && geo.connection.asn ? String(geo.connection.asn) : "";
+      const asn = asnRaw ? (asnRaw.startsWith("AS") ? asnRaw : "AS" + asnRaw) : "";
       const org = (geo.connection && (geo.connection.org || geo.connection.isp)) || "";
       const isp = (geo.connection && geo.connection.isp) || org;
       isDC = DC_WORDS.some(w => (org + " " + isp).toLowerCase().includes(w));
-      got.type = isDC ? 6 : 20;
-      R.checks.ipType = { org, isp, datacenter: isDC };
-      set("type", { loading:false, on:true, cls: isDC ? "warn" : "ok", pts: got.type,
-        val: isDC ? n.typeDC : n.typeHome, note: isDC ? n.typeDCn : n.typeHomen });
       const bTZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
       const iTZ = (geo.timezone && geo.timezone.id) || "";
-      tzMatch = iTZ ? bTZ === iTZ : null; got.tz = tzMatch ? 5 : 1;
+      tzMatch = iTZ ? bTZ === iTZ : null;
+      upSnap({
+        geo: { country: geo.country, region: geo.region || "", cc, city: geo.city, isp, supported },
+        type: { org, isp, asn, datacenter: isDC },
+        tz: { browserTZ: bTZ, ipTZ: iTZ, match: tzMatch }
+      });
+      R.checks.geo = { country: geo.country, region: geo.region || "", cc, city: geo.city, supported };
+      set("geo", { loading:false, on:true, cls: supported ? "ok" : "bad", pts: got.geo,
+        val: ccToEmoji(cc) + " " + (geo.city ? geo.city + ", " : "") + (geo.country || cc), note: supported ? n.geoOk : n.geoBad });
+      got.type = isDC ? 6 : 20;
+      R.checks.ipType = { org, isp, asn, datacenter: isDC };
+      set("type", { loading:false, on:true, cls: isDC ? "warn" : "ok", pts: got.type,
+        val: (isDC ? n.typeDC : n.typeHome) + (asn ? " · " + asn : ""), note: isDC ? n.typeDCn : n.typeHomen });
+      got.tz = tzMatch ? 5 : 1;
       R.checks.tz = { browserTZ: bTZ, ipTZ: iTZ, match: tzMatch };
       set("tz", { loading:false, on:true, cls: tzMatch ? "ok" : "warn", pts: got.tz,
-        val: tzMatch === null ? n.tzUnk : tzMatch ? n.tzOk : n.tzBad,
+        val: (tzMatch === null ? n.tzUnk : tzMatch ? n.tzOk : n.tzBad) + (iTZ ? " (" + iTZ + ")" : ""),
         note: tzMatch ? n.tzOkn : fmt(n.tzBadn, { a:bTZ, b:iTZ || "?" }) });
     } else {
       got.geo = 0; got.type = 0; got.tz = 0;
@@ -808,8 +986,13 @@ function App(){
         set("ping", { loading:false, on:true, cls:"bad", pts:0, val:n.pingBad, note:n.pingBadn }); return null; }
       const sorted = [...samples].sort((a,b) => a-b);
       const med = sorted[Math.floor(sorted.length/2)];
+      const min = sorted[0], max = sorted[sorted.length - 1];
+      let jSum = 0;
+      for(let i = 1; i < samples.length; i++) jSum += Math.abs(samples[i] - samples[i - 1]);
+      const jitter = samples.length > 1 ? Math.round(jSum / (samples.length - 1)) : 0;
       got.ping = med < 120 ? 20 : med < 300 ? 14 : med < 600 ? 7 : 2;
-      R.checks.ping = { medianMs: med, samples };
+      R.checks.ping = { medianMs: med, minMs: min, maxMs: max, jitterMs: jitter, samples };
+      upSnap({ ping: { med, min, max, jitter } });
       set("ping", { loading:false, on:true, cls: got.ping >= 14 ? "ok" : got.ping >= 7 ? "warn" : "bad", pts: got.ping,
         val: med + " ms", note: med < 120 ? n.pingFast : med < 300 ? n.pingOk : n.pingSlow });
       return med;
@@ -823,27 +1006,36 @@ function App(){
         const a = await doh("generativelanguage.googleapis.com");
         const b = await doh("accounts.google.com");
         const ok = a.ok && b.ok; got.dns = ok ? 15 : 0; R.checks.dns = { api:a, accounts:b, ok };
+        upSnap({ dns: { api:a, accounts:b, ok } });
         set("dns", { loading:false, on:true, cls: ok ? "ok" : "bad", pts: got.dns, val: ok ? n.dnsOk : n.dnsBad, note: ok ? n.dnsOkn : n.dnsBadn });
         return ok;
       } catch(e){ got.dns = 0; R.checks.dns = { ok:false };
+        upSnap({ dns: { ok:false } });
         set("dns", { loading:false, on:true, cls:"bad", pts:0, val:n.dnsFail, note:n.dnsFailn }); return false; }
     })();
     const [pingMs, dnsOk] = await Promise.all([pingP, dnsP]);
 
     set("rtc", { loading:true });
     const noLeak = await new Promise(resolve => {
-      const locals = new Set(); let done = false;
+      const locals = new Set(); const publics = new Set(); let done = false;
       const finish = () => { if(done) return; done = true;
-        const leak = locals.size > 0; got.rtc = leak ? 1 : 5; R.checks.webrtc = { leak, locals:[...locals] };
-        set("rtc", { loading:false, on:true, cls: leak ? "warn" : "ok", pts: got.rtc,
-          val: leak ? n.rtcBad : n.rtcOk, note: leak ? n.rtcBadn : n.rtcOkn });
+        const pubArr = [...publics];
+        const pubLeak = pubArr.find(x => x !== v4 && x !== v6) || null;
+        const leak = Boolean(pubLeak) || locals.size > 0;
+        got.rtc = pubLeak ? 0 : locals.size > 0 ? 1 : 5;
+        R.checks.webrtc = { leak, pubLeak, locals:[...locals], publics: pubArr };
+        upSnap({ rtc: { leak, pubLeak, locals:[...locals], publics: pubArr } });
+        set("rtc", { loading:false, on:true, cls: pubLeak ? "bad" : locals.size > 0 ? "warn" : "ok", pts: got.rtc,
+          val: pubLeak ? pubLeak : locals.size > 0 ? n.rtcBad + " (" + [...locals].join(", ") + ")" : n.rtcOk,
+          note: pubLeak ? fmt(t("snap").rtcPubSub, { ip: pubLeak }) : locals.size > 0 ? n.rtcBadn : n.rtcOkn });
         resolve(!leak); };
       try {
         const pc = new RTCPeerConnection({ iceServers:[{ urls:"stun:stun.l.google.com:19302" }] });
         pc.createDataChannel("x");
         pc.onicecandidate = e => { if(!e.candidate) return finish();
-          const m = e.candidate.candidate.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
-          if(m && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(m[1])) locals.add(m[1]); };
+          const c = e.candidate.candidate || "";
+          const m = c.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+          if(m){ if(isPrivateIP(m[1])) locals.add(m[1]); else publics.add(m[1]); } };
         pc.createOffer().then(o => pc.setLocalDescription(o)).catch(finish);
         setTimeout(finish, 2500);
       } catch(e){ finish(); }
@@ -855,6 +1047,7 @@ function App(){
     try { now = (await getJSON("https://api.ipify.org?format=json")).ip; } catch(e){}
     const stable = !!(now && ip && now === ip); got.stable = stable ? 5 : 1;
     R.checks.stable = { firstIP: ip, now, stable };
+    upSnap({ stable: { firstIP: ip, now, stable } });
     set("stable", { loading:false, on:true, cls: stable ? "ok" : "warn", pts: got.stable,
       val: stable ? n.stOk : n.stBad, note: stable ? n.stOkn : n.stBadn });
 
@@ -909,6 +1102,8 @@ function App(){
       <div class="step glass"><span class="n">2</span><div><b>${t("s2t")}</b><span>${t("s2")}</span></div></div>
       <div class="step glass"><span class="n">3</span><div><b>${t("s3t")}</b><span>${t("s3")}</span></div></div>
     </div>
+
+    <${ConnectionSnapshot} snap=${snap} s=${t("snap")} copied=${copied} onCopy=${copy}/>
 
     <div class="main">
       <div class="panel glass">
