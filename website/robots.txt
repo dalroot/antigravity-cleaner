@@ -5,6 +5,10 @@ Allow: /llms.txt
 Allow: /website/
 Allow: /website/og-image.png
 Allow: /icon.png
+Disallow: /build/
+Disallow: /dist/
+Disallow: /.git/
+Disallow: /.github/
 
 # Explicitly welcome AI Search Crawlers & Generative Engines (GEO)
 User-agent: GPTBot
@@ -57,9 +61,3 @@ LLM-txt: https://dalroot.github.io/antigravity-cleaner/llms.txt
 
 # Sitemap
 Sitemap: https://dalroot.github.io/antigravity-cleaner/sitemap.xml
-
-# Disallow internal build artifacts
-Disallow: /build/
-Disallow: /dist/
-Disallow: /.git/
-Disallow: /.github/
