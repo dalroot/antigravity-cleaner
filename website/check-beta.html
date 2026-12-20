@@ -12,8 +12,8 @@
 <meta property="og:description" content="Free 5-second Antigravity region check: test your country, IP type, ping, DNS and WebRTC, get a score out of 100, and follow guided tasks to reach a full pass.">
 <meta property="og:url" content="https://dalroot.github.io/antigravity-cleaner/check-beta.html">
 <meta property="og:image" content="https://dalroot.github.io/antigravity-cleaner/og-image.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Antigravity Checker (Beta) — Will Antigravity work for you?">
 <meta name="twitter:description" content="Free 5-second Antigravity region check: test your country, IP type, ping, DNS and WebRTC, get a score out of 100, and follow guided tasks to reach a full pass.">
@@ -792,7 +792,7 @@ function FlagBadge({ cc, country }){
   const [failed, setFailed] = useState(false);
   const src = flagUrl(cc);
   if(!src || failed) return html`<span class="snap-flag" aria-label=${country || cc || ""}>${ccToEmoji(cc)}</span>`;
-  return html`<img class="snap-flag" src=${src} alt=${(country || cc) + " flag"} loading="lazy" onError=${() => setFailed(true)}/>`;
+  return html`<img class="snap-flag" src=${src} alt="Country flag" width="46" height="32" loading="lazy" ref=${el => { if (el) el.alt = (country || cc) + " flag"; }} onError=${() => setFailed(true)}/>`;
 }
 
 function ConnectionSnapshot({ snap, s, copied, onCopy }){
