@@ -39,13 +39,13 @@ section{margin-bottom:56px}
 .cmds li{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;padding:20px;align-items:center}
 .cmds li+li{border-top:1px solid var(--line)}
 h3{font-size:1.05rem}
-h3 small{font-weight:500;color:var(--ok);margin-left:8px}
+h3 small{font-weight:500;color:var(--ok);margin-inline-start:8px}
 .cmds p{color:var(--mute);font-size:.95rem}
 .code{display:flex;align-items:center;gap:10px;background:#0c0f2b;color:#e6e8ff;border-radius:12px;padding:8px 8px 8px 14px;min-width:0}
 code{font:14px ui-monospace,SFMono-Regular,Consolas,monospace}
 .code code{flex:1;overflow-x:auto;white-space:nowrap}
 button{font:600 14px system-ui,sans-serif;cursor:pointer;border:0;border-radius:8px;padding:8px 14px;background:#a99fff;color:#14103d}
-.help{border-left:5px solid var(--accent);background:var(--card);border-radius:0 18px 18px 0;padding:22px}
+.help{border-inline-start:5px solid var(--accent);background:var(--card);border-start-end-radius:18px;border-end-end-radius:18px;padding:22px}
 .help p{margin:6px 0 16px}
 .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 28px;list-style:none}
 .links a{display:block;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
@@ -72,10 +72,10 @@ footer{text-align:center;color:var(--mute);font-size:.9rem;padding:24px 0 36px;b
 .passes div{padding:18px 20px;align-self:center}
 .passes b{display:block;font-size:1.15rem}
 .passes small{overflow-wrap:anywhere}
-.passes i{border-left:2px dashed;display:grid;place-items:center;font-style:normal;font-size:1.8rem}
+.passes i{border-inline-start:2px dashed;display:grid;place-items:center;font-style:normal;font-size:1.8rem}
 @media(max-width:640px){.cmds{grid-template-columns:minmax(0,1fr)}}
 .net{margin:8px 0 16px;text-align:center}
-.net dl{text-align:left}
+.net dl{text-align:start}
 .ipline{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:center}
 .ipline small,.ipline span{display:block;color:var(--mute)}
 #ip{display:block;font:700 clamp(1.5rem,6vw,3rem)/1.2 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
@@ -300,72 +300,13 @@ nav a{font-size:.95rem;font-weight:500}
 </section>
 </main>
 <footer class="wrap">No telemetry. This page looks up your IP through ipwho.is. Apache-2.0 open source. Built by <a href="https://github.com/dalroot">@dalroot</a>.</footer>
-<button class="bot" data-mood="idle" aria-label="Pip the robot. Drag to move, press to chat"><span class="say"></span>
-<svg viewBox="0 0 80 100" aria-hidden="true">
-<path class="flame" d="M30 82Q40 110 50 82Z" fill="#ffb020"/>
-<path d="M40 18V8" stroke="#3c8de8" stroke-width="4"/><circle cx="40" cy="7" r="6" style="fill:var(--eye)"/>
-<rect x="8" y="18" width="64" height="46" rx="20" fill="#3c8de8"/>
-<rect x="16" y="27" width="48" height="28" rx="12" fill="#14103d"/>
-<g class="eyes" style="fill:var(--eye)"><circle cx="30" cy="40" r="5"/><circle cx="50" cy="40" r="5"/></g>
-<path class="smile" d="M24 43q6-10 12 0M44 43q6-10 12 0" fill="none" stroke="#5ee6bb" stroke-width="3"/>
-<path class="shut" d="M24 41h12M44 41h12" stroke="#5ee6bb" stroke-width="3"/>
-<rect x="24" y="66" width="32" height="18" rx="9" fill="#3c8de8"/>
-<path d="M22 69l-10 9M58 69l10 9" stroke="#3c8de8" stroke-width="6" stroke-linecap="round"/>
-<text class="zz" x="66" y="16" font-size="18" fill="#3c8de8">z</text>
-</svg></button>
-<button class="bot" data-mood="idle" aria-label="Bolt the robot. Drag to move, press to chat"><span class="say"></span>
-<svg viewBox="0 0 80 100" aria-hidden="true">
-<path class="flame" d="M30 82Q40 110 50 82Z" fill="#ffb020"/>
-<path d="M40 18V8" stroke="#e62d42" stroke-width="4"/><circle cx="40" cy="7" r="6" style="fill:var(--eye)"/>
-<rect x="8" y="18" width="64" height="46" rx="20" fill="#e62d42"/>
-<rect x="16" y="27" width="48" height="28" rx="12" fill="#14103d"/>
-<g class="eyes" style="fill:var(--eye)"><circle cx="30" cy="40" r="5"/><circle cx="50" cy="40" r="5"/></g>
-<path class="smile" d="M24 43q6-10 12 0M44 43q6-10 12 0" fill="none" stroke="#5ee6bb" stroke-width="3"/>
-<path class="shut" d="M24 41h12M44 41h12" stroke="#5ee6bb" stroke-width="3"/>
-<rect x="24" y="66" width="32" height="18" rx="9" fill="#e62d42"/>
-<path d="M22 69l-10 9M58 69l10 9" stroke="#e62d42" stroke-width="6" stroke-linecap="round"/>
-<text class="zz" x="66" y="16" font-size="18" fill="#e62d42">z</text>
-</svg></button>
-<button id="park">Park robots</button>
+
+
+
 <script>
 (function(){
-var els=[].slice.call(document.querySelectorAll('.bot')),still=matchMedia('(prefers-reduced-motion:reduce)').matches,last=Date.now(),parked=still,n=0;
-var bots=els.map(function(e,i){return{e:e,say:e.firstElementChild,x:i?8:innerWidth-90,y:innerHeight-(i?150:280),vx:0,vy:0,tx:0,ty:0,drag:false}});
-function talk(o,m,text){
-o.e.dataset.mood=m;clearTimeout(o.t);clearTimeout(o.q);
-if(text){o.say.textContent=text;o.e.classList.add('talk');o.q=setTimeout(function(){o.e.classList.remove('talk')},2400)}
-if(m!=='think')o.t=setTimeout(function(){o.e.dataset.mood='idle'},1800);
-}
-window.mood=function(m,text){last=Date.now();talk(bots[0],m,text);if(m==='happy')talk(bots[1],m)};
-var chats=[['Race you to the top!','You’re on!'],['Did you run doctor?','All green here'],['High five!','Boop!'],['Star the repo?','Already did ★'],['Drag me anywhere','Throw me too!']];
-function chat(){var c=chats[n++%chats.length];talk(bots[0],'happy',c[0]);setTimeout(function(){talk(bots[1],'happy',c[1])},1200)}
-function roam(){var w=innerWidth,h=innerHeight,side=Math.random()<.5;bots[0].tx=side?6:w-80;bots[0].ty=90+Math.random()*(h-210);bots[1].tx=side?70:w-145;bots[1].ty=Math.min(h-110,bots[0].ty+40)}
-bots.forEach(function(o){
-var sx,sy,px,py,moved;
-o.e.addEventListener('pointerdown',function(v){o.drag=true;moved=false;sx=v.clientX-o.x;sy=v.clientY-o.y;px=v.clientX;py=v.clientY;o.vx=o.vy=0;o.e.setPointerCapture(v.pointerId)});
-o.e.addEventListener('pointermove',function(v){if(!o.drag)return;o.vx=v.clientX-px;o.vy=v.clientY-py;px=v.clientX;py=v.clientY;if(Math.abs(o.vx)+Math.abs(o.vy)>2)moved=true;o.x=v.clientX-sx;o.y=v.clientY-sy;last=Date.now();o.e.dataset.mood='fly';draw(o)});
-function up(){if(!o.drag)return;o.drag=false;if(moved){talk(o,'happy','Wheee!');o.free=Date.now()+2500}}
-o.e.addEventListener('pointerup',up);o.e.addEventListener('pointercancel',up);
-o.e.addEventListener('click',function(){last=Date.now();if(!moved)chat();moved=false});
-});
-function draw(o){var s=o.e.offsetWidth;o.x=Math.max(0,Math.min(innerWidth-s,o.x));o.y=Math.max(0,Math.min(innerHeight-s*1.25,o.y));o.e.style.transform='translate('+o.x+'px,'+o.y+'px)'}
-function tick(){
-bots.forEach(function(o,i){
-if(o.drag)return;
-if((innerWidth-1080)/2<90){o.tx=i?6:innerWidth-o.e.offsetWidth-6;o.ty=innerHeight-o.e.offsetWidth*1.25-6}
-if(Date.now()<(o.free||0)){o.x+=o.vx;o.y+=o.vy;var s=o.e.offsetWidth;if(o.x<=0||o.x>=innerWidth-s)o.vx*=-1;if(o.y<=0||o.y>=innerHeight-s*1.25)o.vy*=-1;o.vx*=.98;o.vy*=.98}
-else if(!parked){o.x+=(o.tx-o.x)*.025;o.y+=(o.ty-o.y)*.025}
-draw(o);
-});
-requestAnimationFrame(tick);
-}
-addEventListener('scroll',function(){last=Date.now();var r=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight);bots[0].ty=80+r*(innerHeight-220);bots[1].ty=bots[0].ty+50;bots.forEach(function(o){o.e.dataset.mood='fly';clearTimeout(o.t);o.t=setTimeout(function(){o.e.dataset.mood='idle'},600)})},{passive:true});
+window.mood=function(){};
 document.querySelectorAll('.code button,[data-copy]').forEach(function(b){b.addEventListener('click',function(){mood('happy','Copied!')})});
-var p=document.getElementById('park');
-function label(){p.textContent=parked?'Release robots':'Park robots'}
-p.addEventListener('click',function(){parked=!parked;label()});
-setInterval(function(){if(parked)return;if(Date.now()-last>25000)bots.forEach(function(o){o.e.dataset.mood='sleep'});else{roam();if(Math.random()<.5)chat()}},6000);
-roam();bots.forEach(function(o){o.x=o.tx;o.y=o.ty});label();tick();
 document.querySelectorAll('.cmds li,.passes a').forEach(function(c){
 c.addEventListener('pointermove',function(v){var r=c.getBoundingClientRect(),x=v.clientX-r.left,y=v.clientY-r.top;c.style.setProperty('--x',x+'px');c.style.setProperty('--y',y+'px');if(!still&&v.pointerType==='mouse')c.style.transform='perspective(700px) rotateX('+(.5-y/r.height)*7+'deg) rotateY('+(x/r.width-.5)*7+'deg)'});
 c.addEventListener('pointerleave',function(){c.style.transform=''});
@@ -662,5 +603,5 @@ try{saved=localStorage.getItem('lang')||(navigator.language&&navigator.language.
 if(saved==='fa')applyLang('fa');
 })();
 </script>
-</body>
+<script src="abot.js?v=10" defer></script></body>
 </html>
