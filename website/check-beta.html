@@ -141,15 +141,20 @@
   .done-all{border:1px solid rgba(52,211,153,.45);border-radius:18px;padding:18px;text-align:center;font-size:15px;line-height:1.7;background:var(--glass)}
   .chatbox{padding:18px;margin-top:14px}
   .msgs{display:grid;gap:10px;max-height:380px;overflow-y:auto;padding-inline-end:4px}
-  .msg{max-width:85%;border-radius:16px;padding:11px 14px;font-size:13.5px;line-height:1.7}
+  .msg{max-width:85%;border-radius:16px;padding:11px 14px;font-size:13.5px;line-height:1.75;overflow-wrap:anywhere}
   .msg.bot{background:var(--glass2);border:1px solid var(--line);justify-self:start;border-end-start-radius:5px}
+  html[data-theme="light"] .msg.bot{background:#f8fafc;border-color:rgba(23,26,36,.1)}
   .msg.me{background:linear-gradient(120deg,#1d4ed8,#0ea5e9);color:#fff;justify-self:end;border-end-end-radius:5px}
-  .msg a{color:#38bdf8}
+  .msg a{color:#0284c7;font-weight:600;text-decoration:none}
+  html[data-theme="dark"] .msg a{color:#38bdf8}
   .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-  .chip{font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--glass2);color:var(--ink);border-radius:999px;padding:12px 16px;min-height:44px;cursor:pointer}
+  .chip{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--glass2);color:var(--ink);border-radius:999px;padding:10px 15px;min-height:40px;cursor:pointer;transition:background .15s,border-color .15s}
+  .chip:hover{background:var(--bubble);border-color:rgba(2,132,199,.45)}
   .askrow{display:flex;gap:8px;margin-top:12px}
-  .askrow input{flex:1;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;color:var(--ink);font-size:14px;outline:none}
-  .askrow button{border:none;border-radius:14px;padding:0 20px;font-weight:800;font-size:14px;color:#0a0a0c;background:var(--spec);cursor:pointer}
+  .askrow input{flex:1;min-width:0;font:inherit;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:12px 15px;color:var(--ink);font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}
+  .askrow input:focus{border-color:rgba(14,165,233,.65);box-shadow:0 0 0 3px rgba(14,165,233,.18)}
+  .askrow button{font:inherit;border:none;border-radius:14px;padding:0 22px;min-height:44px;font-weight:700;font-size:14px;color:#fff;background:var(--spec);cursor:pointer;box-shadow:0 6px 16px rgba(2,132,199,.25);transition:filter .15s,transform .15s;flex:none}
+  .askrow button:hover{filter:brightness(1.06);transform:translateY(-1px)}
   .ostabs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
   .ostab{border:1px solid var(--line);background:var(--glass2);color:var(--ink);border-radius:999px;padding:12px 18px;min-height:44px;font-size:13px;font-weight:700;cursor:pointer}
   .ostab.sel{background:var(--spec);color:#fff;border-color:transparent}
@@ -757,29 +762,63 @@ const SEO_FA_HTML = `<h2>دربارهٔ Antigravity Checker</h2>
 let SEO_EN_CACHE = null;
 
 const KB = [
-  { k:["what is","what does","about","چیه","چیست","درباره","что такое","什么是","ما هو","qué es","nedir","کیا ہے"], a:`Antigravity Cleaner is a free, open-source tool that fixes Google Antigravity region problems: it removes the 403 "Not available in your country" lock, resets the 429 quota error without losing chats, and connects the IDE through your proxy — no TUN mode, no root. It runs fully offline on your computer.` },
-  { k:["safe","virus","trust","امن","ویروس","مطمئن","безопас","安全","آمن","seguro","güvenli","محفوظ"], a:`Yes — it is open source under the Apache 2.0 license, so anyone can read the code. It works 100% offline on your own machine, sends no telemetry, and every change it makes can be undone with the Restore button (it keeps .agybak backups).` },
-  { k:["403","forbidden","region","country","not available","تحریم","کشور","منطقه","регион","区域","منطقة","región","bölge","علاقہ"], a:`Error 403 means Google thinks your region is not eligible. Fix: 1) Use a VPN/proxy exit in a supported country (run the check above to see yours). 2) Install Cleaner and press Auto-Fix — it removes the region gates inside Antigravity. 3) Also verify your Google account country with the official form, because account history matters too. Full guide: <a href="blog-google-antigravity-403-region-lock.html">403 region-lock guide</a>.` },
-  { k:["429","quota","resource exhausted","سهمیه","کوئتا","квот","配额","حصة","cuota","kota","کوٹا"], a:`Error 429 is the quota limit. Open Cleaner and press the quota reset (or run <b>ag-cleaner clean</b>). It clears only the rate-limit tokens — your chat history stays 100% intact.` },
-  { k:["install","download","setup","نصب","دانلود","установ","安装","تثبيت","instalar","kurulum","انسٹال"], a:`Three steps: 1) Download Cleaner for your system (or use the one-line command in the install guide below). 2) Open it and press <b>Auto-Fix</b>. 3) Press <b>Launch IDE</b>. The guided installer below walks you through it — pick your system and follow along.` },
-  { k:["windows","win","ویندوز","виндовс","ويندوز"], a:`On Windows: open PowerShell and run the install command shown in the guide below (Windows tab), or download the .exe from the <a href="download.html">download page</a>. Then press Auto-Fix → Launch IDE.` },
-  { k:["linux","ubuntu","debian","لینوکس","линукс","لينكس"], a:`On Linux: run the install command in the guide below (Linux tab), or download the AppImage. Then press Auto-Fix → Launch IDE. Cleaner detects your local proxy (v2rayN, Clash, sing-box…) automatically.` },
-  { k:["mac","macos","apple","مک","мак"], a:`On macOS: download the universal build (Apple Silicon and Intel) from the <a href="download.html">download page</a>, or use the install command in the guide below. Then Auto-Fix → Launch IDE.` },
-  { k:["proxy","vpn","tun","v2ray","clash","socks","پروکسی","فیلترشکن","прокси","代理","بروكسي","پراکسی"], a:`Cleaner finds your local proxy automatically (ports 10808, 7890, 2080…) and routes only Antigravity through it — no TUN mode and no root needed. Once Antigravity connects, you can even turn the proxy off. Guide: <a href="blog-antigravity-no-tun-proxy-guide.html">proxy without TUN</a>.` },
-  { k:["chat","history","delete","lose","چت","حذف","чат","聊天","محادثة","chats","sohbet","چیٹ"], a:`No — Cleaner never deletes your chats. The quota reset clears only 16 rate-limit cache items; your conversation history and workspace stay untouched. Every patch is also reversible with Restore.` },
-  { k:["restore","undo","rollback","برگردون","لغو","восстанов","恢复","استعادة","restaurar","geri al","بحال"], a:`Press <b>Restore</b> in Cleaner (or run <b>ag-cleaner restore</b>). It puts back the original files from the automatic .agybak backups — a full undo in one click.` },
-  { k:["update","new version","upgrade","آپدیت","به‌روز","обнов","更新","تحديث","actualizar","güncelle","اپ ڈیٹ"], a:`Cleaner can update itself: press Update in the app or run <b>ag-cleaner update</b>. New releases are on the <a href="https://github.com/dalroot/antigravity-cleaner/releases">GitHub releases page</a>.` },
-  { k:["free","price","cost","pay","رایگان","قیمت","бесплат","免费","مجاني","gratis","ücretsiz","مفت"], a:`Completely free and open source (Apache 2.0). No account, no payment, no telemetry.` },
-  { k:["bug","error","problem","report","help","مشکل","خطا","گزارش","ошибк","错误","مشكلة","error","hata","خرابی"], a:`Sorry about that. First run <b>ag-cleaner doctor</b> — it checks your proxy, patches and connection. Then press <b>Report</b> in Cleaner to copy a diagnostic report, and share it in the Telegram group or as a <a href="https://github.com/dalroot/antigravity-cleaner/issues">GitHub issue</a> with your Antigravity and Cleaner versions.` },
-  { k:["account","google account","eligible","حساب","اکانت","аккаунт","账号","حساب","cuenta","hesap","اکاؤنٹ"], a:`Google also checks your account's registered country, not just your IP. Verify it with the <a href="https://support.google.com/accounts/answer/32046">official Google country form</a>. If it shows an unsupported country, submit it while your proxy is on and choose "I frequently use a VPN".` },
-  { k:["score","100","points","امтиاز","صد","очк","分数","نقاط","puntos","puan","پوائنٹس"], a:`The score above adds up 8 checks: country 30, IP type 20, speed 20, DNS 15, and 5 each for timezone, leak test and IP stability. Each task under your score tells you exactly how to earn the missing points. Reach 100 and your connection passes everything we can measure.` },
+  { k:["what is","what does","about","چیه","چیست","درباره","что такое","什么是","ما هو","qué es","nedir","کیا ہے"],
+    a:`Antigravity Cleaner is a free, open-source tool that fixes Google Antigravity region problems: it removes the 403 "Not available in your country" lock, resets the 429 quota error without losing chats, and connects the IDE through your proxy — no TUN mode, no root. It runs fully offline on your computer.`,
+    fa:`ابزار Antigravity Cleaner یک برنامه‌ی رایگان و متن‌باز است که مشکلات منطقه‌ای Google Antigravity را برطرف می‌کند: قفل خطای ۴۰۳ را برمی‌دارد، خطای سهمیه‌ی ۴۲۹ را بدون حذف چت‌ها ریست می‌کند و IDE را بدون نیاز به TUN یا دسترسی روت به پروکسی شما متصل می‌کند.` },
+  { k:["safe","virus","trust","امن","ویروس","مطمئن","безопас","安全","آمن","seguro","güvenli","محفوظ"],
+    a:`Yes — it is open source under the Apache 2.0 license, so anyone can read the code. It works 100% offline on your own machine, sends no telemetry, and every change it makes can be undone with the Restore button (it keeps .agybak backups).`,
+    fa:`بله — کاملاً متن‌باز با مجوز Apache 2.0 است و هر کسی می‌تواند کد آن را بررسی کند. صددرصد آفلاین روی سیستم شما کار می‌کند، هیچ تله‌متری یا داده‌ای ارسال نمی‌کند و تمام تغییرات آن با دکمه‌ی <b>Restore</b> (از روی بکاپ‌های <code>.agybak</code>) قابل بازگشت است.` },
+  { k:["403","forbidden","region","country","not available","تحریم","کشور","منطقه","регион","区域","منطقة","región","bölge","علاقہ"],
+    a:`Error 403 means Google thinks your region is not eligible. Fix: 1) Use a VPN/proxy exit in a supported country (run the check above to see yours). 2) Install Cleaner and press Auto-Fix — it removes the region gates inside Antigravity. 3) Also verify your Google account country with the official form, because account history matters too. Full guide: <a href="blog-google-antigravity-403-region-lock.html">403 region-lock guide</a>.`,
+    fa:`خطای ۴۰۳ یعنی گوگل منطقه یا کشور شما را مجاز نمی‌داند. راه‌حل: ۱) از یک VPN یا پروکسی روی کشور مجاز استفاده کنید (با دکمه‌ی بالا تست کنید). ۲) Cleaner را نصب کنید و <b>Auto-Fix</b> را بزنید تا قفل داخل برنامه برداشته شود. ۳) کشور ثبت‌شده‌ی حساب گوگل را هم در فرم رسمی بررسی کنید. راهنمای کامل: <a href="blog-google-antigravity-iran-403-farsi.html">راهنمای فارسی رفع خطای ۴۰۳</a>.` },
+  { k:["429","quota","resource exhausted","سهمیه","کوئتا","квот","配额","حصة","cuota","kota","کوٹا"],
+    a:`Error 429 is the quota limit. Open Cleaner and press the quota reset (or run <b>ag-cleaner clean</b>). It clears only the rate-limit tokens — your chat history stays 100% intact.`,
+    fa:`خطای ۴۲۹ مربوط به محدودیت سهمیه یا کش خراب توکن است. Cleaner را باز کنید و دکمه‌ی ریست سهمیه را بزنید (یا دستور <b>ag-cleaner clean</b> را اجرا کنید). فقط کش‌های موقت پاک می‌شوند و تاریخچه‌ی چت‌های شما کاملاً دست‌نخورده می‌ماند.` },
+  { k:["install","download","setup","نصب","دانلود","установ","安装","تثبيت","instalar","kurulum","انسٹال"],
+    a:`Three steps: 1) Download Cleaner for your system (or use the one-line command in the install guide below). 2) Open it and press <b>Auto-Fix</b>. 3) Press <b>Launch IDE</b>. The guided installer below walks you through it — pick your system and follow along.`,
+    fa:`در سه مرحله‌ی ساده: ۱) Cleaner را برای سیستم‌عامل خود دانلود کنید (یا دستور تک‌خطی راهنمای نصب بالا را اجرا کنید). ۲) برنامه را باز کنید و دکمه‌ی <b>Auto-Fix</b> را بزنید. ۳) دکمه‌ی <b>Launch IDE</b> را بزنید تا آنتی‌گرویتی آماده اجرا شود.` },
+  { k:["windows","win","ویندوز","виндовс","ويندوز"],
+    a:`On Windows: open PowerShell and run the install command shown in the guide below (Windows tab), or download the .exe from the <a href="download.html">download page</a>. Then press Auto-Fix → Launch IDE.`,
+    fa:`در ویندوز: PowerShell را باز کنید و دستور نصب تب Windows را اجرا کنید، یا فایل <code>.exe</code> را از <a href="download.html">صفحه‌ی دانلود</a> بگیرید. بعد روی <b>Auto-Fix</b> و سپس <b>Launch IDE</b> بزنید.` },
+  { k:["linux","ubuntu","debian","لینوکس","линукс","لينكس"],
+    a:`On Linux: run the install command in the guide below (Linux tab), or download the AppImage. Then press Auto-Fix → Launch IDE. Cleaner detects your local proxy (v2rayN, Clash, sing-box…) automatically.`,
+    fa:`در لینوکس: دستور نصب تب Linux را در ترمینال اجرا کنید یا باینری را دانلود کنید. Cleaner به‌صورت خودکار VPN/TUN و پروکسی محلی شما (v2rayN، Clash، sing-box، Roozaneh و …) را شناسایی می‌کند.` },
+  { k:["mac","macos","apple","مک","мак"],
+    a:`On macOS: download the universal build (Apple Silicon and Intel) from the <a href="download.html">download page</a>, or use the install command in the guide below. Then Auto-Fix → Launch IDE.`,
+    fa:`در مک (macOS): نسخه‌ی Apple Silicon یا Intel را از <a href="download.html">صفحه‌ی دانلود</a> بگیرید یا از دستور تک‌خطی تب macOS استفاده کنید. بعد <b>Auto-Fix</b> و سپس <b>Launch IDE</b> را بزنید.` },
+  { k:["proxy","vpn","tun","v2ray","clash","socks","پروکسی","فیلترشکن","прокси","代理","بروكسي","پراکسی"],
+    a:`Cleaner finds your local proxy automatically (ports 10808, 7890, 2080…) and routes only Antigravity through it — no TUN mode and no root needed. Once Antigravity connects, you can even turn the proxy off. Guide: <a href="blog-antigravity-no-tun-proxy-guide.html">proxy without TUN</a>.`,
+    fa:`Cleaner هم حالت <b>TUN / VPN</b> (مثل Windscribe، WireGuard و Roozaneh) و هم پورت‌های پروکسی محلی (<code>20808</code>، <code>10808</code>، <code>7890</code>، <code>2080</code>…) را خودکار تشخیص می‌دهد و بدون نیاز به روت، فقط آنتی‌گرویتی را از آن عبور می‌دهد. راهنما: <a href="blog-antigravity-no-tun-proxy-guide.html">راهنمای پروکسی بدون TUN</a>.` },
+  { k:["chat","history","delete","lose","چت","حذف","чат","聊天","محادثة","chats","sohbet","چیٹ"],
+    a:`No — Cleaner never deletes your chats. The quota reset clears only 16 rate-limit cache items; your conversation history and workspace stay untouched. Every patch is also reversible with Restore.`,
+    fa:`خیر — Cleaner هرگز چت‌های شما را حذف نمی‌کند. ابزار پاکسازی فقط ۱۶ فایل کش موقت سهمیه و GPU را پاک می‌کند و همه‌ی گفتگوها، لاگین‌ها و پروژه‌های شما دست‌نخورده می‌مانند.` },
+  { k:["restore","undo","rollback","برگردون","لغو","восстанов","恢复","استعادة","restaurar","geri al","بحال"],
+    a:`Press <b>Restore</b> in Cleaner (or run <b>ag-cleaner restore</b>). It puts back the original files from the automatic .agybak backups — a full undo in one click.`,
+    fa:`در Cleaner دکمه‌ی <b>Restore</b> را بزنید (یا دستور <b>ag-cleaner restore</b> را اجرا کنید). فایل‌های اصلی از روی بکاپ‌های خودکار <code>.agybak</code> با یک کلیک برمی‌گردند.` },
+  { k:["update","new version","upgrade","آپدیت","به‌روز","обнов","更新","تحديث","actualizar","güncelle","اپ ڈیٹ"],
+    a:`Cleaner can update itself: press Update in the app or run <b>ag-cleaner update</b>. New releases are on the <a href="https://github.com/dalroot/antigravity-cleaner/releases">GitHub releases page</a>.`,
+    fa:`Cleaner قابلیت به‌روزرسانی خودکار دارد: دکمه‌ی Update را در برنامه بزنید یا دستور <b>ag-cleaner update</b> را اجرا کنید. آخرین نسخه‌ها در <a href="https://github.com/dalroot/antigravity-cleaner/releases">صفحه‌ی انتشارهای گیت‌هاب</a> قرار دارند.` },
+  { k:["free","price","cost","pay","رایگان","قیمت","бесплат","免费","مجاني","gratis","ücretsiz","مفت"],
+    a:`Completely free and open source (Apache 2.0). No account, no payment, no telemetry.`,
+    fa:`کاملاً رایگان و متن‌باز (مجوز Apache 2.0). بدون نیاز به ساخت حساب، پرداخت هزینه یا ارسال هیچ اطلاعاتی.` },
+  { k:["bug","error","problem","report","help","مشکل","خطا","گزارش","ошибк","错误","مشكلة","error","hata","خرابی"],
+    a:`Sorry about that. First run <b>ag-cleaner doctor</b> — it checks your proxy, patches and connection. Then press <b>Report</b> in Cleaner to copy a diagnostic report, and share it in the Telegram group or as a <a href="https://github.com/dalroot/antigravity-cleaner/issues">GitHub issue</a> with your Antigravity and Cleaner versions.`,
+    fa:`ابتدا دستور <b>ag-cleaner doctor</b> را اجرا کنید تا وضعیت پچ و پروکسی بررسی شود. سپس دکمه‌ی <b>Report</b> را در Cleaner بزنید و گزارش را در گروه تلگرام یا به‌صورت <a href="https://github.com/dalroot/antigravity-cleaner/issues">ایشو در گیت‌هاب</a> ارسال کنید.` },
+  { k:["account","google account","eligible","حساب","اکانت","аккаунт","账号","حساب","cuenta","hesap","اکاؤنٹ"],
+    a:`Google also checks your account's registered country, not just your IP. Verify it with the <a href="https://support.google.com/accounts/answer/32046">official Google country form</a>. If it shows an unsupported country, submit it while your proxy is on and choose "I frequently use a VPN".`,
+    fa:`گوگل علاوه بر آی‌پی، کشور ثبت‌شده‌ی حساب شما را هم بررسی می‌کند. می‌توانید آن را در <a href="https://support.google.com/accounts/answer/32046">فرم رسمی کشور حساب گوگل</a> ببینید و در صورت نیاز با پروکسی روشن درخواست اصلاح بدهید.` },
+  { k:["score","100","points","امتیاز","صد","очк","分数","نقاط","puntos","puan","پوائنٹس"],
+    a:`The score above adds up 8 checks: country 30, IP type 20, speed 20, DNS 15, and 5 each for timezone, leak test and IP stability. Each task under your score tells you exactly how to earn the missing points. Reach 100 and your connection passes everything we can measure.`,
+    fa:`امتیاز از ۱۰۰ شامل ۸ بررسی است: کشور (۳۰)، نوع آی‌پی (۲۰)، سرعت تا گوگل (۲۰)، DNS (۱۵) و ۵ امتیاز برای هر یک از منطقه‌ی زمانی، نشت WebRTC و پایداری آی‌پی. تسک‌های زیر امتیاز نشان می‌دهند چطور به ۱۰۰ برسید.` },
 ];
 const FALLBACK = `I don't have a ready answer for that yet. You can browse the <a href="faq.html">FAQ</a> and <a href="troubleshooting.html">troubleshooting guide</a>, ask in the Telegram group, or open a <a href="https://github.com/dalroot/antigravity-cleaner/issues">GitHub issue</a> — a human will see it there.`;
-function answer(q){
+const FALLBACK_FA = `هنوز پاسخ آماده‌ای برای این سؤال ندارم. می‌توانید <a href="faq.html">سؤالات متداول</a> و <a href="troubleshooting.html">راهنمای عیب‌یابی</a> را ببینید، در گروه تلگرام بپرسید یا یک <a href="https://github.com/dalroot/antigravity-cleaner/issues">ایشو در گیت‌هاب</a> باز کنید.`;
+function answer(q, lang){
   const s = " " + q.toLowerCase() + " ";
   let best = null, bestScore = 0;
   for(const e of KB){ let sc = 0; for(const k of e.k){ if(s.includes(k.toLowerCase())) sc += k.length > 3 ? 2 : 1; } if(sc > bestScore){ bestScore = sc; best = e; } }
-  return bestScore > 0 ? best.a : FALLBACK;
+  if(bestScore > 0) return (lang === "fa" && best.fa) ? best.fa : best.a;
+  return lang === "fa" ? FALLBACK_FA : FALLBACK;
 }
 
 function Mascot({ mood }){
@@ -982,7 +1021,7 @@ function App(){
   }
   function ask(q){
     const text = (q || input).trim(); if(!text) return;
-    setMsgs(m => [...m, { who:"me", text }, { who:"bot", text: answer(text) }]);
+    setMsgs(m => [...m, { who:"me", text }, { who:"bot", text: answer(text, lang) }]);
     setInput(""); setMood("think"); setTimeout(() => setMood("idle"), 1200);
   }
 
