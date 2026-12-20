@@ -39,13 +39,13 @@ section{margin-bottom:56px}
 .cmds li{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;padding:20px;align-items:center}
 .cmds li+li{border-top:1px solid var(--line)}
 h3{font-size:1.05rem}
-h3 small{font-weight:500;color:var(--ok);margin-left:8px}
+h3 small{font-weight:500;color:var(--ok);margin-inline-start:8px}
 .cmds p{color:var(--mute);font-size:.95rem}
 .code{display:flex;align-items:center;gap:10px;background:#0c0f2b;color:#e6e8ff;border-radius:12px;padding:8px 8px 8px 14px;min-width:0}
 code{font:14px ui-monospace,SFMono-Regular,Consolas,monospace}
 .code code{flex:1;overflow-x:auto;white-space:nowrap}
 button{font:600 14px system-ui,sans-serif;cursor:pointer;border:0;border-radius:8px;padding:8px 14px;background:#a99fff;color:#14103d}
-.help{border-left:5px solid var(--accent);background:var(--card);border-radius:0 18px 18px 0;padding:22px}
+.help{border-inline-start:5px solid var(--accent);background:var(--card);border-start-end-radius:18px;border-end-end-radius:18px;padding:22px}
 .help p{margin:6px 0 16px}
 .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 28px;list-style:none}
 .links a{display:block;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
@@ -72,10 +72,10 @@ footer{text-align:center;color:var(--mute);font-size:.9rem;padding:24px 0 36px;b
 .passes div{padding:18px 20px;align-self:center}
 .passes b{display:block;font-size:1.15rem}
 .passes small{overflow-wrap:anywhere}
-.passes i{border-left:2px dashed;display:grid;place-items:center;font-style:normal;font-size:1.8rem}
+.passes i{border-inline-start:2px dashed;display:grid;place-items:center;font-style:normal;font-size:1.8rem}
 @media(max-width:640px){.cmds{grid-template-columns:minmax(0,1fr)}}
 .net{margin:8px 0 16px;text-align:center}
-.net dl{text-align:left}
+.net dl{text-align:start}
 .ipline{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:center}
 .ipline small,.ipline span{display:block;color:var(--mute)}
 #ip{display:block;font:700 clamp(1.5rem,6vw,3rem)/1.2 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
