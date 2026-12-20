@@ -111,3 +111,11 @@ Yes. The auto-detector tests standard local loopback SOCKS5 and HTTP ports (`108
 - **CodeQL Code Scanning**: https://github.com/dalroot/antigravity-cleaner/security/code-scanning
 - **CI Workflows**: `release.yml` (static `CGO_ENABLED=0` builds + `checksums.txt` SHA-256), `codeql.yml`, `security.yml` (`go vet`, `go test -v -race`, `govulncheck -mode=source`), and `dependabot.yml`.
 - **Self-Update Verification**: `DownloadAndSelfUpdate` verifies SHA-256 against release `checksums.txt` before replacing the executable.
+
+## Current Version & Compatibility Status
+- **Latest release**: Antigravity Cleaner v5.7.0
+- **Tested compatibility**: fully tested with Google Antigravity up to v2.40
+- **In preparation**: coverage update for Antigravity 2.41, 2.42 and 2.43 — users on those versions who hit a bug should tap Report in the app and share the output in the Telegram group or open a GitHub issue
+- **Download**: https://dalroot.github.io/antigravity-cleaner/#download
+- **Step-by-step Guide & FAQ**: https://dalroot.github.io/antigravity-cleaner/guide.html
+- **Connection Checker**: https://dalroot.github.io/antigravity-cleaner/check.html — free in-browser test that scores your connection 0–100 for Antigravity (IP country, IP type, Google latency, DNS, leaks) and lists the exact steps to reach a full pass
