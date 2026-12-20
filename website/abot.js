@@ -125,7 +125,7 @@ var css = ""
 + "@keyframes ab-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-13px) rotate(-2deg)}}"
 + "#abot .ant{animation:ab-pulse 1.6s infinite}"
 + "@keyframes ab-pulse{0%,100%{opacity:1}50%{opacity:.3}}"
-+ "#abot .card{position:absolute;bottom:92px;"+(RTL?"left:0":"right:0")+";width:min(330px,86vw);max-height:min(70vh,560px);overflow-y:auto;border-radius:20px;padding:16px;"
++ "#abot .card{position:absolute;bottom:92px;"+(RTL?"left:0":"right:0")+";width:min(330px,86vw);max-height:min(70vh,560px);overflow-y:auto;border-radius:20px;padding:16px;padding-inline-end:46px;"
 + "background:rgba(24,27,38,.96);color:#f2f4fa;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(20px) saturate(160%);"
 + "box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18);opacity:0;transform:translateY(10px) scale(.97);pointer-events:none;transition:opacity .3s,transform .3s}"
 + "#abot.flip .card{bottom:auto;top:92px}#abot.flipx .card{right:auto;left:0}"
@@ -145,6 +145,11 @@ var css = ""
 + "#abot .askrow{display:flex;gap:7px}"
 + "#abot input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 12px;color:inherit;font-size:13px;outline:none;min-width:0}"
 + ".ab-hl{outline:3px solid #22d3ee !important;outline-offset:4px;border-radius:10px;transition:outline .3s;box-shadow:0 0 0 6px rgba(34,211,238,.18),0 0 32px rgba(34,211,238,.35) !important}"
++ "#ab-bar{position:fixed;left:50%;transform:translate(-50%,140%);bottom:16px;z-index:10000;width:min(560px,92vw);border-radius:18px;padding:14px 16px;background:rgba(24,27,38,.96);color:#f2f4fa;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(20px) saturate(160%);box-shadow:0 20px 50px rgba(0,0,0,.45);transition:transform .35s;font-family:Inter,system-ui,sans-serif;direction:"+(RTL?"rtl":"ltr")+"}"
++ "#ab-bar.show{transform:translate(-50%,0)}"
++ "#ab-bar p{font-size:13.5px;line-height:1.65;margin:0 0 10px}"
++ "#ab-bar .row{display:flex;gap:8px;flex-wrap:wrap}"
++ "#ab-bar button{font:inherit;font-size:12.5px;font-weight:700;border-radius:999px;padding:11px 15px;min-height:44px;cursor:pointer;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit}"
 + "#abot .badge{position:absolute;top:-4px;"+(RTL?"left":"right")+":-4px;background:#e8c15a;color:#171a24;font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px;animation:ab-pulse 1.4s infinite}"
 + (REDUCED ? "#abot .bot,#abot .eye,#abot .arm{animation:none !important}" : "");
 
@@ -169,6 +174,16 @@ function init(){
   root.innerHTML = svg + '<span class="badge">!</span><div class="card" role="dialog"></div>';
   document.body.appendChild(root);
   var bot = root.querySelector(".bot"), card = root.querySelector(".card"), badge = root.querySelector(".badge");
+  var bar = document.createElement("div"); bar.id = "ab-bar"; document.body.appendChild(bar);
+  var barTimer = null;
+  function showBar(html, buttons, autoHide){
+    bar.innerHTML = '<p>'+html+'</p><div class="row">'+buttons+'</div>';
+    bar.classList.add("show");
+    bar.querySelectorAll("button.pri").forEach(function(b){ b.style.cssText += ";background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none"; });
+    clearTimeout(barTimer);
+    if(autoHide) barTimer = setTimeout(hideBar, autoHide);
+  }
+  function hideBar(){ bar.classList.remove("show"); }
   var mouth = root.querySelector(".mouth"), pupils = root.querySelector(".pupils");
   var BW = 76, BH = 76;
   var pos = { x: 0, y: 0 }, tourIdx = -1, hl = null, flying = false, lastReact = 0;
@@ -250,7 +265,7 @@ function init(){
     var steps = (t.tour[PK] || t.tour.generic).filter(function(s){ return document.querySelector(s[0]); });
     clearHL();
     if(i >= steps.length){
-      tourIdx = -1;
+      tourIdx = -1; hideBar();
       flyHome(function(){
         mood("happy");
         card.innerHTML = '<button class="x" aria-label="'+t.close+'">×</button><p>🎉 '+t.done+'! '+t.tips[PK]+'</p>'
@@ -261,12 +276,13 @@ function init(){
     }
     tourIdx = i;
     var el = document.querySelector(steps[i][0]); hl = el;
-    card.classList.remove("open");
+    card.classList.remove("open"); hideBar();
     flyToEl(el, function(){
       el.classList.add("ab-hl");
-      card.innerHTML = '<button class="x" aria-label="'+t.close+'">×</button><p><b>'+(i+1)+'/'+steps.length+'</b> — '+steps[i][1]+'</p>'
-        + '<div class="row"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="next">'+(i === steps.length-1 ? t.done : t.next)+'</button><button data-a="skip">'+t.skip+'</button></div>';
-      bind(); open();
+      showBar('<b>'+(i+1)+'/'+steps.length+'</b> — '+steps[i][1],
+        '<button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="next">'+(i === steps.length-1 ? t.done : t.next)+'</button><button data-a="skip">'+t.skip+'</button>');
+      bar.querySelector("[data-a=next]").onclick = function(){ tourStep(tourIdx + 1); };
+      bar.querySelector("[data-a=skip]").onclick = function(){ tourIdx = -1; clearHL(); hideBar(); flyHome(showTip); };
     });
   }
   function bind(){
@@ -305,11 +321,11 @@ function init(){
     var now = Date.now(); if(now - lastReact < 2500) return; lastReact = now;
     flyToEl(el, function(){
       mood("happy");
-      card.innerHTML = '<button class="x" aria-label="'+t.close+'">×</button><p>'+t.react[kind]+'</p>'
-        + '<div class="row"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="guide">'+t.guide+'</button><button data-a="ask">'+t.ask+'</button><button data-a="home">'+t.home+'</button></div>';
-      bind();
-      var hb = card.querySelector("[data-a=home]"); if(hb) hb.onclick = function(){ close(); flyHome(); };
-      open();
+      showBar(t.react[kind],
+        '<button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="guide">'+t.guide+'</button><button data-a="ask">'+t.ask+'</button><button data-a="home">'+t.home+'</button>', 9000);
+      bar.querySelector("[data-a=guide]").onclick = function(){ hideBar(); tourStep(0); };
+      bar.querySelector("[data-a=ask]").onclick = function(){ hideBar(); flyHome(showChat); };
+      bar.querySelector("[data-a=home]").onclick = function(){ hideBar(); flyHome(); };
       if(kind === "check"){
         var ring = document.querySelector(".scorebox");
         setTimeout(function(){ flyToEl(ring, function(){ mood("think"); }); }, 1600);
