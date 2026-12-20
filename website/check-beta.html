@@ -238,6 +238,8 @@
   ]
 }
 </script>
+<!-- Umami Analytics (Privacy-Friendly Analytics + Core Web Vitals) -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="5aebb6c0-adab-434b-a907-ea20d6c5bc12" data-performance="true"></script>
 </head>
 <body>
 <div id="app" class="wrap"></div>
@@ -269,6 +271,7 @@ const html = htm.bind(h);
 const SUPPORTED = new Set(["US","GB","DE","FR","NL","ES","IT","SE","NO","DK","FI","PL","BE","AT","CH","IE","PT","CZ","SK","HU","RO","GR","HR","BG","LT","LV","EE","SI","LU","MT","CY","JP","KR","TW","HK","SG","AU","NZ","CA","BR","MX","AR","CL","CO","PE","IN","ID","PH","VN","TH","MY","AE","SA","QA","KW","IL","TR","ZA","EG","NG","KE","MA","DZ","TN","PK","BD","LK","NP","UA","GE","AM","AZ","KZ","UZ"]);
 const DC_WORDS = ["hosting","datacenter","data center","cloud","server","vps","vpn","proxy","amazon","google cloud","microsoft azure","digitalocean","linode","vultr","ovh","hetzner","contabo","oracle","alibaba","tencent","leaseweb","m247","datacamp","packethub","tzulo","colocrossing","psychz","cogent","choopa","quadranet","serverius","clouvider","hivelocity","sharktech","servermania","hostwinds","interserver","kamatera","upcloud","scaleway","netcup","ionos","strato","worldstream","nforce","vds","dedicated"];
 const getJSON = async (url, opts) => { const r = await fetch(url, opts); if(!r.ok) throw new Error(r.status); return r.json(); };
+const track = (name, data) => { try { if(window.umami && typeof window.umami.track === "function"){ data ? window.umami.track(name, data) : window.umami.track(name); } } catch(e){} };
 const LANGS = [["en","English"],["fa","فارسی"],["ru","Русский"],["zh","中文"],["ar","العربية"],["es","Español"],["tr","Türkçe"],["ur","اردو"]];
 const RTL = new Set(["fa","ar","ur"]);
 
@@ -298,7 +301,7 @@ en:{ title:"Will Antigravity work <g>for you?</g>", tagline:"A simple check of y
  askPh:"Ask about Antigravity Cleaner…", askBtn:"Ask",
  botHello:"Hi! Ask me about Antigravity Cleaner — installation, Error 403, Error 429, proxies, safety, anything. Or tap a question below.",
  chips:["How do I install it?","Error 403 — what do I do?","Error 429 quota fix","Is it safe?","Proxy without TUN?","Will it delete my chats?","How do I reach 100 points?"],
- privacy:"🔒 <b>Private by design.</b> The check and A-bot's answers run in your browser. The page asks only ipify and ipwho.is (your IP and location), Google (speed timing) and Google DNS. Nothing is sent to us and nothing is logged. No website can read your Google account's registered country — check it with the official Google form.",
+ privacy:"🔒 <b>Private by design.</b> The check and A-bot's answers run in your browser. The page asks only ipify and ipwho.is (your IP and location), Google (speed timing) and Google DNS; basic cookieless page stats use Umami. Nothing personal is logged. No website can read your Google account's registered country — check it with the official Google form.",
  commTitle:"Join the community", commSub:"Updates, help and reports — on Telegram.", chName:"📣 EAGLE ZONE channel", chDesc:"Release news and important Antigravity updates.", grName:"💬 WILDLANDS group", grDesc:"Ask questions, get help, and send your reports here.", reportNote:"🐞 Found a bug? Press <b>Report</b> in Cleaner, then share the report in the group — we read every one.", joinBtn:"Join", footNote:"The supported-country list is approximate; the final decision is always Google's.",
  labels:{ ip:"Your internet address (IP)", geo:"Your country", type:"IP type", ping:"Speed to Google", dns:"DNS (address lookup)", tz:"Clock & timezone", rtc:"Browser leak test", stable:"IP stays the same" },
  n:{ ipOk:"This is the address Google sees when you connect.", ipBad:"We could not read your IP address.", notFound:"Not found",
@@ -363,7 +366,7 @@ fa:{ title:"آنتی‌گرویتی برای شما <g>کار می‌کند؟</g
  askPh:"دربارهٔ Antigravity Cleaner بپرسید…", askBtn:"بپرس",
  botHello:"سلام! دربارهٔ Antigravity Cleaner هر سؤالی دارید بپرسید؛ نصب، خطای ۴۰۳، خطای ۴۲۹، پروکسی و امنیت. یا یکی از سؤال‌های پایین را بزنید.",
  chips:["چطور نصبش کنم؟","خطای ۴۰۳ چه کار کنم؟","رفع خطای ۴۲۹","امن است؟","پروکسی بدون TUN؟","چت‌هایم حذف می‌شود؟","چطور به ۱۰۰ برسم؟"],
- privacy:"🔒 <b>خصوصی از طراحی.</b> بررسی و پاسخ‌های ربات در مرورگر شما اجرا می‌شوند. صفحه فقط از ipify و ipwho.is (آی‌پی و موقعیت)، گوگل (سنجش سرعت) و DNS گوگل می‌پرسد. هیچ داده‌ای برای ما ارسال یا ثبت نمی‌شود. هیچ سایتی نمی‌تواند کشور ثبت‌شدهٔ حساب گوگل شما را بخواند؛ با فرم رسمی گوگل بررسی‌اش کنید.",
+ privacy:"🔒 <b>خصوصی از طراحی.</b> بررسی و پاسخ‌های ربات در مرورگر شما اجرا می‌شوند. صفحه فقط از ipify و ipwho.is (آی‌پی و موقعیت)، گوگل (سنجش سرعت) و DNS گوگل می‌پرسد؛ آمار کلی و بدون کوکی با Umami ثبت می‌شود. هیچ دادهٔ شخصی ذخیره نمی‌شود. هیچ سایتی نمی‌تواند کشور ثبت‌شدهٔ حساب گوگل شما را بخواند؛ با فرم رسمی گوگل بررسی‌اش کنید.",
  commTitle:"به کامیونیتی بپیوندید", commSub:"به‌روزرسانی، کمک و گزارش — در تلگرام.", chName:"📣 کانال EAGLE ZONE", chDesc:"خبر انتشارها و به‌روزرسانی‌های مهم آنتی‌گرویتی.", grName:"💬 گروه WILDLANDS", grDesc:"سؤال بپرسید، کمک بگیرید و گزارش‌هایتان را همین‌جا بفرستید.", reportNote:"🐞 باگی پیدا کردید؟ در Cleaner دکمهٔ <b>Report</b> را بزنید و گزارش را در گروه بفرستید؛ همه را می‌خوانیم.", joinBtn:"عضویت", footNote:"فهرست کشورهای مجاز تقریبی است؛ تصمیم نهایی همیشه با گوگل است.",
  labels:{ ip:"آدرس اینترنتی شما (IP)", geo:"کشور شما", type:"نوع آی‌پی", ping:"سرعت تا گوگل", dns:"DNS (یافتن آدرس)", tz:"ساعت و منطقهٔ زمانی", rtc:"تست نشت مرورگر", stable:"ثابت‌ماندن آی‌پی" },
  n:{ ipOk:"این همان آدرسی است که گوگل هنگام اتصال شما می‌بیند.", ipBad:"آدرس آی‌پی خوانده نشد.", notFound:"پیدا نشد",
@@ -908,7 +911,7 @@ function App(){
   useEffect(() => { if(msgsRef.current) msgsRef.current.scrollTop = msgsRef.current.scrollHeight; }, [msgs]);
 
   async function copy(text, key){
-    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(""), 2000); } catch(e){}
+    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(""), 2000); track("checker_copy", { target: key }); } catch(e){}
   }
   function ask(q){
     const text = (q || input).trim(); if(!text) return;
@@ -918,6 +921,7 @@ function App(){
 
   async function run(){
     setRunning(true); setResult(null); setCells({}); setSnap(null); setMood("think"); setSpeechKey("speechRun");
+    track("checker_run");
     const upSnap = patch => setSnap(s => ({ ...(s || {}), ...patch }));
     const R = { when: new Date().toISOString(), checks: {} };
     reportRef.current = R;
@@ -1065,6 +1069,7 @@ function App(){
     if(!stable) tasks.push({ pts:4, id:"stable", act:[] });
     tasks.sort((a,b) => b.pts - a.pts);
     R.score = total; R.verdict = level; R.tasks = tasks.map(x => "+" + x.pts + " " + tk[x.id][0]);
+    track("checker_done", { score: total, level, supported: Boolean(geo && supported) });
     setResult({ level, total, tasks });
     setRunning(false);
     setSpeechKey(level === "green" ? "speechGreen" : level === "yellow" ? "speechYellow" : "speechRed");
@@ -1080,7 +1085,7 @@ function App(){
   return html`<div>
     <div class="toolbar glass">
       <span class="brand">⚡ Antigravity Checker <span style="background:#e8c15a;color:#171a24;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:800;letter-spacing:.06em">BETA</span></span>
-      <select value=${lang} onChange=${e => setLang(e.target.value)} aria-label="Language">
+      <select value=${lang} onChange=${e => { setLang(e.target.value); track("checker_lang_change", { lang: e.target.value }); }} aria-label="Language">
         ${LANGS.map(([c, name]) => html`<option value=${c}>${name}</option>`)}
       </select>
       <button onClick=${() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Theme">${theme === "dark" ? "☀️" : "🌙"}</button>
