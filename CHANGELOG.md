@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.7.1] - 2026-12-20
+
+### 🔌 Live VPN/TUN Detection & Smart Proxy Improvements
+- **Zero-Restart Live Proxy & VPN Detection (`pkg/patcher/asar_multi_account.go`):** Rewrote `parseProxyTarget()` to run asynchronously on every panel open and `Ping` click instead of trusting stale launch-time `--proxy-server` flags.
+  - Detects active OS-level TUN/VPN default routes live across **Linux** (`ip route get 1.1.1.1` / `tun_flags`), **macOS** (`route -n get default`), and **Windows** (`Get-NetRoute` / `Get-NetAdapter`).
+  - Displays clean, untruncated VPN names (e.g. `Roozaneh · 523ms`, `WireGuard`, `TUN`) and the owning process name for local proxy ports (e.g. `sing-box :20808`).
+  - Probes direct TLS reachability to `generativelanguage.googleapis.com` when operating in TUN/Direct mode.
+- **Cross-Platform Launcher TUN Awareness (`pkg/proxy/launcher.go`):** Added kernel/routing-table TUN & virtual VPN detection for Linux, macOS, and Windows launchers. Clears stale proxy environment variables when TUN is active or no local proxy is listening instead of locking onto a dead `127.0.0.1:10808` port.
+- **Loopback Port Priority (`pkg/proxy/detector.go`, `pkg/patcher/wsl.go`, `pkg/quota/quota.go`):** Added port `20808` (HTTP) as the first scanned loopback candidate across proxy detection, WSL bridge, and quota fetching.
+
+### 🔒 Scoped Email Privacy Masking
+- **Fixed Global DOM Mutation Bug (`pkg/patcher/asar_multi_account.go`):** Removed the global `applySidebarEmailMask()` `TreeWalker` and `document.body` `MutationObserver` that previously masked emails and nearby text across chats and degraded performance.
+- **Default Off & Strictly Scoped:** Changed `maskEmailsEnabled` default to `false` (persisted only when toggled manually via `localStorage`), scoped strictly to `#ag-cleaner-panel` and `#ag-cleaner-acc-popover`.
+
+### 🌐 Website, Checker Beta & SEO/GEO Updates
+- **Connection Snapshot & RTL Fix (`website/check-beta.html`):** Added a live glassmorphic **Connection Snapshot** card showing country flag, IPv4/IPv6 with copy button, ISP/ASN & residential/datacenter badge, IP vs. device timezone offset comparison, local + public STUN WebRTC leak detection, DNS (DoH) timings, and ping min/max/jitter. Fixed `#seo-static` RTL/Persian rendering with `Vazirmatn` font while preserving English crawlable HTML source.
+- **Quiet A-bot Companion (`website/abot.js`):** Converted A-bot to a calm `56×56px` docked corner icon (no auto-popups, no pulsing `!` badge, no scroll nudges, no roaming over buttons, and no bottom bar).
+- **SEO, GEO & Analytics (`PR #66`, `website/`):** Added `website/agent.md`, refreshed `sitemap.xml` (12 indexable URLs including `guide.html` and `check-beta.html`), updated `llms.txt`, added JSON-LD schemas (`BreadcrumbList`, `WebPage`, `SoftwareApplication`) and OG/Twitter cards, set `noindex` on `welcome.html`, fixed `Disallow:` scoping in `robots.txt`, and installed Umami Analytics across all 12 sitemap pages with custom checker events (`checker_run`, `checker_done`, `checker_copy`, `checker_lang_change`).
+
+---
+
 ## [5.6.0] - 2026-12-13
 
 ### 🚀 Adaptive Go `.gopclntab` `free-tier` Bypass (`Antigravity 2.40.0+`), Remote SSH & Auto-Repair Scheduler

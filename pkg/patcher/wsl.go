@@ -225,6 +225,7 @@ func DetectActiveLocalPort() (int, string) {
 		port   int
 		scheme string
 	}{
+		{20808, "http"},
 		{10808, "socks5"},
 		{2080, "socks5"},
 		{7890, "socks5"},

@@ -264,27 +264,176 @@ func buildMultiAccountMainScript(cleanerExecPath string) string {
       return spawnDetachedCleanerAndRelaunch(['account', 'logout', '--force'], 'add-account');
     });
 
-    function parseProxyTarget() {
-      let proxyHost = '127.0.0.1';
-      let proxyPort = 10808;
+    function formatVpnName(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return 'VPN';
+      const cleaned = s.replace(/\d+$/, '').replace(/[-_]+/g, ' ').trim();
+      if (!cleaned) return s;
+      const lower = cleaned.toLowerCase();
+      if (lower === 'wg') return 'WireGuard';
+      if (lower === 'tun' || lower === 'utun' || lower === 'ppp') return 'TUN';
+      return cleaned.replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+    }
+
+    function probeTcpOpen(host, port, timeoutMs) {
+      const net = require('net');
+      return new Promise((resolve) => {
+        const sock = net.createConnection({ host, port });
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          try { sock.destroy(); } catch (_) {}
+          resolve(ok);
+        };
+        sock.setTimeout(timeoutMs || 350);
+        sock.once('connect', () => done(true));
+        sock.once('timeout', () => done(false));
+        sock.once('error', () => done(false));
+      });
+    }
+
+    function detectPortOwnerName(port) {
+      try {
+        const { execFileSync } = require('child_process');
+        if (process.platform === 'linux') {
+          try {
+            const out = execFileSync('ss', ['-ltnp', 'sport = :' + port], { encoding: 'utf8', timeout: 800, stdio: ['ignore', 'pipe', 'ignore'] });
+            const m = out.match(/users:\(\("([^"]+)"/);
+            if (m && m[1]) return m[1];
+          } catch (_) {}
+        } else if (process.platform === 'darwin') {
+          try {
+            const out = execFileSync('lsof', ['-nP', '-iTCP:' + port, '-sTCP:LISTEN', '-F', 'c'], { encoding: 'utf8', timeout: 800, stdio: ['ignore', 'pipe', 'ignore'] });
+            const line = out.split('\n').find((l) => l.startsWith('c'));
+            if (line && line.length > 1) return line.slice(1).trim();
+          } catch (_) {}
+        } else if (process.platform === 'win32') {
+          try {
+            const ps = "$c=Get-NetTCPConnection -State Listen -LocalPort " + port + " -ErrorAction SilentlyContinue | Select-Object -First 1; if($c){(Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue).ProcessName}";
+            const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8', timeout: 1500, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+            if (out) return out;
+          } catch (_) {}
+        }
+      } catch (_) {}
+      return '';
+    }
+
+    function detectActiveTunLabel() {
+      try {
+        const { execFileSync } = require('child_process');
+        if (process.platform === 'linux') {
+          // Priority 1: Check actual default route interface first (accurate even with split-tunnel VPNs)
+          try {
+            const routeOut = execFileSync('ip', ['-o', 'route', 'get', '1.1.1.1'], { encoding: 'utf8', timeout: 800, stdio: ['ignore', 'pipe', 'ignore'] });
+            const m = routeOut.match(/\bdev\s+(\S+)/);
+            if (m && m[1] && m[1] !== 'lo') {
+              const iface = m[1];
+              const isVirtual = !fs.existsSync('/sys/class/net/' + iface + '/device');
+              const isTun = fs.existsSync('/sys/class/net/' + iface + '/tun_flags');
+              if (isVirtual || isTun) return formatVpnName(iface);
+            }
+          } catch (_) {}
+          // Fallback: any non-down tun_flags device
+          if (fs.existsSync('/sys/class/net')) {
+            const ifaces = fs.readdirSync('/sys/class/net');
+            for (const iface of ifaces) {
+              if (iface === 'lo') continue;
+              if (fs.existsSync('/sys/class/net/' + iface + '/tun_flags')) {
+                let state = '';
+                try { state = fs.readFileSync('/sys/class/net/' + iface + '/operstate', 'utf8').trim(); } catch (_) {}
+                if (state !== 'down') return formatVpnName(iface);
+              }
+            }
+          }
+        } else if (process.platform === 'darwin') {
+          try {
+            const out = execFileSync('route', ['-n', 'get', 'default'], { encoding: 'utf8', timeout: 800, stdio: ['ignore', 'pipe', 'ignore'] });
+            const m = out.match(/interface:\s*(\S+)/i);
+            if (m && m[1] && /^(utun|tun|wg|ppp)/i.test(m[1])) return formatVpnName(m[1]);
+          } catch (_) {}
+        } else if (process.platform === 'win32') {
+          try {
+            const ps = "$r=Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric,InterfaceMetric | Select-Object -First 1; if($r){$a=Get-NetAdapter -InterfaceIndex $r.InterfaceIndex -ErrorAction SilentlyContinue; if($a -and $a.Status -eq 'Up' -and ($a.Virtual -eq $true -or $a.HardwareInterface -eq $false)){$a.InterfaceDescription}}";
+            const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8', timeout: 1800, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+            if (out) return out;
+          } catch (_) {}
+        }
+      } catch (_) {}
+      return '';
+    }
+
+    async function parseProxyTarget() {
+      // 1. Live OS-level TUN/VPN detection (works instantly when switching VPN clients, no restart needed)
+      const tunLabel = detectActiveTunLabel();
+      if (tunLabel) {
+        return { direct: true, proxyHost: 'generativelanguage.googleapis.com', proxyPort: 443, label: tunLabel };
+      }
+
+      // 2. Live scan of launch-time proxy arg (only if still alive) + common local proxy ports
+      const candidates = [];
+      const seen = new Set();
+      const pushCand = (host, port) => {
+        const key = host + ':' + port;
+        if (!port || seen.has(key)) return;
+        seen.add(key);
+        candidates.push({ host, port });
+      };
       try {
         const proxyArg = process.argv.find((a) => a.startsWith('--proxy-server='));
         const rawProxy = proxyArg ? proxyArg.split('=')[1] : (process.env.HTTPS_PROXY || process.env.ALL_PROXY || '');
         const m = rawProxy.match(/([0-9a-zA-Z.-]+):(\d+)/);
-        if (m) {
-          proxyHost = m[1];
-          proxyPort = Number(m[2]) || 10808;
-        }
+        if (m) pushCand(m[1], Number(m[2]));
       } catch (_) {}
-      return { proxyHost, proxyPort };
+      for (const p of [20808, 10808, 7890, 2080, 10809, 2081, 1080]) pushCand('127.0.0.1', p);
+
+      for (const c of candidates) {
+        if (await probeTcpOpen(c.host, c.port, 300)) {
+          const owner = detectPortOwnerName(c.port);
+          const addr = c.host + ':' + c.port;
+          return {
+            direct: false,
+            proxyHost: c.host,
+            proxyPort: c.port,
+            label: owner ? (owner + ' :' + c.port) : addr,
+          };
+        }
+      }
+
+      // 3. Fallback: direct reachability probe
+      return { direct: true, proxyHost: 'generativelanguage.googleapis.com', proxyPort: 443, label: 'Direct' };
     }
 
-    function probeProxyPing(proxyHost, proxyPort) {
+    function probeProxyPing(target) {
       const net = require('net');
       const tls = require('tls');
       const started = Date.now();
       return new Promise((resolve) => {
-        const sock = net.createConnection({ host: proxyHost, port: proxyPort });
+        if (target.direct) {
+          let settled = false;
+          let tlsSock = null;
+          const done = (ok, tunnelOk) => {
+            if (settled) return;
+            settled = true;
+            const ms = Date.now() - started;
+            try { if (tlsSock) tlsSock.destroy(); } catch (_) {}
+            resolve({ ok, tunnelOk, ms });
+          };
+          try {
+            tlsSock = tls.connect({ host: 'generativelanguage.googleapis.com', port: 443, servername: 'generativelanguage.googleapis.com', rejectUnauthorized: false });
+            tlsSock.setTimeout(4000);
+            tlsSock.once('secureConnect', () => {
+              try {
+                tlsSock.write('HEAD / HTTP/1.1\r\nHost: generativelanguage.googleapis.com\r\nConnection: close\r\n\r\n');
+              } catch (_) { done(true, false); }
+            });
+            tlsSock.once('data', () => done(true, true));
+            tlsSock.on('timeout', () => done(false, false));
+            tlsSock.on('error', () => done(false, false));
+          } catch (_) { done(false, false); }
+          return;
+        }
+        const sock = net.createConnection({ host: target.proxyHost, port: target.proxyPort });
         let settled = false;
         let tlsSock = null;
         const done = (ok, tunnelOk) => {
@@ -336,10 +485,10 @@ func buildMultiAccountMainScript(cleanerExecPath string) string {
     }
 
     ipcMain.handle('cleaner:ping-proxy', async () => {
-      const { proxyHost, proxyPort } = parseProxyTarget();
-      const res = await probeProxyPing(proxyHost, proxyPort);
+      const target = await parseProxyTarget();
+      const res = await probeProxyPing(target);
       return {
-        proxyLabel: proxyHost + ':' + proxyPort,
+        proxyLabel: target.label,
         proxyOk: res.ok,
         tunnelOk: res.tunnelOk,
         pingMs: res.ms,
@@ -373,14 +522,14 @@ func buildMultiAccountMainScript(cleanerExecPath string) string {
         }
       } catch (_) {}
 
-      const { proxyHost, proxyPort } = parseProxyTarget();
-      const ping = await probeProxyPing(proxyHost, proxyPort);
+      const target = await parseProxyTarget();
+      const ping = await probeProxyPing(target);
 
       return {
         corePatched,
         enterpriseActive,
         antiUpdate,
-        proxyLabel: proxyHost + ':' + proxyPort,
+        proxyLabel: target.label,
         proxyOk: ping.ok,
         tunnelOk: ping.tunnelOk,
         pingMs: ping.ms,
@@ -427,14 +576,12 @@ func buildMultiAccountPreloadScript() string {
     const { ipcRenderer } = require('electron');
     if (!ipcRenderer || typeof window === 'undefined' || typeof document === 'undefined') return;
 
-    const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-    const MASKED_EMAIL_RE = /[a-zA-Z0-9._%+*-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
     let cachedActiveEmail = '';
     let popoverEl = null;
-    let maskEmailsEnabled = true;
+    let maskEmailsEnabled = false;
     try {
       const savedMask = window.localStorage && window.localStorage.getItem('ag_cleaner_mask_emails');
-      if (savedMask === '0') maskEmailsEnabled = false;
+      if (savedMask === '1') maskEmailsEnabled = true;
     } catch (_) {}
 
     function maskEmail(email) {
@@ -446,68 +593,6 @@ func buildMultiAccountPreloadScript() string {
       if (local.length <= 2) return local[0] + '***' + domain;
       if (local.length <= 4) return local.slice(0, 2) + '***' + domain;
       return local.slice(0, 2) + '***' + local.slice(-1) + domain;
-    }
-
-    function maskName(name) {
-      if (!name || !maskEmailsEnabled) return name;
-      const t = name.trim();
-      if (t.length <= 1 || t.includes('***')) return name;
-      if (t.length <= 3) return t[0] + '***';
-      return t.slice(0, 2) + '***' + t.slice(-1);
-    }
-
-    function applySidebarEmailMask() {
-      if (!document.body) return;
-      try {
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
-        let node;
-        const emailParents = [];
-        while ((node = walker.nextNode())) {
-          if (node.parentElement && (node.parentElement.closest('#ag-cleaner-acc-popover') || node.parentElement.closest('#ag-cleaner-panel'))) continue;
-          if (maskEmailsEnabled) {
-            const txt = node.nodeValue || '';
-            if ((EMAIL_RE.test(txt) || MASKED_EMAIL_RE.test(txt)) && node.parentElement) {
-              emailParents.push(node.parentElement);
-            }
-            if (EMAIL_RE.test(txt) && !txt.includes('***')) {
-              node._agOrigEmailText = txt;
-              node.nodeValue = txt.replace(new RegExp(EMAIL_RE.source, 'g'), (m) => maskEmail(m));
-            }
-          } else if (node._agOrigEmailText) {
-            node.nodeValue = node._agOrigEmailText;
-            delete node._agOrigEmailText;
-          }
-        }
-        if (maskEmailsEnabled) {
-          for (const ep of emailParents) {
-            const card = ep.parentElement;
-            if (!card) continue;
-            const w2 = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null);
-            let n2;
-            while ((n2 = w2.nextNode())) {
-              const t2 = (n2.nodeValue || '').trim();
-              if (t2.length > 1 && t2.length < 60 && !t2.includes('***') && !MASKED_EMAIL_RE.test(t2)) {
-                n2._agOrigEmailText = n2.nodeValue;
-                n2.nodeValue = maskName(t2);
-              }
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    if (typeof MutationObserver === 'function') {
-      const maskObs = new MutationObserver(() => {
-        if (maskEmailsEnabled) applySidebarEmailMask();
-      });
-      const startMaskObs = () => {
-        if (document.body) {
-          applySidebarEmailMask();
-          maskObs.observe(document.body, { childList: true, subtree: true, characterData: true });
-        }
-      };
-      if (document.body) startMaskObs();
-      else window.addEventListener('DOMContentLoaded', startMaskObs);
     }
 
     function refreshActiveEmail() {
@@ -946,7 +1031,6 @@ func buildMultiAccountPreloadScript() string {
           e.stopPropagation();
           maskEmailsEnabled = !maskEmailsEnabled;
           try { window.localStorage && window.localStorage.setItem('ag_cleaner_mask_emails', maskEmailsEnabled ? '1' : '0'); } catch (_) {}
-          applySidebarEmailMask();
           loadAndDraw('');
         });
         hdr.querySelector('.ag-acc-close').addEventListener('click', (e) => { e.stopPropagation(); closePopover(); });

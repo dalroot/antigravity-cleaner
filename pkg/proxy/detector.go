@@ -187,7 +187,7 @@ func ProbeProxyPort(host string, port int, timeout time.Duration) (ProxyEndpoint
 }
 
 // Candidate loopback ports commonly scanned for active clients
-var probeCandidatePorts = []int{10808, 7890, 2080, 10809, 2081, 1080, 8888, 8080}
+var probeCandidatePorts = []int{20808, 10808, 7890, 2080, 10809, 2081, 1080, 8888, 8080}
 
 // DetectActiveProxies scans loopback ports and environment variables using active RFC handshakes
 func DetectActiveProxies() []ProxyEndpoint {

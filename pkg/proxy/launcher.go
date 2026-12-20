@@ -416,31 +416,52 @@ if [ -L "$LOCK_FILE" ]; then
     fi
 fi
 
-# 2. Dynamic proxy port detection with active protocol handshake
-CANDIDATES=("10808" "7890" "2080" "10809" "2081" "1080")
-ACTIVE_PORT=""
-IS_HTTP="0"
-
-for port in "${CANDIDATES[@]}"; do
-    if exec 3<>/dev/tcp/127.0.0.1/$port 2>/dev/null; then
-        ACTIVE_PORT="$port"
-        printf "CONNECT cloudcode-pa.googleapis.com:443 HTTP/1.1\r\nHost: cloudcode-pa.googleapis.com:443\r\n\r\n" >&3
-        read -t 0.3 -u 3 resp || true
-        exec 3>&- 2>/dev/null || true
-        if [[ "$resp" == HTTP/*200* ]] || [[ "$resp" == HTTP/* ]]; then
-            IS_HTTP="1"
-        fi
+# 2. Smart TUN / Virtual VPN Detection (Priority 1 — kernel-level, zero hardcoded vendor names)
+TUN_ACTIVE="0"
+for iface_path in /sys/class/net/*; do
+    iface="$(basename "$iface_path")"
+    [ "$iface" = "lo" ] && continue
+    state="$(cat "$iface_path/operstate" 2>/dev/null)"
+    # Any active Linux TUN/TAP device exposes /sys/class/net/<iface>/tun_flags regardless of its name
+    if [ -e "$iface_path/tun_flags" ] && [ "$state" != "down" ]; then
+        TUN_ACTIVE="1"
         break
     fi
 done
-
-# 3. Resilient fallback: Never abort or lock out the user!
-if [ -z "$ACTIVE_PORT" ]; then
-    ACTIVE_PORT="10808"
-    IS_HTTP="1"
-    if command -v notify-send >/dev/null 2>&1; then
-        notify-send "Antigravity" "⚠️ پروکسی فعالی شناسایی نشد؛ در حال استفاده از پورت پیش‌فرض 10808..." -i dialog-warning -t 3000 &
+# Also detect WireGuard / Point-to-Point VPNs where the default route leaves via a virtual (non-hardware) interface
+if [ "$TUN_ACTIVE" = "0" ] && command -v ip >/dev/null 2>&1; then
+    DEF_IF="$(ip -o route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
+    if [ -n "$DEF_IF" ] && [ ! -e "/sys/class/net/$DEF_IF/device" ] && [ "$DEF_IF" != "lo" ]; then
+        if ip link show "$DEF_IF" 2>/dev/null | grep -q "POINTOPOINT"; then
+            TUN_ACTIVE="1"
+        fi
     fi
+fi
+
+# 3. Dynamic proxy port detection (Priority 2: when TUN is not active)
+CANDIDATES=("20808" "10808" "7890" "2080" "10809" "2081" "1080")
+ACTIVE_PORT=""
+IS_HTTP="0"
+
+if [ "$TUN_ACTIVE" = "0" ]; then
+    for port in "${CANDIDATES[@]}"; do
+        if exec 3<>/dev/tcp/127.0.0.1/$port 2>/dev/null; then
+            ACTIVE_PORT="$port"
+            printf "CONNECT cloudcode-pa.googleapis.com:443 HTTP/1.1\r\nHost: cloudcode-pa.googleapis.com:443\r\n\r\n" >&3
+            read -t 0.3 -u 3 resp || true
+            exec 3>&- 2>/dev/null || true
+            if [[ "$resp" == HTTP/*200* ]] || [[ "$resp" == HTTP/* ]]; then
+                IS_HTTP="1"
+            fi
+            break
+        fi
+    done
+fi
+
+# 4. Smart launch: Use TUN/Direct mode if TUN is active or no local proxy port is listening (never lock onto a dead 10808 port)
+if [ -z "$ACTIVE_PORT" ]; then
+    unset ALL_PROXY all_proxy HTTPS_PROXY https_proxy HTTP_PROXY http_proxy AGY_PROXY_URL
+    exec "$APP_PATH" %s "$@" >/dev/null 2>&1
 fi
 
 if [ "$IS_HTTP" = "1" ]; then
@@ -465,7 +486,7 @@ export no_proxy="$NO_PROXY"
 # Pass proxy without quotes to Chromium (Chromium does not support socks5h)
 # Redirect stdout/stderr to /dev/null to prevent electron-log write EIO broken-pipe popups
 exec "$APP_PATH" --proxy-server="$CHROMIUM_PROXY" --proxy-bypass-list="localhost;127.0.0.1;::1" %s "$@" >/dev/null 2>&1
-`, appPath, strings.Join(AntigravityBypassAndStabilityFlags(), " "))
+`, appPath, strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "))
 
 		_ = os.WriteFile(smartLauncherScript, []byte(scriptContent), 0755)
 
@@ -544,25 +565,33 @@ if [ ! -f "$APP_PATH" ]; then
     APP_PATH="/Applications/Antigravity.app/Contents/MacOS/Electron"
 fi
 
-CANDIDATES=("10808" "7890" "2080" "10809" "2081" "1080")
+# Priority 1: Smart TUN detection (macOS utun default route)
+TUN_ACTIVE="0"
+if route -n get default 2>/dev/null | grep -qiE 'interface:\s*(utun|tun|wg|ppp)'; then
+    TUN_ACTIVE="1"
+fi
+
+CANDIDATES=("20808" "10808" "7890" "2080" "10809" "2081" "1080")
 ACTIVE_PORT=""
 IS_HTTP="0"
-for port in "${CANDIDATES[@]}"; do
-    if exec 3<>/dev/tcp/127.0.0.1/$port 2>/dev/null; then
-        ACTIVE_PORT="$port"
-        printf "CONNECT cloudcode-pa.googleapis.com:443 HTTP/1.1\r\nHost: cloudcode-pa.googleapis.com:443\r\n\r\n" >&3
-        read -t 0.3 -u 3 resp || true
-        exec 3>&- 2>/dev/null || true
-        if [[ "$resp" == HTTP/*200* ]] || [[ "$resp" == HTTP/* ]]; then
-            IS_HTTP="1"
+if [ "$TUN_ACTIVE" = "0" ]; then
+    for port in "${CANDIDATES[@]}"; do
+        if exec 3<>/dev/tcp/127.0.0.1/$port 2>/dev/null; then
+            ACTIVE_PORT="$port"
+            printf "CONNECT cloudcode-pa.googleapis.com:443 HTTP/1.1\r\nHost: cloudcode-pa.googleapis.com:443\r\n\r\n" >&3
+            read -t 0.3 -u 3 resp || true
+            exec 3>&- 2>/dev/null || true
+            if [[ "$resp" == HTTP/*200* ]] || [[ "$resp" == HTTP/* ]]; then
+                IS_HTTP="1"
+            fi
+            break
         fi
-        break
-    fi
-done
+    done
+fi
 
 if [ -z "$ACTIVE_PORT" ]; then
-    ACTIVE_PORT="10808"
-    IS_HTTP="1"
+    unset ALL_PROXY all_proxy HTTPS_PROXY https_proxy HTTP_PROXY http_proxy AGY_PROXY_URL
+    exec "$APP_PATH" %s "$@"
 fi
 
 if [ "$IS_HTTP" = "1" ]; then
@@ -585,7 +614,7 @@ export NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,::1}"
 export no_proxy="$NO_PROXY"
 
 exec "$APP_PATH" --proxy-server="$CHROMIUM_PROXY" --proxy-bypass-list="localhost;127.0.0.1;::1" %s "$@"
-`, appPath, strings.Join(AntigravityBypassAndStabilityFlags(), " "))
+`, appPath, strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "))
 
 		if err := os.WriteFile(cmdPath, []byte(content), 0755); err != nil {
 			return "", err
@@ -661,9 +690,21 @@ if (-not $activeProxy) {
     }
 }
 
-# Priority 3: Scan active local loopback proxy ports
-if (-not $activeProxy) {
-    foreach ($p in 10808, 7890, 2080, 10809, 2081, 1080) {
+# Priority 0: Smart TUN / Virtual VPN detection (OS routing table, zero hardcoded vendor names)
+$tunActive = $false
+try {
+    $defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric, InterfaceMetric | Select-Object -First 1
+    if ($defRoute) {
+        $adp = Get-NetAdapter -InterfaceIndex $defRoute.InterfaceIndex -ErrorAction SilentlyContinue
+        if ($adp -and $adp.Status -eq 'Up' -and ($adp.Virtual -eq $true -or $adp.HardwareInterface -eq $false)) {
+            $tunActive = $true
+        }
+    }
+} catch {}
+
+# Priority 3: Scan active local loopback proxy ports (only when TUN is not active)
+if (-not $tunActive -and -not $activeProxy) {
+    foreach ($p in 20808, 10808, 7890, 2080, 10809, 2081, 1080) {
         $res = Test-ProxyConnect "127.0.0.1" $p
         if ($res.Ok) {
             $activeProxy = "127.0.0.1:${p}"
@@ -671,6 +712,10 @@ if (-not $activeProxy) {
             break
         }
     }
+}
+if ($tunActive) {
+    $activeProxy = ""
+    Remove-Item Env:ALL_PROXY,Env:all_proxy,Env:HTTP_PROXY,Env:http_proxy,Env:HTTPS_PROXY,Env:https_proxy,Env:AGY_PROXY_URL -ErrorAction SilentlyContinue
 }
 
 $argList = @()
