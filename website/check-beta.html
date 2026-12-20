@@ -48,9 +48,31 @@
     radial-gradient(760px 460px at 55% 108%,var(--mesh3),transparent 62%)}
   .wrap{position:relative;max-width:900px;margin:0 auto;padding:26px 18px 56px}
   .glass{background:var(--glass);border:1px solid var(--line);border-radius:24px;backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.22)}
-  .toolbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:999px;position:sticky;top:12px;z-index:5}
-  .toolbar .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:14.5px;margin-inline-end:auto}
-  .toolbar select,.toolbar button{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--glass2);border:1px solid var(--line);border-radius:999px;padding:10px 14px;min-height:44px;cursor:pointer;backdrop-filter:blur(10px)}
+  .toolbar{display:flex;align-items:center;gap:8px;padding:7px 9px;padding-inline-start:14px;border-radius:999px;position:sticky;top:12px;z-index:20}
+  .toolbar .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:14.5px;margin-inline-end:auto;color:var(--ink);text-decoration:none;letter-spacing:-.01em;min-width:0}
+  .toolbar .brand-ic{width:28px;height:28px;border-radius:999px;display:grid;place-items:center;background:var(--spec);color:#fff;flex:none;box-shadow:0 4px 12px rgba(2,132,199,.32)}
+  .toolbar .brand-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toolbar .beta-pill{background:rgba(232,193,90,.2);color:#9a7200;border:1px solid rgba(232,193,90,.48);border-radius:999px;padding:2px 8px;font-size:10px;font-weight:800;letter-spacing:.07em;flex:none}
+  html[data-theme="dark"] .toolbar .beta-pill{color:#f5d57a;background:rgba(232,193,90,.14);border-color:rgba(232,193,90,.35)}
+  .tb-actions{display:flex;align-items:center;gap:6px;flex:none}
+  .lang-wrap{position:relative}
+  .lang-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 11px 0 9px;border-radius:999px;border:1px solid var(--line);background:var(--glass2);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;outline:none;transition:background .18s,border-color .18s,box-shadow .18s}
+  .lang-btn:hover{background:var(--bubble);border-color:rgba(2,132,199,.38)}
+  .lang-btn:focus-visible{box-shadow:0 0 0 3px rgba(14,165,233,.25);border-color:rgba(14,165,233,.6)}
+  .lang-btn .chev{width:14px;height:14px;opacity:.6;transition:transform .2s}
+  .lang-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .lang-flag{width:20px;height:14px;border-radius:3px;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,.22);border:1px solid rgba(128,128,128,.2);flex:none;display:inline-grid;place-items:center;font-size:12px;line-height:1}
+  .lang-menu{position:absolute;top:calc(100% + 8px);inset-inline-end:0;min-width:168px;padding:6px;border-radius:16px;background:var(--bubble);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.24);backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);display:grid;gap:2px;z-index:30}
+  .lang-opt{display:flex;align-items:center;gap:9px;width:100%;border:none;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:8px 10px;border-radius:10px;cursor:pointer;text-align:start;transition:background .15s}
+  .lang-opt:hover{background:var(--glass2)}
+  .lang-opt.active{background:rgba(2,132,199,.12);color:#0284c7}
+  html[data-theme="dark"] .lang-opt.active{background:rgba(56,189,248,.16);color:#38bdf8}
+  .lang-opt .chk-ic{margin-inline-start:auto;width:14px;height:14px}
+  .theme-btn{width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--glass2);color:var(--ink);display:grid;place-items:center;cursor:pointer;outline:none;transition:background .18s,border-color .18s,transform .18s,box-shadow .18s;padding:0;flex:none}
+  .theme-btn:hover{background:var(--bubble);border-color:rgba(2,132,199,.38);transform:translateY(-1px)}
+  .theme-btn:focus-visible{box-shadow:0 0 0 3px rgba(14,165,233,.25);border-color:rgba(14,165,233,.6)}
+  .theme-btn svg{width:17px;height:17px}
+  @media(max-width:480px){.toolbar .brand-name{max-width:135px}.lang-btn .lang-lbl{display:none}.lang-btn{padding:0 9px}}
   header{display:flex;align-items:center;gap:18px;margin-top:26px}
   h1{font-size:clamp(25px,4.8vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1.15}
   h1 .grad{background:var(--spec);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -272,7 +294,16 @@ const SUPPORTED = new Set(["US","GB","DE","FR","NL","ES","IT","SE","NO","DK","FI
 const DC_WORDS = ["hosting","datacenter","data center","cloud","server","vps","vpn","proxy","amazon","google cloud","microsoft azure","digitalocean","linode","vultr","ovh","hetzner","contabo","oracle","alibaba","tencent","leaseweb","m247","datacamp","packethub","tzulo","colocrossing","psychz","cogent","choopa","quadranet","serverius","clouvider","hivelocity","sharktech","servermania","hostwinds","interserver","kamatera","upcloud","scaleway","netcup","ionos","strato","worldstream","nforce","vds","dedicated"];
 const getJSON = async (url, opts) => { const r = await fetch(url, opts); if(!r.ok) throw new Error(r.status); return r.json(); };
 const track = (name, data) => { try { if(window.umami && typeof window.umami.track === "function"){ data ? window.umami.track(name, data) : window.umami.track(name); } } catch(e){} };
-const LANGS = [["en","English"],["fa","فارسی"],["ru","Русский"],["zh","中文"],["ar","العربية"],["es","Español"],["tr","Türkçe"],["ur","اردو"]];
+const LANGS = [
+  ["en","English","gb","🇬🇧"],
+  ["fa","فارسی","ir","🇮🇷"],
+  ["ru","Русский","ru","🇷🇺"],
+  ["zh","中文","cn","🇨🇳"],
+  ["ar","العربية","sa","🇸🇦"],
+  ["es","Español","es","🇪🇸"],
+  ["tr","Türkçe","tr","🇹🇷"],
+  ["ur","اردو","pk","🇵🇰"]
+];
 const RTL = new Set(["fa","ar","ur"]);
 
 const T = {
@@ -791,6 +822,42 @@ function Ring({ score }){
   </div>`;
 }
 
+function LangFlag({ iso, emoji, label }){
+  const [failed, setFailed] = useState(false);
+  if(failed) return html`<span class="lang-flag" aria-hidden="true">${emoji}</span>`;
+  return html`<img class="lang-flag" src=${"https://flagcdn.com/w40/" + iso + ".png"} alt=${label} loading="lazy" width="20" height="14" onError=${() => setFailed(true)}/>`;
+}
+
+function LangMenu({ lang, onSelect }){
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const cur = LANGS.find(x => x[0] === lang) || LANGS[0];
+  useEffect(() => {
+    if(!open) return;
+    const onDoc = e => { if(wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false); };
+    const onKey = e => { if(e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+  return html`<div class="lang-wrap" ref=${wrapRef}>
+    <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded=${open ? "true" : "false"} aria-label="Language" onClick=${() => setOpen(o => !o)}>
+      <${LangFlag} iso=${cur[2]} emoji=${cur[3]} label=${cur[1]}/>
+      <span class="lang-lbl">${cur[1]}</span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    ${open ? html`<div class="lang-menu" role="listbox" aria-label="Select language">
+      ${LANGS.map(([c, name, iso, emoji]) => html`<button type="button" role="option" aria-selected=${c === lang ? "true" : "false"}
+        class=${"lang-opt" + (c === lang ? " active" : "")}
+        onClick=${() => { setOpen(false); if(c !== lang) onSelect(c); }}>
+        <${LangFlag} iso=${iso} emoji=${emoji} label=${name}/>
+        <span>${name}</span>
+        ${c === lang ? html`<svg class="chk-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>` : ""}
+      </button>`)}
+    </div>` : ""}
+  </div>`;
+}
+
 function FlagBadge({ cc, country }){
   const [failed, setFailed] = useState(false);
   const src = flagUrl(cc);
@@ -1083,13 +1150,23 @@ function App(){
   const instSteps = t("osSteps")[os];
 
   return html`<div>
-    <div class="toolbar glass">
-      <span class="brand">⚡ Antigravity Checker <span style="background:#e8c15a;color:#171a24;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:800;letter-spacing:.06em">BETA</span></span>
-      <select value=${lang} onChange=${e => { setLang(e.target.value); track("checker_lang_change", { lang: e.target.value }); }} aria-label="Language">
-        ${LANGS.map(([c, name]) => html`<option value=${c}>${name}</option>`)}
-      </select>
-      <button onClick=${() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Theme">${theme === "dark" ? "☀️" : "🌙"}</button>
-    </div>
+    <nav class="toolbar glass" aria-label="Header">
+      <a class="brand" href="./" title="Antigravity Cleaner">
+        <span class="brand-ic" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+        </span>
+        <span class="brand-name">Antigravity Checker</span>
+        <span class="beta-pill">BETA</span>
+      </a>
+      <div class="tb-actions">
+        <${LangMenu} lang=${lang} onSelect=${c => { setLang(c); track("checker_lang_change", { lang: c }); }}/>
+        <button type="button" class="theme-btn" onClick=${() => setTheme(theme === "dark" ? "light" : "dark")} aria-label=${theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title=${theme === "dark" ? "Light mode" : "Dark mode"}>
+          ${theme === "dark"
+            ? html`<svg viewBox="0 0 24 24" fill="none" stroke="#f5d57a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
+            : html`<svg viewBox="0 0 24 24" fill="#d97706" stroke="#d97706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`}
+        </button>
+      </div>
+    </nav>
 
     <header>
       <div class="mascot-wrap" onClick=${() => { setMood("happy"); setTimeout(() => setMood("idle"), 1800); }} title="A-bot">
