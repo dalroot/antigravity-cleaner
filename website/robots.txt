@@ -28,6 +28,29 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
+# AI search crawlers (these feed AI answers and citations — explicitly allowed)
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Meta-ExternalAgent
+Allow: /
+
+User-agent: Amazonbot
+Allow: /
+
+# AI fetch agents (user-triggered page fetches by assistants)
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
 # LLM Standard documentation file
 # https://llmstxt.org/
 LLM-txt: https://dalroot.github.io/antigravity-cleaner/llms.txt

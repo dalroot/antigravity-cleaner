@@ -5,7 +5,7 @@
   <!-- Home Page (Master Landing & Documentation) -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/</loc>
-    <lastmod>2026-10-29</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -13,7 +13,7 @@
   <!-- Diagnostics & Error Clinic (Cornerstone Troubleshooting) -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/troubleshooting.html</loc>
-    <lastmod>2026-10-29</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
@@ -21,7 +21,7 @@
   <!-- FAQ & Security Knowledge Base -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/faq.html</loc>
-    <lastmod>2026-10-29</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
@@ -29,7 +29,7 @@
   <!-- Security, Zero-Telemetry & Supply-Chain Audit (English) -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/security.html</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.92</priority>
   </url>
@@ -37,7 +37,7 @@
   <!-- Security, Anti-Ban & Supply-Chain Audit (Persian) -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/security-fa.html</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.92</priority>
   </url>
@@ -45,7 +45,7 @@
   <!-- Technical Guides & Blog Hub -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/blog.html</loc>
-    <lastmod>2026-10-29</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -53,7 +53,7 @@
   <!-- Article 1: Error 403 Forbidden & Region Lock (English) -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/blog-google-antigravity-403-region-lock.html</loc>
-    <lastmod>2026-10-29</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -61,7 +61,7 @@
   <!-- Article 2: Configure V2Ray, Clash & SOCKS5 without TUN Mode (English) -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/blog-antigravity-no-tun-proxy-guide.html</loc>
-    <lastmod>2026-10-29</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -69,7 +69,7 @@
   <!-- Article 3: Iranian Developer Guide (Farsi) -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/blog-google-antigravity-iran-403-farsi.html</loc>
-    <lastmod>2026-10-29</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.90</priority>
   </url>
@@ -77,9 +77,26 @@
   <!-- Article 4: Russian Developer Guide (Russian) -->
   <url>
     <loc>https://dalroot.github.io/antigravity-cleaner/blog-google-antigravity-russia-403.html</loc>
-    <lastmod>2026-10-29</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.90</priority>
   </url>
 
+
+  <!-- Guide & FAQ -->
+  <url>
+    <loc>https://dalroot.github.io/antigravity-cleaner/guide.html</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+
+  <!-- Antigravity Checker (Beta) -->
+  <url>
+    <loc>https://dalroot.github.io/antigravity-cleaner/check-beta.html</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.80</priority>
+  </url>
 </urlset>
