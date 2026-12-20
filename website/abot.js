@@ -179,11 +179,12 @@ function init(){
   function showBar(html, buttons, autoHide){
     bar.innerHTML = '<p>'+html+'</p><div class="row">'+buttons+'</div>';
     bar.classList.add("show");
+    document.body.style.paddingBottom = "190px";
     bar.querySelectorAll("button.pri").forEach(function(b){ b.style.cssText += ";background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none"; });
     clearTimeout(barTimer);
     if(autoHide) barTimer = setTimeout(hideBar, autoHide);
   }
-  function hideBar(){ bar.classList.remove("show"); }
+  function hideBar(){ bar.classList.remove("show"); document.body.style.paddingBottom = ""; }
   var mouth = root.querySelector(".mouth"), pupils = root.querySelector(".pupils");
   var BW = 76, BH = 76;
   var pos = { x: 0, y: 0 }, tourIdx = -1, hl = null, flying = false, lastReact = 0;
@@ -268,9 +269,11 @@ function init(){
       tourIdx = -1; hideBar();
       flyHome(function(){
         mood("happy");
-        card.innerHTML = '<button class="x" aria-label="'+t.close+'">×</button><p>🎉 '+t.done+'! '+t.tips[PK]+'</p>'
-          + '<div class="row"><button class="pri" style="background:linear-gradient(92deg,#1d4ed8,#0284c7 55%,#0891b2);color:#fff;border:none" data-a="ask">'+t.ask+'</button><button data-a="guide">'+t.guide+'</button></div>';
-        bind(); open(); setTimeout(function(){ mood("idle"); }, 2000);
+        showBar('🎉 '+t.done+'! '+t.tips[PK],
+          '<button class="pri" data-a="ask">'+t.ask+'</button><button data-a="guide">'+t.guide+'</button>', 8000);
+        bar.querySelector("[data-a=ask]").onclick = function(){ hideBar(); showChat(); };
+        bar.querySelector("[data-a=guide]").onclick = function(){ hideBar(); tourStep(0); };
+        setTimeout(function(){ mood("idle"); }, 2000);
       });
       return;
     }
