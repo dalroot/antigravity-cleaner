@@ -117,10 +117,13 @@ func CheckLatestRelease(currentVersion string) (*GitHubRelease, bool, error) {
 	return &release, hasUpdate, nil
 }
 
-// isNewerVersion returns true if latest is strictly newer than current
+// isNewerVersion returns true if latest is strictly newer than current (SemVer-aware).
 func isNewerVersion(latest, current string) bool {
-	lParts := strings.Split(latest, ".")
-	cParts := strings.Split(current, ".")
+	lCore, lPre := splitVersion(latest)
+	cCore, cPre := splitVersion(current)
+
+	lParts := strings.Split(lCore, ".")
+	cParts := strings.Split(cCore, ".")
 
 	for i := 0; i < len(lParts) && i < len(cParts); i++ {
 		var l, c int
@@ -133,7 +136,82 @@ func isNewerVersion(latest, current string) bool {
 			return false
 		}
 	}
-	return len(lParts) > len(cParts)
+	if len(lParts) != len(cParts) {
+		return len(lParts) > len(cParts)
+	}
+
+	// Core versions are equal: a stable release is newer than a prerelease.
+	if lPre == cPre {
+		return false
+	}
+	if lPre == "" {
+		return true
+	}
+	if cPre == "" {
+		return false
+	}
+	return comparePrerelease(lPre, cPre) > 0
+}
+
+func splitVersion(v string) (core, pre string) {
+	if i := strings.IndexByte(v, '+'); i >= 0 {
+		v = v[:i]
+	}
+	if i := strings.IndexByte(v, '-'); i >= 0 {
+		return v[:i], v[i+1:]
+	}
+	return v, ""
+}
+
+func comparePrerelease(a, b string) int {
+	aParts := strings.Split(a, ".")
+	bParts := strings.Split(b, ".")
+	for i := 0; i < len(aParts) && i < len(bParts); i++ {
+		ap, bp := aParts[i], bParts[i]
+		if ap == bp {
+			continue
+		}
+		an, aNum := parseAllDigits(ap)
+		bn, bNum := parseAllDigits(bp)
+		switch {
+		case aNum && bNum:
+			if an < bn {
+				return -1
+			}
+			return 1
+		case aNum != bNum:
+			if aNum {
+				return -1
+			}
+			return 1
+		default:
+			if ap < bp {
+				return -1
+			}
+			return 1
+		}
+	}
+	if len(aParts) < len(bParts) {
+		return -1
+	}
+	if len(aParts) > len(bParts) {
+		return 1
+	}
+	return 0
+}
+
+func parseAllDigits(s string) (int, bool) {
+	if s == "" {
+		return 0, false
+	}
+	n := 0
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return 0, false
+		}
+		n = n*10 + int(s[i]-'0')
+	}
+	return n, true
 }
 
 // DownloadAndSelfUpdate replaces the current running binary with the latest release

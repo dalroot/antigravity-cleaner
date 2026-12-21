@@ -167,3 +167,44 @@ func TestPatchSingleLanguageServer_RespectsAdvisoryLock(t *testing.T) {
 		t.Fatalf("unexpected message: %s", msg)
 	}
 }
+
+func TestPatchSingleLanguageServer_X64Disp32(t *testing.T) {
+	tmpDir := t.TempDir()
+	binPath := filepath.Join(tmpDir, "language_server")
+
+	buf := make([]byte, 8192)
+	// Antigravity 2.42+ disp32 gate sequence from authclient.(*PersonalAuthValidator).Validate
+	sig := []byte{
+		0x80, 0x78, 0x08, 0x00, 0x74, 0x47,
+		0x48, 0x8b, 0x94, 0x24, 0x88, 0x00, 0x00, 0x00,
+		0x48, 0x89, 0x50, 0x60,
+	}
+	copy(buf[256:], sig)
+	if err := os.WriteFile(binPath, buf, 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	msg, err := PatchSingleLanguageServer(binPath)
+	if err != nil {
+		t.Fatalf("PatchSingleLanguageServer(disp32) failed: %v", err)
+	}
+	if !strings.Contains(msg, "disp32") {
+		t.Fatalf("expected disp32 gate to be applied, got: %s", msg)
+	}
+	if strings.Contains(msg, "WARN") {
+		t.Fatalf("did not expect warning when disp32 auth gate matched, got: %s", msg)
+	}
+
+	if status := CheckLanguageServerStatus(binPath); !strings.Contains(status, "disp32") {
+		t.Fatalf("expected CheckLanguageServerStatus to report disp32, got: %s", status)
+	}
+
+	// Second run must be idempotent
+	msg2, err := PatchSingleLanguageServer(binPath)
+	if err != nil {
+		t.Fatalf("second PatchSingleLanguageServer(disp32) failed: %v", err)
+	}
+	if !strings.Contains(msg2, "Already patched") {
+		t.Fatalf("expected idempotent Already patched message, got: %s", msg2)
+	}
+}
