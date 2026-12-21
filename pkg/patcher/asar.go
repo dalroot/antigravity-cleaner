@@ -273,7 +273,10 @@ func SyncAsarIntegrity(asarPath string) error {
 		if err != nil {
 			return err
 		}
-		return syncMacOSInfoPlistAsarIntegrity(plistPath, sha256Hex)
+		if err := syncMacOSInfoPlistAsarIntegrity(plistPath, sha256Hex); err != nil {
+			return err
+		}
+		return ResignDarwinAppBundle(plistPath)
 	default:
 		return nil
 	}

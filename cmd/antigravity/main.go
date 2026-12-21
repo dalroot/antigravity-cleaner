@@ -32,6 +32,7 @@ func init() {
 }
 
 func main() {
+	ui.EnableVirtualTerminal()
 	if len(os.Args) > 1 {
 		handleSubcommand(os.Args[1], os.Args[2:])
 		return
@@ -532,11 +533,19 @@ func runQuickAutoFix() {
 	}
 
 	if res, err := patcher.PatchAsarZeroLog(""); err != nil {
-		ui.PrintStatus("INFO", "Zero-Log ASAR", "Antigravity Standalone (app.asar optional)")
+		if strings.Contains(err.Error(), "not found") {
+			ui.PrintStatus("INFO", "Zero-Log ASAR", "Antigravity Standalone (app.asar optional)")
+		} else {
+			ui.PrintStatus("WARN", "Zero-Log ASAR", fmt.Sprintf("%v (close Antigravity completely and retry)", err))
+		}
 	} else {
 		ui.PrintStatus("OK", "Zero-Log ASAR", res)
 	}
-	if res, err := patcher.PatchAsarMultiAccount(""); err == nil {
+	if res, err := patcher.PatchAsarMultiAccount(""); err != nil {
+		if !strings.Contains(err.Error(), "not found") {
+			ui.PrintStatus("WARN", "In-App Account Switcher", fmt.Sprintf("%v (close Antigravity completely and retry)", err))
+		}
+	} else {
 		ui.PrintStatus("OK", "In-App Account Switcher", res)
 	}
 

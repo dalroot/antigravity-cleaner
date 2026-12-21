@@ -27,7 +27,7 @@ func AnalyzeBinaryFile(binPath string) (string, error) {
 	lines = append(lines, fmt.Sprintf("Target: %s (%d bytes)", binPath, len(data)))
 
 	// 1. Legacy byte-pattern gates
-	for _, g := range []BinaryGate{managerGateX64, managerGateARM64, cliGateX64, cliGateARM64} {
+	for _, g := range []BinaryGate{managerGateX64, managerGateX64Disp32, managerGateARM64, cliGateX64, cliGateARM64} {
 		if idx := g.Patched.Find(data); idx != -1 {
 			lines = append(lines, fmt.Sprintf("  [patched]   %s @ 0x%x", g.Name, idx))
 		} else if idx := g.Unpatched.Find(data); idx != -1 {
