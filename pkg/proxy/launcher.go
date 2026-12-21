@@ -72,15 +72,23 @@ func FindAllAntigravityExecutables() []AppTarget {
 
 	// 2. Linux checks
 	if runtime.GOOS == "linux" {
-		// Antigravity 2.0
+		// Antigravity 2.0 (2.42+ Linux tarball uses antigravity-app)
+		add("Antigravity", filepath.Join(home, "Applications", "Antigravity", "antigravity-app"), false)
 		add("Antigravity", filepath.Join(home, "Applications", "Antigravity", "antigravity"), false)
+		add("Antigravity", filepath.Join(home, "Applications", "antigravity", "antigravity-app"), false)
 		add("Antigravity", filepath.Join(home, "Applications", "antigravity", "antigravity"), false)
+		add("Antigravity", filepath.Join(home, "Applications", "Antigravity-x64", "antigravity-app"), false)
 		add("Antigravity", filepath.Join(home, "Applications", "Antigravity-x64", "antigravity"), false)
 		add("Antigravity", "/usr/share/antigravity/bin/antigravity", false)
+		add("Antigravity", "/usr/share/antigravity/antigravity-app", false)
 		add("Antigravity", "/usr/share/antigravity/antigravity", false)
+		add("Antigravity", "/opt/antigravity/antigravity-app", false)
 		add("Antigravity", "/opt/antigravity/antigravity", false)
+		add("Antigravity", "/opt/Antigravity/antigravity-app", false)
 		add("Antigravity", "/opt/Antigravity/antigravity", false)
+		add("Antigravity", "/usr/local/bin/antigravity-app", false)
 		add("Antigravity", "/usr/local/bin/antigravity", false)
+		add("Antigravity", "/usr/bin/antigravity-app", false)
 		add("Antigravity", "/usr/bin/antigravity", false)
 
 		// Antigravity IDE
@@ -97,7 +105,7 @@ func FindAllAntigravityExecutables() []AppTarget {
 	}
 
 	// 4. Dynamic PATH discovery
-	for _, name := range []string{"antigravity", "antigravity.exe"} {
+	for _, name := range []string{"antigravity-app", "antigravity", "antigravity.exe"} {
 		if path, err := exec.LookPath(name); err == nil && path != "" {
 			add("Antigravity", path, false)
 		}
@@ -515,6 +523,11 @@ exec "$APP_PATH" --proxy-server="$CHROMIUM_PROXY" --proxy-bypass-list="localhost
 			EnsureDefaultIcon(hicolorIcon)
 		}
 
+		wmClass := "antigravity"
+		if strings.EqualFold(filepath.Base(appPath), "antigravity-app") {
+			wmClass = "antigravity-app"
+		}
+
 		// 3. Create single Antigravity IDE Desktop Launcher
 		appMenuPath := filepath.Join(desktopAppDir, "antigravity.desktop")
 		contentAntigravity := fmt.Sprintf(`[Desktop Entry]
@@ -529,8 +542,8 @@ Terminal=false
 Type=Application
 Categories=Development;IDE;
 StartupNotify=true
-StartupWMClass=antigravity
-`, smartLauncherScript, iconPath, workDir)
+StartupWMClass=%s
+`, smartLauncherScript, iconPath, workDir, wmClass)
 
 		if err := os.WriteFile(appMenuPath, []byte(contentAntigravity), 0755); err != nil {
 			return "", err

@@ -19,7 +19,7 @@ func (f *FallbackFinder) DiscoverWithLog(logger LogFunc) []FoundTarget {
 		logger("🔍 [Fallback] Scanning PATH for binaries...")
 	}
 
-	for _, name := range []string{"antigravity", "antigravity-ide", "agy", "language_server"} {
+	for _, name := range []string{"antigravity-app", "antigravity", "antigravity-ide", "agy", "language_server"} {
 		if path, err := exec.LookPath(name); err == nil {
 			if realPath, size, ok := ResolveRegularFile(path); ok && ValidateBinary(realPath) {
 				cat := CategoryIDE

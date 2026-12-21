@@ -689,7 +689,7 @@ func FindAllLanguageServers(logger LogFunc) []string {
 	}
 
 	// 4. Dynamic PATH discovery via exec.LookPath
-	for _, name := range []string{"antigravity", "antigravity.exe", "antigravity-ide"} {
+	for _, name := range []string{"antigravity-app", "antigravity", "antigravity.exe", "antigravity-ide"} {
 		if p, err := exec.LookPath(name); err == nil && p != "" {
 			roots := getCandidateRoots(p)
 			for _, found := range probeRootsForAllLanguageServers(roots) {

@@ -5,7 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [5.7.1] - 2026-12-20
+## [5.7.1] - 2026-12-22
+
+### 🚀 Antigravity `v2.42.0+` Full Compatibility (`PR #70`, `PR #71`, `PR #72`)
+- **`hasValidAuth` `disp32` Gate (`pkg/patcher/manager.go`, `pkg/patcher/analyze.go`, `pkg/patcher/remote_ssh_asar.go`):** Added `managerGateX64Disp32` for Antigravity `2.42+` enlarged stack frames (`mov rdx, [rsp+disp32]`), matching both Windows and Linux `v2.42.0` binaries (confirmed live on Linux at `0x8ae89e1`).
+- **Port-Agnostic Embedded Plugin Loopback Bypass (`pkg/patcher/plugin_proxy.go`):** Additive, fail-closed `sandbox/proxy.safeDialControl` trampoline allowing `127.0.0.1` on any local proxy port (`10808`, `20808`, `7890`, `2080`, etc.) while keeping cloud metadata/LAN IP blocking intact and preserving TUN/VPN routing.
+- **Linux `antigravity-app` Support (`pkg/proxy/launcher.go`, `pkg/patcher/discovery.go`, `pkg/finder/fallback.go`):** Added `antigravity-app` discovery and dynamic `StartupWMClass=antigravity-app` so GNOME docks group the window under the pinned Antigravity icon instead of a generic gear icon.
+- **In-App Account Switcher Fix & `2.40+` Unified Session Marker (`pkg/patcher/asar_multi_account.go`, `pkg/account/manager.go`):** Restored `EMAIL_RE` / `MASKED_EMAIL_RE` and added `TRUNCATED_EMAIL_RE` for click detection (keeping global masking disabled), and added `~/.gemini/antigravity-unified-session` marker sync with rollback and `TokenSlot` tracking.
+- **Skip Compiled Wrapper in Multi-Binary Patch (`pkg/patcher/manager.go`):** Eliminated false-positive `skipped/failed` warnings on compiled `language_server` wrappers when their sibling `.bin` binary is present.
+- **macOS App Bundle Re-Signing (`PR #70`, `PR #71`, `pkg/patcher/asar.go`, `pkg/patcher/atomic.go`):** Re-signs the enclosing `.app` bundle after syncing `Info.plist` `ElectronAsarIntegrity` (Fixes #69, verified on Apple Silicon).
+- **CLI-Only Mode Status (`PR #72`, `cmd/antigravity/main.go`):** Reports `INFO` (`CLI-Only Mode`) instead of `FAIL` when only `agy` CLI is installed.
+- **SemVer Updater, Windows VT/ANSI & ASAR Lock Warnings (`PR #71`, `pkg/updater/updater.go`, `pkg/ui/vt_*.go`, `cmd/antigravity/main.go`):** Properly compares prerelease/build tags (`5.7.0 > 5.7.0-beta.1`), enables `ENABLE_VIRTUAL_TERMINAL_PROCESSING` on Windows consoles, and surfaces real `WARN` errors when `app.asar` is locked.
 
 ### 🔌 Live VPN/TUN Detection & Smart Proxy Improvements
 - **Zero-Restart Live Proxy & VPN Detection (`pkg/patcher/asar_multi_account.go`):** Rewrote `parseProxyTarget()` to run asynchronously on every panel open and `Ping` click instead of trusting stale launch-time `--proxy-server` flags.

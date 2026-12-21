@@ -576,6 +576,9 @@ func buildMultiAccountPreloadScript() string {
     const { ipcRenderer } = require('electron');
     if (!ipcRenderer || typeof window === 'undefined' || typeof document === 'undefined') return;
 
+    const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+    const MASKED_EMAIL_RE = /[a-zA-Z0-9._%+*-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+    const TRUNCATED_EMAIL_RE = /[a-zA-Z0-9._%+*-]+@[a-zA-Z0-9.-]*(?:\.{2,}|…)/;
     let cachedActiveEmail = '';
     let popoverEl = null;
     let maskEmailsEnabled = false;
@@ -1227,7 +1230,7 @@ func buildMultiAccountPreloadScript() string {
       for (let i = 0; i < 6 && cur && cur !== document.body; i++) {
         const txt = (cur.textContent || '').trim();
         if (txt.length > 0 && txt.length < 120) {
-          if (EMAIL_RE.test(txt) || MASKED_EMAIL_RE.test(txt)) return cur;
+          if (EMAIL_RE.test(txt) || MASKED_EMAIL_RE.test(txt) || TRUNCATED_EMAIL_RE.test(txt)) return cur;
           if (localPrefix && localPrefix.length >= 5 && txt.toLowerCase().includes(localPrefix.toLowerCase())) {
             return cur;
           }

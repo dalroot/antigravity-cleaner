@@ -50,5 +50,23 @@ func AnalyzeBinaryFile(binPath string) (string, error) {
 		}
 	}
 
+	// 3. Embedded plugin credential proxy probe (read-only; additive for v2.42+)
+	if slices, sErr := inspectBinarySlices(data, []string{
+		"sandbox/proxy.New",
+		"sandbox/proxy.safeDialControl",
+		"sandbox/proxy.isBlockedIP",
+		"net/http.ProxyFromEnvironment",
+	}); sErr == nil {
+		for _, s := range slices {
+			pNew, okNew := s.Funcs["sandbox/proxy.New"]
+			sDial, okDial := s.Funcs["sandbox/proxy.safeDialControl"]
+			_, okPFE := s.Funcs["net/http.ProxyFromEnvironment"]
+			if okNew || okDial {
+				lines = append(lines, fmt.Sprintf("  [detected ] plugin-proxy %s/%s: proxy.New=%v(0x%x..0x%x) safeDialControl=%v(0x%x..0x%x) ProxyFromEnv=%v",
+					s.Format, s.Arch, okNew, pNew.Start, pNew.End, okDial, sDial.Start, sDial.End, okPFE))
+			}
+		}
+	}
+
 	return strings.Join(lines, "\n"), nil
 }

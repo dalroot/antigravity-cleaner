@@ -141,6 +141,16 @@ func PatchSingleLanguageServer(binPath string) (string, error) {
 		}
 	}
 
+	// Additive & fail-closed: allow loopback 127.0.0.1 (any port) in sandbox/proxy.safeDialControl
+	// so embedded plugins work with local proxy clients (v2rayN, sing-box, Clash, Hiddify) without TUN.
+	if ppPatched, ppAlready, ppOff, ppErr := PatchSafeDialLoopbackInBytes(patchedData); ppErr == nil {
+		if ppPatched {
+			applied = append(applied, fmt.Sprintf("plugin-proxy-loopback @ 0x%x", ppOff))
+		} else if ppAlready {
+			alreadyPatched = append(alreadyPatched, "plugin-proxy-loopback")
+		}
+	}
+
 	if len(applied) == 0 {
 		if len(alreadyPatched) > 0 {
 			msg := fmt.Sprintf("Already patched: %s (%s)", filepath.Base(binPath), strings.Join(alreadyPatched, ", "))
@@ -174,9 +184,28 @@ func PatchLanguageServer(binPath string) (string, error) {
 		return PatchSingleLanguageServer(binPath)
 	}
 
-	targets := FindAllLanguageServers(nil)
-	if len(targets) == 0 {
+	rawTargets := FindAllLanguageServers(nil)
+	if len(rawTargets) == 0 {
 		return "", fmt.Errorf("language_server binary not found in standard paths")
+	}
+
+	// Skip compiled enterprise wrapper binaries when their real sibling .bin target is present.
+	targetSet := make(map[string]bool, len(rawTargets))
+	for _, t := range rawTargets {
+		targetSet[filepath.Clean(t)] = true
+	}
+	var targets []string
+	for _, t := range rawTargets {
+		clean := filepath.Clean(t)
+		if !strings.HasSuffix(clean, ".bin") && !strings.HasSuffix(clean, ".bin.exe") {
+			if targetSet[clean+".bin"] || (strings.HasSuffix(clean, ".exe") && targetSet[strings.TrimSuffix(clean, ".exe")+".bin.exe"]) {
+				continue
+			}
+		}
+		targets = append(targets, t)
+	}
+	if len(targets) == 0 {
+		targets = rawTargets
 	}
 
 	if len(targets) == 1 {

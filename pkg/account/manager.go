@@ -31,6 +31,7 @@ type SavedAccount struct {
 	SavedAt              string            `json:"saved_at"`
 	Email                string            `json:"email,omitempty"`
 	Source               string            `json:"source"` // "hub" or "ide"
+	TokenSlot            string            `json:"token_slot,omitempty"` // "unified" or "legacy" (empty for older profiles)
 	KeyringSecret        string            `json:"keyring_secret,omitempty"`
 	UnifiedKeyringSecret string            `json:"unified_keyring_secret,omitempty"`
 	StateItems           map[string]string `json:"state_items,omitempty"`
@@ -42,6 +43,43 @@ type AccountSummary struct {
 	SavedAt string `json:"saved_at"`
 	Email   string `json:"email"`
 	Source  string `json:"source"`
+}
+
+const (
+	tokenSlotLegacy  = "legacy"
+	tokenSlotUnified = "unified"
+)
+
+// UnifiedSessionFlagPath returns the path to the Antigravity 2.40+ unified session marker file.
+func UnifiedSessionFlagPath() string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return ""
+	}
+	return filepath.Join(home, ".gemini", "antigravity-unified-session")
+}
+
+func syncUnifiedSessionFlag(flagPath string, enabled bool) error {
+	if flagPath == "" {
+		return nil
+	}
+	if enabled {
+		if _, err := os.Stat(flagPath); err == nil {
+			return nil
+		}
+		if err := os.MkdirAll(filepath.Dir(flagPath), 0700); err != nil {
+			return err
+		}
+		f, err := os.OpenFile(flagPath, os.O_CREATE|os.O_WRONLY, 0600)
+		if err != nil {
+			return err
+		}
+		return f.Close()
+	}
+	if err := os.Remove(flagPath); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
 }
 
 // GetStorageDir returns the directory where account profiles are stored
@@ -267,11 +305,26 @@ func SaveAccount(name string, dbPath string) error {
 				_ = os.WriteFile(filepath.Join(accountProfileDir, "unified_keyring_secret.json"), []byte(unifiedSecret), 0600)
 			}
 
+			tokenSlot := ""
+			if flagPath := UnifiedSessionFlagPath(); flagPath != "" {
+				if _, err := os.Stat(flagPath); err == nil {
+					tokenSlot = tokenSlotUnified
+				}
+			}
+			if tokenSlot == "" {
+				if unifiedSecret != "" {
+					tokenSlot = tokenSlotUnified
+				} else if keyringSecret != "" {
+					tokenSlot = tokenSlotLegacy
+				}
+			}
+
 			accountMeta := SavedAccount{
 				Name:                 name,
 				SavedAt:              time.Now().Format("2006-01-02 15:04:05"),
 				Email:                email,
 				Source:               "hub",
+				TokenSlot:            tokenSlot,
 				KeyringSecret:        keyringSecret,
 				UnifiedKeyringSecret: unifiedSecret,
 			}
@@ -385,20 +438,45 @@ func SwitchAccount(name string, dbPath string) error {
 			_ = keyring.Set("gemini", "antigravity", secret)
 		}
 
-		// 0a. Restore or synthesize OS Keyring unified session (gemini / antigravity-unified)
-		unifiedSecret := account.UnifiedKeyringSecret
-		if unifiedSecret == "" {
-			if uBytes, err := os.ReadFile(filepath.Join(accountProfileDir, "unified_keyring_secret.json")); err == nil {
-				unifiedSecret = string(uBytes)
-			}
-		}
-		if unifiedSecret == "" && secret != "" {
-			unifiedSecret = buildUnifiedKeyringSecret(secret, account.Email)
-		}
-		if unifiedSecret != "" {
-			_ = keyring.Set("gemini", "antigravity-unified", unifiedSecret)
-		} else {
+		// 0a. Restore OS Keyring slot & sync ~/.gemini/antigravity-unified-session marker (with rollback)
+		flagPath := UnifiedSessionFlagPath()
+		if account.TokenSlot == tokenSlotLegacy {
+			// Explicitly saved legacy (pre-2.40) profile: clear unified slot and marker.
+			prevUnified, prevUnifiedErr := keyring.Get("gemini", "antigravity-unified")
 			_ = keyring.Delete("gemini", "antigravity-unified")
+			if err := syncUnifiedSessionFlag(flagPath, false); err != nil {
+				if prevUnifiedErr == nil && prevUnified != "" {
+					_ = keyring.Set("gemini", "antigravity-unified", prevUnified)
+				}
+				return fmt.Errorf("failed to clear unified session marker: %w", err)
+			}
+		} else {
+			// Unified (2.40+) or older profile without TokenSlot: preserve full compatibility.
+			unifiedSecret := account.UnifiedKeyringSecret
+			if unifiedSecret == "" {
+				if uBytes, err := os.ReadFile(filepath.Join(accountProfileDir, "unified_keyring_secret.json")); err == nil {
+					unifiedSecret = string(uBytes)
+				}
+			}
+			if unifiedSecret == "" && secret != "" {
+				unifiedSecret = buildUnifiedKeyringSecret(secret, account.Email)
+			}
+			if unifiedSecret != "" {
+				prevUnified, prevUnifiedErr := keyring.Get("gemini", "antigravity-unified")
+				if err := keyring.Set("gemini", "antigravity-unified", unifiedSecret); err == nil {
+					if flagErr := syncUnifiedSessionFlag(flagPath, true); flagErr != nil {
+						if prevUnifiedErr == nil && prevUnified != "" {
+							_ = keyring.Set("gemini", "antigravity-unified", prevUnified)
+						} else {
+							_ = keyring.Delete("gemini", "antigravity-unified")
+						}
+						return fmt.Errorf("failed to sync unified session marker: %w", flagErr)
+					}
+				}
+			} else {
+				_ = keyring.Delete("gemini", "antigravity-unified")
+				_ = syncUnifiedSessionFlag(flagPath, false)
+			}
 		}
 
 		// 0b. Restore ~/.gemini/jetski-standalone-oauth-token and Hub dir for file-token mode (SSH spoofing)
@@ -533,9 +611,11 @@ func ListAccounts() ([]AccountSummary, error) {
 func LogoutCurrentSession() error {
 	_ = keyring.Delete("gemini", "antigravity")
 	_ = keyring.Delete("gemini", "antigravity-unified")
+	_ = syncUnifiedSessionFlag(UnifiedSessionFlagPath(), false)
 
 	if tokenFilePath := StandaloneTokenFilePath(); tokenFilePath != "" {
 		_ = os.Remove(tokenFilePath)
+		_ = os.Remove(tokenFilePath + "-unified-session")
 	}
 
 	hubDir := FindAntigravityHubDir()

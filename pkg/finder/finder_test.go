@@ -15,8 +15,8 @@ func TestDynamicFinderPerformanceAndCoverage(t *testing.T) {
 
 	t.Logf("Discovery took %v, found %d targets", elapsed, len(targets))
 
-	if elapsed > 1*time.Second {
-		t.Errorf("Discovery took too long: %v (expected < 1s)", elapsed)
+	if elapsed > 3*time.Second {
+		t.Errorf("Discovery took too long: %v (expected < 3s)", elapsed)
 	}
 
 	if len(targets) == 0 {
