@@ -138,23 +138,38 @@ func AtomicWrite(targetPath string, data []byte) error {
 	return nil
 }
 
-// ResignDarwinAppBundle clears quarantine attributes on the enclosing .app bundle (if any).
-// Never passes --options runtime or --deep to an outer .app bundle.
+// ResignDarwinAppBundle re-signs the enclosing app only if its signature is invalid.
 func ResignDarwinAppBundle(filePath string) error {
 	if !isDarwinRuntime() {
 		return nil
 	}
-	dir := filePath
-	for {
-		if strings.HasSuffix(dir, ".app") {
-			_ = exec.Command("xattr", "-dr", "com.apple.quarantine", dir).Run()
+	dir := filepath.Clean(filePath)
+	for !strings.HasSuffix(dir, ".app") {
+		parent := filepath.Dir(dir)
+		if parent == dir {
 			return nil
 		}
-		parent := filepath.Dir(dir)
-		if parent == dir || parent == "/" || parent == "." {
-			break
-		}
 		dir = parent
+	}
+
+	verify := []string{"--verify", "--deep", "--strict", dir}
+	if exec.Command("/usr/bin/codesign", verify...).Run() == nil {
+		return nil
+	}
+
+	// codesign treats plist backups under Contents as nested code. Sign them first.
+	backup := filepath.Join(dir, "Contents", "Info.plist.agybak")
+	args := []string{"--force", "--sign", "-", "--preserve-metadata=entitlements"}
+	for _, path := range []string{backup, backupManifestPath(backup)} {
+		if info, err := os.Lstat(path); err == nil && info.Mode().IsRegular() {
+			args = append(args, path)
+		}
+	}
+	if out, err := exec.Command("/usr/bin/codesign", append(args, dir)...).CombinedOutput(); err != nil {
+		return fmt.Errorf("sign %s: %w (%s)", dir, err, strings.TrimSpace(string(out)))
+	}
+	if out, err := exec.Command("/usr/bin/codesign", verify...).CombinedOutput(); err != nil {
+		return fmt.Errorf("verify %s: %w (%s)", dir, err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }
