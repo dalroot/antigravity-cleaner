@@ -498,6 +498,8 @@ func runQuickAutoFix() {
 		if mainJs := patcher.FindIdeMainJs(); mainJs != "" {
 			ui.PrintStatus("OK", "Core Engine", "Integrated / Bundled Mode (Antigravity IDE)")
 			coreSuccess = true
+		} else if len(patcher.FindAllAgyBinaries()) > 0 {
+			ui.PrintStatus("INFO", "Core Engine", "CLI-Only Mode (language_server not installed; using agy CLI)")
 		} else {
 			ui.PrintStatus("FAIL", "Core Engine", err.Error())
 		}
