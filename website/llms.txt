@@ -113,7 +113,7 @@ Yes. The auto-detector tests standard local loopback SOCKS5 and HTTP ports (`108
 - **Self-Update Verification**: `DownloadAndSelfUpdate` verifies SHA-256 against release `checksums.txt` before replacing the executable.
 
 ## Current Version & Compatibility Status
-- **Latest release**: Antigravity Cleaner v5.7.0
+- **Latest release**: Antigravity Cleaner v5.7.1
 - **Tested compatibility**: fully tested with Google Antigravity up to v2.40
 - **In preparation**: coverage update for Antigravity 2.41, 2.42 and 2.43 — users on those versions who hit a bug should tap Report in the app and share the output in the Telegram group or open a GitHub issue
 - **Download**: https://dalroot.github.io/antigravity-cleaner/#download
