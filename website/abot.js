@@ -90,7 +90,7 @@ var KB = [
  { k:["chat","delete","چت","чат"], a:"No — Cleaner never deletes chats. The quota reset clears only rate-limit cache items." },
  { k:["restore","undo","برگردون","восстанов"], a:"Press <b>Restore</b> in Cleaner (or <b>ag-cleaner restore</b>) to undo everything from the automatic backups." },
  { k:["free","رایگان","бесплат","price"], a:"Completely free and open source (Apache 2.0). No account, no payment." },
- { k:["bug","error","report","مشکل","ошибк"], a:"Run <b>ag-cleaner doctor</b>, then press <b>Report</b> in Cleaner and share it in our <a href='https://t.me/WildlandsGP'>Telegram group</a> (reports are welcome there) or a <a href='https://github.com/dalroot/antigravity-cleaner/issues'>GitHub issue</a>." },
+ { k:["bug","error","report","مشکل","ошибк"], a:"Run <b>ag-cleaner doctor</b>, then press <b>Report</b> in Cleaner and share it in our <a href='https://t.me/+xrp4pBLp6DpiOGI0'>Telegram group</a> (reports are welcome there) or a <a href='https://github.com/dalroot/antigravity-cleaner/issues'>GitHub issue</a>." },
  { k:["check","score","امتیاز","очк"], a:"The checker scores your connection out of 100 and lists tasks to reach a full pass: <a href='check-beta.html'>open the checker</a>." }
 ];
 function answer(q){ var s=" "+q.toLowerCase()+" ", best=null, bs=0;
