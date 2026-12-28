@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -19,11 +20,27 @@ var (
 // ResolveProxyEnvURLs returns HTTP/HTTPS proxy and ALL_PROXY URLs from customProxy or active proxy detection.
 func ResolveProxyEnvURLs(customProxy string) (httpProxy string, allProxy string, err error) {
 	if customProxy != "" {
-		clean := strings.TrimSpace(customProxy)
-		if !strings.Contains(clean, "://") {
-			clean = "http://" + clean
+		if strings.EqualFold(strings.TrimSpace(customProxy), "none") ||
+			strings.EqualFold(strings.TrimSpace(customProxy), "skip") ||
+			strings.EqualFold(strings.TrimSpace(customProxy), "direct") ||
+			strings.EqualFold(strings.TrimSpace(customProxy), "off") {
+			return "", "", ErrProxyDisabled
 		}
-		return SafeNetHttpProxyURL(clean), clean, nil
+		ep := BuildCustomEndpoint(customProxy)
+		if ep.HasHttp {
+			httpProxy = "http://" + ep.Address
+		} else {
+			httpProxy = SafeNetHttpProxyURL(ep.URL)
+		}
+		if ep.HasSocks {
+			allProxy = ep.URL
+			if !strings.HasPrefix(allProxy, "socks5h://") && strings.HasPrefix(allProxy, "socks5://") {
+				allProxy = strings.Replace(allProxy, "socks5://", "socks5h://", 1)
+			}
+		} else {
+			allProxy = httpProxy
+		}
+		return httpProxy, allProxy, nil
 	}
 
 	ep, err := GetBestProxy()
@@ -53,7 +70,7 @@ func LaunchAgyWithProxy(agyPath string, args []string, customProxy string) error
 
 	httpProxy, allProxy, err := ResolveProxyEnvURLs(customProxy)
 	if err != nil {
-		if os.Getenv("AGC_AUTO_FALLBACK") == "1" {
+		if errors.Is(err, ErrProxyDisabled) || os.Getenv("AGC_AUTO_FALLBACK") == "1" {
 			cmd := exec.Command(agyPath, args...)
 			cmd.Stdin = os.Stdin
 			cmd.Stdout = os.Stdout
@@ -138,6 +155,9 @@ func editorSettingsPaths() []struct {
 func ConfigureEditorProxies(customProxy string) ([]string, error) {
 	httpProxy, _, err := ResolveProxyEnvURLs(customProxy)
 	if err != nil {
+		if errors.Is(err, ErrProxyDisabled) {
+			return nil, nil
+		}
 		return nil, err
 	}
 

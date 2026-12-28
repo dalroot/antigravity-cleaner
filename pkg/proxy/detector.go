@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -11,6 +12,142 @@ import (
 	"strings"
 	"time"
 )
+
+// ErrProxyDisabled is returned when proxy checks and injection are explicitly disabled (direct mode).
+var ErrProxyDisabled = errors.New("proxy checks disabled (direct mode)")
+
+// IsProxyDisabled reports whether the user disabled proxy checks via --no-proxy or AGC_NO_PROXY.
+func IsProxyDisabled() bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv("AGC_NO_PROXY")))
+	return v == "1" || v == "true" || v == "yes" || v == "on"
+}
+
+// SetProxyDisabled toggles direct / no-proxy mode for this process and child processes.
+func SetProxyDisabled(disabled bool) {
+	if disabled {
+		_ = os.Setenv("AGC_NO_PROXY", "1")
+		_ = os.Unsetenv("AGC_PROXY")
+	} else {
+		_ = os.Unsetenv("AGC_NO_PROXY")
+	}
+}
+
+// GetCustomProxy returns the user-configured custom proxy override (AGC_PROXY), if any.
+func GetCustomProxy() string {
+	return strings.TrimSpace(os.Getenv("AGC_PROXY"))
+}
+
+// NormalizeProxyInput validates and normalizes a user-supplied proxy value.
+// Accepts a bare port ("10810", ":10810"), host:port ("127.0.0.1:10810"),
+// or full URL ("socks5://127.0.0.1:10810", "http://127.0.0.1:8118").
+func NormalizeProxyInput(raw string) (string, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return "", fmt.Errorf("empty proxy value")
+	}
+
+	// Bare port: "10810" or ":10810"
+	portCandidate := strings.TrimPrefix(s, ":")
+	if p, err := strconv.Atoi(portCandidate); err == nil {
+		if p < 1 || p > 65535 {
+			return "", fmt.Errorf("invalid proxy port %d (must be 1-65535)", p)
+		}
+		return fmt.Sprintf("127.0.0.1:%d", p), nil
+	}
+
+	// Explicit scheme: validate host:port part if possible, preserve scheme
+	if strings.Contains(s, "://") {
+		idx := strings.Index(s, "://")
+		scheme := strings.ToLower(s[:idx])
+		switch scheme {
+		case "http", "https", "socks5", "socks5h", "socks":
+			return s, nil
+		default:
+			return "", fmt.Errorf("unsupported proxy scheme %q (use http, https, socks5, or socks5h)", scheme)
+		}
+	}
+
+	// host:port without scheme
+	host, portStr, err := net.SplitHostPort(s)
+	if err != nil {
+		return "", fmt.Errorf("invalid proxy address %q (expected port, host:port, or scheme://host:port)", s)
+	}
+	p, err := strconv.Atoi(portStr)
+	if err != nil || p < 1 || p > 65535 {
+		return "", fmt.Errorf("invalid proxy port %q (must be 1-65535)", portStr)
+	}
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	return net.JoinHostPort(host, strconv.Itoa(p)), nil
+}
+
+// SetCustomProxy configures a custom proxy (or disables proxy checks for "none"/"skip"/"direct"/"off").
+func SetCustomProxy(raw string) error {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		_ = os.Unsetenv("AGC_PROXY")
+		return nil
+	}
+	switch strings.ToLower(s) {
+	case "none", "off", "direct", "skip":
+		SetProxyDisabled(true)
+		return nil
+	}
+	norm, err := NormalizeProxyInput(s)
+	if err != nil {
+		return err
+	}
+	_ = os.Unsetenv("AGC_NO_PROXY")
+	_ = os.Setenv("AGC_PROXY", norm)
+	return nil
+}
+
+// BuildCustomEndpoint constructs a ProxyEndpoint from a normalized user-supplied proxy
+// without failing if the port does not answer an active handshake probe.
+func BuildCustomEndpoint(raw string) ProxyEndpoint {
+	norm, err := NormalizeProxyInput(raw)
+	if err != nil {
+		norm = strings.TrimSpace(raw)
+	}
+	cleanAddr := CleanHostPort(norm)
+
+	// If the user gave an explicit scheme, trust it directly without probing.
+	if strings.Contains(norm, "://") {
+		lower := strings.ToLower(norm)
+		isSocks := strings.HasPrefix(lower, "socks")
+		typ := "http"
+		if isSocks {
+			typ = "socks5"
+		}
+		return ProxyEndpoint{
+			Type:     typ,
+			Address:  cleanAddr,
+			URL:      norm,
+			Provider: "Custom Proxy (User Override)",
+			HasHttp:  !isSocks,
+			HasSocks: isSocks,
+		}
+	}
+
+	// Bare port or host:port: quick best-effort probe to pick protocol, fallback to HTTP.
+	if host, portStr, err := net.SplitHostPort(cleanAddr); err == nil {
+		if port, err := strconv.Atoi(portStr); err == nil {
+			if ep, ok := ProbeProxyPort(host, port, 250*time.Millisecond); ok {
+				ep.Provider = "Custom Proxy (User Override)"
+				return ep
+			}
+		}
+	}
+
+	return ProxyEndpoint{
+		Type:     "http",
+		Address:  cleanAddr,
+		URL:      "http://" + cleanAddr,
+		Provider: "Custom Proxy (User Override)",
+		HasHttp:  true,
+	}
+}
 
 // ProxyEndpoint holds discovered proxy information
 type ProxyEndpoint struct {
@@ -191,6 +328,13 @@ var probeCandidatePorts = []int{20808, 10808, 7890, 2080, 10809, 2081, 1080, 888
 
 // DetectActiveProxies scans loopback ports and environment variables using active RFC handshakes
 func DetectActiveProxies() []ProxyEndpoint {
+	if IsProxyDisabled() {
+		return nil
+	}
+	if custom := GetCustomProxy(); custom != "" {
+		return []ProxyEndpoint{BuildCustomEndpoint(custom)}
+	}
+
 	var found []ProxyEndpoint
 
 	// 1. Actively probe loopback ports in parallel with RFC handshakes
@@ -247,6 +391,14 @@ func DetectActiveProxies() []ProxyEndpoint {
 
 // GetBestProxy returns the optimal verified proxy (preferring Mixed / HTTP for full Go & Electron compatibility)
 func GetBestProxy() (*ProxyEndpoint, error) {
+	if IsProxyDisabled() {
+		return nil, ErrProxyDisabled
+	}
+	if custom := GetCustomProxy(); custom != "" {
+		ep := BuildCustomEndpoint(custom)
+		return &ep, nil
+	}
+
 	active := DetectActiveProxies()
 	if len(active) == 0 {
 		return nil, fmt.Errorf("no verified active proxy detected on 127.0.0.1 (please start your proxy client)")

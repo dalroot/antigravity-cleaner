@@ -117,6 +117,36 @@ func TestBuildProxyEnv_AgyProxyURLAndLeakStripping(t *testing.T) {
 	}
 }
 
+func TestBuildAntigravityLaunchArgs_DirectMode(t *testing.T) {
+	args := BuildAntigravityLaunchArgs("", nil)
+	for _, a := range args {
+		if strings.HasPrefix(a, "--proxy-server=") || strings.HasPrefix(a, "--proxy-bypass-list=") {
+			t.Fatalf("did not expect proxy arg in direct mode, got %q", a)
+		}
+	}
+	for _, expected := range AntigravityBypassAndStabilityFlags() {
+		if !slices.Contains(args, expected) {
+			t.Errorf("expected stability flag %q in direct mode args %v", expected, args)
+		}
+	}
+}
+
+func TestBuildProxyEnv_DirectMode(t *testing.T) {
+	t.Setenv("HTTP_PROXY", "http://127.0.0.1:10808")
+	t.Setenv("ALL_PROXY", "socks5h://127.0.0.1:10808")
+	t.Setenv("GEMINI_API_KEY", "secret-key")
+
+	env := BuildProxyEnv("")
+	for _, e := range env {
+		if strings.HasPrefix(strings.ToUpper(e), "HTTP_PROXY=") ||
+			strings.HasPrefix(strings.ToUpper(e), "ALL_PROXY=") ||
+			strings.HasPrefix(e, "AGY_PROXY_URL=") ||
+			strings.HasPrefix(e, "GEMINI_API_KEY=") {
+			t.Errorf("expected proxy/leak var to be stripped in direct mode, got: %s", e)
+		}
+	}
+}
+
 func TestPsQuoteList(t *testing.T) {
 	got := psQuoteList([]string{"--disable_unleash=true", "--a='b'"})
 	want := "'--disable_unleash=true', '--a=''b'''"

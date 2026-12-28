@@ -156,9 +156,51 @@ func FindAntigravityExecutable() string {
 	return FindTargetExecutable("")
 }
 
-// BuildProxyEnv constructs clean proxy environment variables for child processes
+// BuildProxyEnv constructs clean proxy environment variables for child processes.
+// When proxyURL is empty (direct / no-proxy mode), existing proxy and leak variables are stripped.
 func BuildProxyEnv(proxyURL string) []string {
 	env := os.Environ()
+
+	// Filter existing proxy envs and sensitive leak variables
+	leakKeys := map[string]bool{
+		"JETSKI_OAUTH_TOKEN":             true,
+		"JETSKI_TEST_GAIA_TOKEN":        true,
+		"GEMINI_API_KEY":                true,
+		"GOOGLE_API_KEY":                true,
+		"GOOGLE_APPLICATION_CREDENTIALS": true,
+	}
+
+	// Proxy keys to remove if we are overriding or if using socks (to prevent inherited socks5h from breaking Node.js)
+	stripProxyKeys := map[string]bool{
+		"ALL_PROXY":     true,
+		"all_proxy":     true,
+		"HTTPS_PROXY":   true,
+		"https_proxy":   true,
+		"HTTP_PROXY":    true,
+		"http_proxy":    true,
+		"GRPC_PROXY":    true,
+		"AGY_PROXY_URL": true,
+	}
+
+	var cleanEnv []string
+	for _, e := range env {
+		parts := strings.SplitN(e, "=", 2)
+		if len(parts) > 0 {
+			key := parts[0]
+			keyUpper := strings.ToUpper(key)
+			if stripProxyKeys[key] || stripProxyKeys[keyUpper] {
+				continue
+			}
+			if leakKeys[key] || leakKeys[keyUpper] {
+				continue
+			}
+		}
+		cleanEnv = append(cleanEnv, e)
+	}
+
+	if strings.TrimSpace(proxyURL) == "" {
+		return cleanEnv
+	}
 
 	var httpProxy string
 	var socksProxy string
@@ -229,43 +271,6 @@ func BuildProxyEnv(proxyURL string) []string {
 		overrides["AGY_PROXY_URL"] = httpProxy
 	}
 
-	// Filter existing proxy envs and sensitive leak variables
-	leakKeys := map[string]bool{
-		"JETSKI_OAUTH_TOKEN":             true,
-		"JETSKI_TEST_GAIA_TOKEN":        true,
-		"GEMINI_API_KEY":                true,
-		"GOOGLE_API_KEY":                true,
-		"GOOGLE_APPLICATION_CREDENTIALS": true,
-	}
-
-	// Proxy keys to remove if we are overriding or if using socks (to prevent inherited socks5h from breaking Node.js)
-	stripProxyKeys := map[string]bool{
-		"ALL_PROXY":     true,
-		"all_proxy":     true,
-		"HTTPS_PROXY":   true,
-		"https_proxy":   true,
-		"HTTP_PROXY":    true,
-		"http_proxy":    true,
-		"GRPC_PROXY":    true,
-		"AGY_PROXY_URL": true,
-	}
-
-	var cleanEnv []string
-	for _, e := range env {
-		parts := strings.SplitN(e, "=", 2)
-		if len(parts) > 0 {
-			key := parts[0]
-			keyUpper := strings.ToUpper(key)
-			if stripProxyKeys[key] || stripProxyKeys[keyUpper] {
-				continue
-			}
-			if leakKeys[key] || leakKeys[keyUpper] {
-				continue
-			}
-		}
-		cleanEnv = append(cleanEnv, e)
-	}
-
 	for k, v := range overrides {
 		cleanEnv = append(cleanEnv, fmt.Sprintf("%s=%s", k, v))
 	}
@@ -313,14 +318,17 @@ func psQuoteList(items []string) string {
 
 // BuildAntigravityLaunchArgs constructs the full argument list for launching
 // Antigravity with proxy routing, regional/Unleash bypass, and stability flags,
-// preserving any explicit overrides in extraArgs.
+// preserving any explicit overrides in extraArgs. When proxyURL is empty,
+// proxy flags are omitted (direct mode).
 func BuildAntigravityLaunchArgs(proxyURL string, extraArgs []string) []string {
-	chromiumProxy := CleanChromiumProxyURL(proxyURL)
-
-	// Pass --proxy-server and loopback filter to Chromium/Electron without quotes.
-	args := []string{
-		fmt.Sprintf("--proxy-server=%s", chromiumProxy),
-		"--proxy-bypass-list=localhost;127.0.0.1;::1",
+	var args []string
+	if strings.TrimSpace(proxyURL) != "" {
+		chromiumProxy := CleanChromiumProxyURL(proxyURL)
+		// Pass --proxy-server and loopback filter to Chromium/Electron without quotes.
+		args = append(args,
+			fmt.Sprintf("--proxy-server=%s", chromiumProxy),
+			"--proxy-bypass-list=localhost;127.0.0.1;::1",
+		)
 	}
 
 	for _, flag := range AntigravityBypassAndStabilityFlags() {
@@ -333,7 +341,8 @@ func BuildAntigravityLaunchArgs(proxyURL string, extraArgs []string) []string {
 	return args
 }
 
-// LaunchAntigravityWithProxy launches Antigravity with injected proxy variables (No TUN needed)
+// LaunchAntigravityWithProxy launches Antigravity with injected proxy variables (No TUN needed),
+// or directly without proxy when proxy checks are disabled.
 func LaunchAntigravityWithProxy(appPath string, proxyURL string, extraArgs []string) error {
 	if appPath == "" {
 		appPath = FindAntigravityExecutable()
@@ -342,12 +351,20 @@ func LaunchAntigravityWithProxy(appPath string, proxyURL string, extraArgs []str
 		}
 	}
 
-	if proxyURL == "" {
-		best, err := GetBestProxy()
-		if err != nil {
-			return err
+	trimmed := strings.TrimSpace(proxyURL)
+	switch strings.ToLower(trimmed) {
+	case "none", "off", "direct", "skip":
+		proxyURL = ""
+	case "":
+		if !IsProxyDisabled() {
+			best, err := GetBestProxy()
+			if err != nil {
+				return err
+			}
+			proxyURL = best.URL
 		}
-		proxyURL = best.URL
+	default:
+		proxyURL = BuildCustomEndpoint(trimmed).URL
 	}
 
 	args := BuildAntigravityLaunchArgs(proxyURL, extraArgs)
@@ -382,10 +399,28 @@ func GenerateNoTunDesktopLauncher(proxyURL string) (string, error) {
 		appPath = realPath
 	}
 
-	if proxyURL == "" {
-		if _, err := GetBestProxy(); err != nil {
-			return "", err
+	disableProxy := IsProxyDisabled()
+	customProxy := strings.TrimSpace(proxyURL)
+	switch strings.ToLower(customProxy) {
+	case "none", "off", "direct", "skip":
+		disableProxy = true
+		customProxy = ""
+	case "":
+		if !disableProxy {
+			if envCustom := GetCustomProxy(); envCustom != "" {
+				customProxy = BuildCustomEndpoint(envCustom).URL
+			} else if _, err := GetBestProxy(); err != nil {
+				return "", err
+			}
 		}
+	default:
+		disableProxy = false
+		customProxy = BuildCustomEndpoint(customProxy).URL
+	}
+
+	disableFlag := "0"
+	if disableProxy {
+		disableFlag = "1"
 	}
 
 	home, _ := os.UserHomeDir()
@@ -424,7 +459,42 @@ if [ -L "$LOCK_FILE" ]; then
     fi
 fi
 
-# 2. Smart TUN / Virtual VPN Detection (Priority 1 — kernel-level, zero hardcoded vendor names)
+# 2. Custom proxy / no-proxy override (skips hardcoded port scanning)
+CUSTOM_PROXY="${AGC_PROXY:-%s}"
+NO_PROXY_MODE="${AGC_NO_PROXY:-%s}"
+if [ "$NO_PROXY_MODE" = "1" ] || [ "$NO_PROXY_MODE" = "true" ] || [ "$NO_PROXY_MODE" = "yes" ]; then
+    unset ALL_PROXY all_proxy HTTPS_PROXY https_proxy HTTP_PROXY http_proxy AGY_PROXY_URL
+    exec "$APP_PATH" %s "$@" >/dev/null 2>&1
+fi
+if [ -n "$CUSTOM_PROXY" ]; then
+    if [[ "$CUSTOM_PROXY" =~ ^[0-9]+$ ]]; then
+        CUSTOM_PROXY="http://127.0.0.1:${CUSTOM_PROXY}"
+    elif [[ "$CUSTOM_PROXY" != *"://"* ]]; then
+        CUSTOM_PROXY="http://${CUSTOM_PROXY}"
+    fi
+    if [[ "$CUSTOM_PROXY" == socks* ]]; then
+        ALL_VAL="$CUSTOM_PROXY"
+        [[ "$ALL_VAL" == socks5://* ]] && ALL_VAL="socks5h://${ALL_VAL#socks5://}"
+        export ALL_PROXY="$ALL_VAL"
+        export all_proxy="$ALL_VAL"
+        export AGY_PROXY_URL="$ALL_VAL"
+        CHROMIUM_PROXY="${ALL_VAL/socks5h:\/\//socks5:\/\/}"
+    else
+        export ALL_PROXY="$CUSTOM_PROXY"
+        export all_proxy="$CUSTOM_PROXY"
+        export HTTPS_PROXY="$CUSTOM_PROXY"
+        export https_proxy="$CUSTOM_PROXY"
+        export HTTP_PROXY="$CUSTOM_PROXY"
+        export http_proxy="$CUSTOM_PROXY"
+        export AGY_PROXY_URL="$CUSTOM_PROXY"
+        CHROMIUM_PROXY="$CUSTOM_PROXY"
+    fi
+    export NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,::1}"
+    export no_proxy="$NO_PROXY"
+    exec "$APP_PATH" --proxy-server="$CHROMIUM_PROXY" --proxy-bypass-list="localhost;127.0.0.1;::1" %s "$@" >/dev/null 2>&1
+fi
+
+# 3. Smart TUN / Virtual VPN Detection (Priority 1 — kernel-level, zero hardcoded vendor names)
 TUN_ACTIVE="0"
 for iface_path in /sys/class/net/*; do
     iface="$(basename "$iface_path")"
@@ -494,7 +564,7 @@ export no_proxy="$NO_PROXY"
 # Pass proxy without quotes to Chromium (Chromium does not support socks5h)
 # Redirect stdout/stderr to /dev/null to prevent electron-log write EIO broken-pipe popups
 exec "$APP_PATH" --proxy-server="$CHROMIUM_PROXY" --proxy-bypass-list="localhost;127.0.0.1;::1" %s "$@" >/dev/null 2>&1
-`, appPath, strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "))
+`, appPath, customProxy, disableFlag, strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "))
 
 		_ = os.WriteFile(smartLauncherScript, []byte(scriptContent), 0755)
 
@@ -578,6 +648,41 @@ if [ ! -f "$APP_PATH" ]; then
     APP_PATH="/Applications/Antigravity.app/Contents/MacOS/Electron"
 fi
 
+# Priority 0: Custom proxy / no-proxy override (skips hardcoded port scanning)
+CUSTOM_PROXY="${AGC_PROXY:-%s}"
+NO_PROXY_MODE="${AGC_NO_PROXY:-%s}"
+if [ "$NO_PROXY_MODE" = "1" ] || [ "$NO_PROXY_MODE" = "true" ] || [ "$NO_PROXY_MODE" = "yes" ]; then
+    unset ALL_PROXY all_proxy HTTPS_PROXY https_proxy HTTP_PROXY http_proxy AGY_PROXY_URL
+    exec "$APP_PATH" %s "$@"
+fi
+if [ -n "$CUSTOM_PROXY" ]; then
+    if [[ "$CUSTOM_PROXY" =~ ^[0-9]+$ ]]; then
+        CUSTOM_PROXY="http://127.0.0.1:${CUSTOM_PROXY}"
+    elif [[ "$CUSTOM_PROXY" != *"://"* ]]; then
+        CUSTOM_PROXY="http://${CUSTOM_PROXY}"
+    fi
+    if [[ "$CUSTOM_PROXY" == socks* ]]; then
+        ALL_VAL="$CUSTOM_PROXY"
+        [[ "$ALL_VAL" == socks5://* ]] && ALL_VAL="socks5h://${ALL_VAL#socks5://}"
+        export ALL_PROXY="$ALL_VAL"
+        export all_proxy="$ALL_VAL"
+        export AGY_PROXY_URL="$ALL_VAL"
+        CHROMIUM_PROXY="${ALL_VAL/socks5h:\/\//socks5:\/\/}"
+    else
+        export ALL_PROXY="$CUSTOM_PROXY"
+        export all_proxy="$CUSTOM_PROXY"
+        export HTTPS_PROXY="$CUSTOM_PROXY"
+        export https_proxy="$CUSTOM_PROXY"
+        export HTTP_PROXY="$CUSTOM_PROXY"
+        export http_proxy="$CUSTOM_PROXY"
+        export AGY_PROXY_URL="$CUSTOM_PROXY"
+        CHROMIUM_PROXY="$CUSTOM_PROXY"
+    fi
+    export NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,::1}"
+    export no_proxy="$NO_PROXY"
+    exec "$APP_PATH" --proxy-server="$CHROMIUM_PROXY" --proxy-bypass-list="localhost;127.0.0.1;::1" %s "$@"
+fi
+
 # Priority 1: Smart TUN detection (macOS utun default route)
 TUN_ACTIVE="0"
 if route -n get default 2>/dev/null | grep -qiE 'interface:\s*(utun|tun|wg|ppp)'; then
@@ -627,7 +732,7 @@ export NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,::1}"
 export no_proxy="$NO_PROXY"
 
 exec "$APP_PATH" --proxy-server="$CHROMIUM_PROXY" --proxy-bypass-list="localhost;127.0.0.1;::1" %s "$@"
-`, appPath, strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "))
+`, appPath, customProxy, disableFlag, strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "))
 
 		if err := os.WriteFile(cmdPath, []byte(content), 0755); err != nil {
 			return "", err
@@ -649,6 +754,24 @@ $ErrorActionPreference = 'SilentlyContinue'
 
 $activeProxy = $null
 $isHttp = $true
+$configuredProxy = if ($env:AGC_PROXY) { $env:AGC_PROXY } else { "%s" }
+$noProxyMode = if ($env:AGC_NO_PROXY) { $env:AGC_NO_PROXY } else { "%s" }
+$skipProxyChecks = ($noProxyMode -match '^(1|true|yes|on)$')
+
+if (-not $skipProxyChecks -and $configuredProxy) {
+    $c = $configuredProxy.Trim()
+    if ($c -match '^:?(\d+)$') {
+        $activeProxy = "127.0.0.1:$($Matches[1])"
+        $isHttp = $true
+    } elseif ($c -match '^(https?|socks5h?|socks)://(.+)$') {
+        $scheme = $Matches[1].ToLowerInvariant()
+        $activeProxy = $Matches[2].TrimEnd('/')
+        $isHttp = -not ($scheme -like 'socks*')
+    } else {
+        $activeProxy = $c.TrimEnd('/')
+        $isHttp = $true
+    }
+}
 
 function Test-ProxyConnect([string]$hostName, [int]$port) {
     $t = New-Object System.Net.Sockets.TcpClient
@@ -674,6 +797,7 @@ function Test-ProxyConnect([string]$hostName, [int]$port) {
 }
 
 # Priority 1: Explicit environment proxy variables
+if (-not $skipProxyChecks -and -not $activeProxy) {
 foreach ($envVal in @($env:HTTPS_PROXY, $env:HTTP_PROXY, $env:ALL_PROXY)) {
     if ($envVal -and $envVal -match '^(?:(https?|socks5h?)://)?([^:/]+):(\d+)') {
         $scheme = $Matches[1]
@@ -686,9 +810,10 @@ foreach ($envVal in @($env:HTTPS_PROXY, $env:HTTP_PROXY, $env:ALL_PROXY)) {
         }
     }
 }
+}
 
 # Priority 2: Windows System Proxy from Registry
-if (-not $activeProxy) {
+if (-not $skipProxyChecks -and -not $activeProxy) {
     $inet = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings" -ErrorAction SilentlyContinue
     if ($inet -and $inet.ProxyEnable -eq 1 -and $inet.ProxyServer) {
         $srv = $inet.ProxyServer -replace '^https?://',''
@@ -715,8 +840,8 @@ try {
     }
 } catch {}
 
-# Priority 3: Scan active local loopback proxy ports (only when TUN is not active)
-if (-not $tunActive -and -not $activeProxy) {
+# Priority 3: Scan active local loopback proxy ports (only when TUN is not active and checks not skipped)
+if (-not $skipProxyChecks -and -not $tunActive -and -not $activeProxy) {
     foreach ($p in 20808, 10808, 7890, 2080, 10809, 2081, 1080) {
         $res = Test-ProxyConnect "127.0.0.1" $p
         if ($res.Ok) {
@@ -726,7 +851,7 @@ if (-not $tunActive -and -not $activeProxy) {
         }
     }
 }
-if ($tunActive) {
+if ($skipProxyChecks -or ($tunActive -and -not $configuredProxy)) {
     $activeProxy = ""
     Remove-Item Env:ALL_PROXY,Env:all_proxy,Env:HTTP_PROXY,Env:http_proxy,Env:HTTPS_PROXY,Env:https_proxy,Env:AGY_PROXY_URL -ErrorAction SilentlyContinue
 }
@@ -767,7 +892,7 @@ if ($argList.Count -gt 0) {
 } else {
     Start-Process -FilePath $appPath -WorkingDirectory (Split-Path $appPath)
 }
-`, appPath, psQuoteList(AntigravityBypassAndStabilityFlags()), appPath)
+`, appPath, customProxy, disableFlag, psQuoteList(AntigravityBypassAndStabilityFlags()), appPath)
 		_ = os.WriteFile(ps1Path, []byte(launcherPs1Content), 0755)
 
 		// 2. Silent VBS runner (Zero console window flash)

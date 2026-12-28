@@ -54,6 +54,35 @@ func sanitizeHttpProxyURL(raw string) string {
 
 // getQuotaHttpClient returns an HTTP client routed through the best detected proxy (if available)
 func getQuotaHttpClient() *http.Client {
+	// 0. Honor explicit --no-proxy / AGC_NO_PROXY and --proxy / AGC_PROXY overrides before any port scan.
+	noProxy := strings.ToLower(strings.TrimSpace(os.Getenv("AGC_NO_PROXY")))
+	if noProxy == "1" || noProxy == "true" || noProxy == "yes" || noProxy == "on" {
+		return &http.Client{
+			Transport: &http.Transport{},
+			Timeout:   20 * time.Second,
+		}
+	}
+	if custom := strings.TrimSpace(os.Getenv("AGC_PROXY")); custom != "" {
+		raw := custom
+		if p, err := strconv.Atoi(strings.TrimPrefix(raw, ":")); err == nil && p > 0 && p <= 65535 {
+			raw = fmt.Sprintf("http://127.0.0.1:%d", p)
+		} else if !strings.Contains(raw, "://") {
+			raw = "http://" + raw
+		}
+		raw = sanitizeHttpProxyURL(raw)
+		if proxyURL, err := url.Parse(raw); err == nil {
+			return &http.Client{
+				Transport: &http.Transport{
+					Proxy: http.ProxyURL(proxyURL),
+					TLSClientConfig: &tls.Config{
+						InsecureSkipVerify: false,
+					},
+				},
+				Timeout: 20 * time.Second,
+			}
+		}
+	}
+
 	var transport *http.Transport
 
 	// 1. Probe common loopback proxy ports in parallel (300ms timeout)

@@ -31,10 +31,49 @@ func init() {
 	})
 }
 
+func extractGlobalProxyFlags(args []string) ([]string, error) {
+	remaining := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			remaining = append(remaining, args[i:]...)
+			break
+		}
+		switch {
+		case a == "--no-proxy" || a == "-no-proxy":
+			proxy.SetProxyDisabled(true)
+		case a == "--proxy" || a == "-proxy":
+			if i+1 >= len(args) {
+				return nil, fmt.Errorf("flag %s requires a value (port, host:port, URL, or 'none')", a)
+			}
+			i++
+			if err := proxy.SetCustomProxy(args[i]); err != nil {
+				return nil, err
+			}
+		case strings.HasPrefix(a, "--proxy="):
+			if err := proxy.SetCustomProxy(strings.TrimPrefix(a, "--proxy=")); err != nil {
+				return nil, err
+			}
+		case strings.HasPrefix(a, "-proxy="):
+			if err := proxy.SetCustomProxy(strings.TrimPrefix(a, "-proxy=")); err != nil {
+				return nil, err
+			}
+		default:
+			remaining = append(remaining, a)
+		}
+	}
+	return remaining, nil
+}
+
 func main() {
 	ui.EnableVirtualTerminal()
-	if len(os.Args) > 1 {
-		handleSubcommand(os.Args[1], os.Args[2:])
+	cliArgs, err := extractGlobalProxyFlags(os.Args[1:])
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
+	if len(cliArgs) > 0 {
+		handleSubcommand(cliArgs[0], cliArgs[1:])
 		return
 	}
 
@@ -96,6 +135,7 @@ func main() {
 		fmt.Println("  " + sectionTools)
 		fmt.Printf("  [%s] %s\n", keyStyle.Render("3"), descStyle.Render("🧹 Surgical 429 Quota Reset (Preserves Chats & Settings)"))
 		fmt.Printf("  [%s] %s\n", keyStyle.Render("4"), descStyle.Render("🩺 Run Antigravity Doctor (System & Connection Health)"))
+		fmt.Printf("  [%s] %s\n", keyStyle.Render("p"), descStyle.Render("🌐 Proxy Override (Set custom proxy port/URL or skip proxy checks)"))
 		fmt.Printf("  [%s] %s\n", keyStyle.Render("m"), descStyle.Render("⚙️ Advanced & Manual Tools... (Granular patches, flags, restore)"))
 		fmt.Printf("  [%s] %s\n", keyStyle.Render("g"), descStyle.Render("🎮 Launch Retro GUI (Classic Win95 Patcher)"))
 		fmt.Println()
@@ -125,6 +165,9 @@ func main() {
 			ui.PromptKey()
 		case "4", "6", "doctor":
 			runDoctor(false)
+			ui.PromptKey()
+		case "p", "P", "proxy":
+			runProxySettingsMenu()
 			ui.PromptKey()
 		case "m", "M", "advanced", "tools", "manual":
 			runAdvancedMenu()
@@ -421,7 +464,11 @@ func handleSubcommand(cmd string, args []string) {
 }
 
 func printUsage() {
-	fmt.Printf("Usage: antigravity-cleaner [autofix|gui|doctor|report|update|patch|analyze|install-schedule|uninstall-schedule|schedule-status|launch|cli|clean|quota|account|enterprise|kill|create-launcher|about|version]\n\n" +
+	fmt.Printf("Usage: antigravity-cleaner [global flags] [autofix|gui|doctor|report|update|patch|analyze|install-schedule|uninstall-schedule|schedule-status|launch|cli|clean|quota|account|enterprise|kill|create-launcher|about|version]\n\n" +
+		"Global Flags:\n" +
+		"  --proxy <val>    Use custom proxy (port e.g. 10810, host:port, or URL) and skip port scans\n" +
+		"  --no-proxy       Skip local proxy checks for TUN/system VPN or supported regions only\n" +
+		"                   (WARNING: direct traffic from blocked regions may flag/restrict your account)\n\n" +
 		"Subcommands:\n" +
 		"  autofix, fix     One-click auto-fix: patch all targets and create desktop launcher\n" +
 		"  cli, agy         Run agy CLI with auto-detected local proxy environment\n" +
@@ -585,7 +632,16 @@ func runQuickAutoFix() {
 	fmt.Println()
 	fmt.Println(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F0FF")).Render("  Step 2: Smart Proxy & Desktop Launcher Setup..."))
 	if path, err := proxy.GenerateNoTunDesktopLauncher(""); err != nil {
-		ui.PrintStatus("WARN", "Desktop Launcher", err.Error())
+		if isatty.IsTerminal(os.Stdin.Fd()) && !proxy.IsProxyDisabled() && proxy.GetCustomProxy() == "" {
+			promptProxyOverrideInteractive()
+			if retryPath, retryErr := proxy.GenerateNoTunDesktopLauncher(""); retryErr != nil {
+				ui.PrintStatus("WARN", "Desktop Launcher", retryErr.Error())
+			} else {
+				ui.PrintStatus("OK", "Desktop Launcher", "Created at "+retryPath)
+			}
+		} else {
+			ui.PrintStatus("WARN", "Desktop Launcher", err.Error())
+		}
 	} else {
 		ui.PrintStatus("OK", "Desktop Launcher", "Created at "+path)
 	}
@@ -722,15 +778,96 @@ func runPatchIde() {
 	}
 }
 
-func runLaunchProxy() {
-	ui.PrintSection("Launching with Smart Proxy (No-TUN Mode)")
-	best, err := proxy.GetBestProxy()
-	if err != nil {
-		ui.PrintStatus("FAIL", "Proxy Error", err.Error())
+func promptProxyOverrideInteractive() {
+	fmt.Println()
+	fmt.Println(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFB800")).Render("  ℹ No proxy detected on default ports."))
+	fmt.Println(lipgloss.NewStyle().Foreground(lipgloss.Color("#F8F8F2")).Render("  Enter your custom proxy port or URL (e.g. 10810 or socks5://127.0.0.1:10810),"))
+	fmt.Println(lipgloss.NewStyle().Foreground(lipgloss.Color("#F8F8F2")).Render("  or press Enter to skip proxy checks (Direct / TUN mode)."))
+	fmt.Println(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FF5555")).Render("  ⚠ WARNING: Only skip proxy checks if you have a system VPN/TUN active or are in a supported region."))
+	fmt.Println(lipgloss.NewStyle().Foreground(lipgloss.Color("#FFB800")).Render("    Connecting directly from a restricted region can trigger location blocks or account restrictions."))
+	input := strings.TrimSpace(ui.ReadInput("Custom proxy port/URL [Enter = skip proxy checks]"))
+	if input == "" {
+		proxy.SetProxyDisabled(true)
+		ui.PrintStatus("WARN", "Proxy Mode", "Skipped proxy checks (Direct / TUN mode — ensure system VPN/TUN is active if in a restricted region)")
 		return
 	}
+	if err := proxy.SetCustomProxy(input); err != nil {
+		ui.PrintStatus("WARN", "Invalid Proxy", err.Error()+" — skipping proxy checks (ensure system VPN/TUN is active if in a restricted region)")
+		proxy.SetProxyDisabled(true)
+		return
+	}
+	if proxy.IsProxyDisabled() {
+		ui.PrintStatus("WARN", "Proxy Mode", "Skipped proxy checks (Direct / TUN mode — ensure system VPN/TUN is active if in a restricted region)")
+		return
+	}
+	ep := proxy.BuildCustomEndpoint(proxy.GetCustomProxy())
+	ui.PrintStatus("OK", "Custom Proxy", fmt.Sprintf("%s (%s)", ep.URL, ep.Provider))
+}
 
-	ui.PrintStatus("OK", "Proxy Detected", fmt.Sprintf("%s (%s)", best.URL, best.Provider))
+func runProxySettingsMenu() {
+	ui.PrintSection("🌐 Proxy Override Settings")
+	switch {
+	case proxy.IsProxyDisabled():
+		ui.PrintStatus("WARN", "Current Mode", "Skipped (Direct / TUN mode — ensure system VPN/TUN is active if in a restricted region)")
+	case proxy.GetCustomProxy() != "":
+		ui.PrintStatus("OK", "Current Mode", "Custom proxy: "+proxy.GetCustomProxy())
+	default:
+		ui.PrintStatus("INFO", "Current Mode", "Auto-detect default loopback ports")
+	}
+	fmt.Println()
+	fmt.Println("  [1] Set custom proxy port or URL (e.g. 10810, socks5://127.0.0.1:10810)")
+	fmt.Println("  [2] Skip proxy checks (TUN/system VPN or supported regions ONLY)")
+	fmt.Println("  [3] Reset to auto-detect")
+	fmt.Println("  [0] Back")
+	fmt.Println()
+	choice := ui.ReadInput("Select an option")
+	switch choice {
+	case "1":
+		input := strings.TrimSpace(ui.ReadInput("Enter proxy port or URL"))
+		if input == "" {
+			return
+		}
+		if err := proxy.SetCustomProxy(input); err != nil {
+			ui.PrintStatus("FAIL", "Invalid Proxy", err.Error())
+			return
+		}
+		ui.PrintStatus("OK", "Custom Proxy", "Configured: "+proxy.GetCustomProxy())
+	case "2":
+		fmt.Println(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FF5555")).Render("  ⚠ WARNING: Only use this with an active system VPN/TUN or in a supported region."))
+		fmt.Println(lipgloss.NewStyle().Foreground(lipgloss.Color("#FFB800")).Render("    Direct traffic from a restricted region can trigger location blocks or account restrictions."))
+		proxy.SetProxyDisabled(true)
+		ui.PrintStatus("WARN", "Proxy Mode", "Proxy checks disabled (Direct / TUN mode)")
+	case "3":
+		proxy.SetProxyDisabled(false)
+		_ = proxy.SetCustomProxy("")
+		ui.PrintStatus("OK", "Proxy Mode", "Reset to automatic proxy detection")
+	}
+}
+
+func runLaunchProxy() {
+	ui.PrintSection("Launching with Smart Proxy (No-TUN Mode)")
+	var proxyURL string
+	if proxy.IsProxyDisabled() {
+		ui.PrintStatus("WARN", "Proxy Mode", "Direct / TUN mode (no proxy injected — ensure system VPN/TUN is active if in a restricted region)")
+	} else {
+		best, err := proxy.GetBestProxy()
+		if err != nil {
+			if isatty.IsTerminal(os.Stdin.Fd()) {
+				promptProxyOverrideInteractive()
+				if !proxy.IsProxyDisabled() {
+					if best2, err2 := proxy.GetBestProxy(); err2 == nil {
+						proxyURL = best2.URL
+					}
+				}
+			} else {
+				ui.PrintStatus("FAIL", "Proxy Error", err.Error())
+				return
+			}
+		} else {
+			proxyURL = best.URL
+			ui.PrintStatus("OK", "Proxy Detected", fmt.Sprintf("%s (%s)", best.URL, best.Provider))
+		}
+	}
 
 	targets := proxy.FindAllAntigravityExecutables()
 	selectedExe := ""
@@ -755,8 +892,10 @@ func runLaunchProxy() {
 
 	fmt.Printf("  %s\n", lipgloss.NewStyle().Foreground(lipgloss.Color("#6272A4")).Render("Starting Antigravity with injected environment..."))
 
-	if err := proxy.LaunchAntigravityWithProxy(selectedExe, best.URL, nil); err != nil {
+	if err := proxy.LaunchAntigravityWithProxy(selectedExe, proxyURL, nil); err != nil {
 		ui.PrintStatus("FAIL", "Launch Error", err.Error())
+	} else if proxyURL == "" {
+		ui.PrintStatus("OK", "Process Spawned", "Antigravity launched in direct mode (proxy checks skipped)!")
 	} else {
 		ui.PrintStatus("OK", "Process Spawned", "Antigravity launched successfully without TUN mode!")
 	}
@@ -765,11 +904,15 @@ func runLaunchProxy() {
 func runCreateLauncher() {
 	ui.PrintSection("Create Desktop Launcher")
 	path, err := proxy.GenerateNoTunDesktopLauncher("")
+	if err != nil && isatty.IsTerminal(os.Stdin.Fd()) && !proxy.IsProxyDisabled() && proxy.GetCustomProxy() == "" {
+		promptProxyOverrideInteractive()
+		path, err = proxy.GenerateNoTunDesktopLauncher("")
+	}
 	if err != nil {
 		ui.PrintStatus("FAIL", "Launcher Error", err.Error())
 	} else {
 		ui.PrintStatus("OK", "Shortcut Created", path)
-		fmt.Printf("  %s\n", lipgloss.NewStyle().Foreground(lipgloss.Color("#00FF9F")).Render("Desktop entry ready! Launch Antigravity without TUN mode anytime."))
+		fmt.Printf("  %s\n", lipgloss.NewStyle().Foreground(lipgloss.Color("#00FF9F")).Render("Desktop entry ready! Launch Antigravity anytime."))
 	}
 }
 

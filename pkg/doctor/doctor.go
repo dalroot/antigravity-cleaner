@@ -212,23 +212,32 @@ func RunDiagnostics(verbose bool) []DiagnosticItem {
 	})
 
 	// 4. Local Proxy Detection
-	proxies := proxy.DetectActiveProxies()
-	if len(proxies) > 0 {
-		best, _ := proxy.GetBestProxy()
-		summary := fmt.Sprintf("Active on %s (%s)", best.Address, best.Provider)
+	if proxy.IsProxyDisabled() {
 		items = append(items, DiagnosticItem{
 			Name:         "Proxy Connection",
-			Status:       "OK",
-			HumanSummary: summary,
-			DebugDetails: sanitizeProxyURL(best.URL),
+			Status:       "WARN",
+			HumanSummary: "Skipped (Direct / TUN Mode — ensure VPN/TUN is active in restricted regions)",
+			DebugDetails: "Proxy checks disabled by user (--no-proxy / AGC_NO_PROXY=1); direct traffic in blocked regions risks location/account restrictions",
 		})
 	} else {
-		items = append(items, DiagnosticItem{
-			Name:         "Proxy Connection",
-			Status:       "FAIL",
-			HumanSummary: "No Proxy Found (Start v2ray/Xray/Clash)",
-			DebugDetails: "Scanned loopback ports 10808, 2080, 7890",
-		})
+		proxies := proxy.DetectActiveProxies()
+		if len(proxies) > 0 {
+			best, _ := proxy.GetBestProxy()
+			summary := fmt.Sprintf("Active on %s (%s)", best.Address, best.Provider)
+			items = append(items, DiagnosticItem{
+				Name:         "Proxy Connection",
+				Status:       "OK",
+				HumanSummary: summary,
+				DebugDetails: sanitizeProxyURL(best.URL),
+			})
+		} else {
+			items = append(items, DiagnosticItem{
+				Name:         "Proxy Connection",
+				Status:       "FAIL",
+				HumanSummary: "No Proxy Found (use --proxy <port|url> or --no-proxy)",
+				DebugDetails: "Scanned default loopback ports; pass --proxy <port|url> for a custom port or --no-proxy to skip",
+			})
+		}
 	}
 
 	// 5. DNS Sanity Check (Fast 1s timeout)

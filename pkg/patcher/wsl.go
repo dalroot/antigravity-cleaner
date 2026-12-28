@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -288,8 +289,33 @@ func isElfBinary(path string) bool {
 	return header[0] == 0x7f && header[1] == 'E' && header[2] == 'L' && header[3] == 'F'
 }
 
-// DetectActiveLocalPort dynamically detects the fastest open local proxy port on 127.0.0.1
+// DetectActiveLocalPort dynamically detects the fastest open local proxy port on 127.0.0.1.
+// Returns (0, "") when proxy checks are disabled via AGC_NO_PROXY.
 func DetectActiveLocalPort() (int, string) {
+	noProxy := strings.ToLower(strings.TrimSpace(os.Getenv("AGC_NO_PROXY")))
+	if noProxy == "1" || noProxy == "true" || noProxy == "yes" || noProxy == "on" {
+		return 0, ""
+	}
+	if custom := strings.TrimSpace(os.Getenv("AGC_PROXY")); custom != "" {
+		scheme := "http"
+		raw := custom
+		if strings.HasPrefix(strings.ToLower(raw), "socks") {
+			scheme = "socks5"
+		}
+		if idx := strings.Index(raw, "://"); idx != -1 {
+			raw = raw[idx+3:]
+		}
+		raw = strings.TrimSuffix(raw, "/")
+		if p, err := strconv.Atoi(strings.TrimPrefix(raw, ":")); err == nil && p > 0 && p <= 65535 {
+			return p, scheme
+		}
+		if _, portStr, err := net.SplitHostPort(raw); err == nil {
+			if p, err := strconv.Atoi(portStr); err == nil && p > 0 && p <= 65535 {
+				return p, scheme
+			}
+		}
+	}
+
 	candidates := []struct {
 		port   int
 		scheme string
@@ -530,7 +556,11 @@ func PatchAllWsl(logger LogFunc) (WslReport, error) {
 
 	// 1. Dynamic Port Discovery
 	port, scheme := DetectActiveLocalPort()
-	logger("Active local proxy detected for WSL bridge: %s://127.0.0.1:%d", scheme, port)
+	if port > 0 {
+		logger("Active local proxy detected for WSL bridge: %s://127.0.0.1:%d", scheme, port)
+	} else {
+		logger("Proxy checks disabled; skipping WSL proxy bridge configuration")
+	}
 
 	// 2. Patch all Linux ELF language_server binaries
 	servers := FindAllWslLanguageServers(logger)
@@ -547,8 +577,8 @@ func PatchAllWsl(logger LogFunc) (WslReport, error) {
 		report.WslConfigUpdated = true
 	}
 
-	// 4. Configure Shell RCs if any distros exist
-	if len(distros) > 0 {
+	// 4. Configure Shell RCs if any distros exist and proxy is enabled
+	if port > 0 && len(distros) > 0 {
 		report.ShellRcsUpdated = ConfigureWslShellRc(distros, port, scheme, logger)
 	}
 

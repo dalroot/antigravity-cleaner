@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"errors"
 	"net"
 	"strings"
 	"testing"
@@ -115,6 +116,75 @@ func TestProbeHttpConnectMock(t *testing.T) {
 	ok, auth, desc := ProbeHttpConnect("127.0.0.1", port, "cloudcode-pa.googleapis.com:443", 500*time.Millisecond)
 	if !ok || auth {
 		t.Fatalf("expected http connect ok=true, auth=false; got ok=%v, auth=%v, desc=%s", ok, auth, desc)
+	}
+}
+
+func TestNormalizeProxyInput(t *testing.T) {
+	valid := []struct {
+		in   string
+		want string
+	}{
+		{"10810", "127.0.0.1:10810"},
+		{":7891", "127.0.0.1:7891"},
+		{"127.0.0.1:9999", "127.0.0.1:9999"},
+		{"socks5://127.0.0.1:10810", "socks5://127.0.0.1:10810"},
+		{"http://127.0.0.1:8118", "http://127.0.0.1:8118"},
+	}
+	for _, tc := range valid {
+		got, err := NormalizeProxyInput(tc.in)
+		if err != nil {
+			t.Fatalf("NormalizeProxyInput(%q) unexpected error: %v", tc.in, err)
+		}
+		if got != tc.want {
+			t.Errorf("NormalizeProxyInput(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+
+	invalid := []string{"", "0", "70000", "ftp://127.0.0.1:8080", "not-a-proxy"}
+	for _, in := range invalid {
+		if _, err := NormalizeProxyInput(in); err == nil {
+			t.Errorf("NormalizeProxyInput(%q) expected error, got nil", in)
+		}
+	}
+}
+
+func TestCustomProxyAndDisableOverride(t *testing.T) {
+	t.Setenv("AGC_PROXY", "")
+	t.Setenv("AGC_NO_PROXY", "")
+
+	// Disable mode skips scanning and returns ErrProxyDisabled
+	SetProxyDisabled(true)
+	if !IsProxyDisabled() {
+		t.Fatal("expected IsProxyDisabled() to be true")
+	}
+	if active := DetectActiveProxies(); len(active) != 0 {
+		t.Fatalf("expected no proxies in disabled mode, got %v", active)
+	}
+	if _, err := GetBestProxy(); !errors.Is(err, ErrProxyDisabled) {
+		t.Fatalf("expected ErrProxyDisabled, got %v", err)
+	}
+
+	// Custom proxy with explicit scheme works even on an unlistening port
+	if err := SetCustomProxy("socks5://127.0.0.1:59998"); err != nil {
+		t.Fatalf("SetCustomProxy failed: %v", err)
+	}
+	if IsProxyDisabled() {
+		t.Fatal("expected IsProxyDisabled() to be cleared after SetCustomProxy")
+	}
+	ep, err := GetBestProxy()
+	if err != nil {
+		t.Fatalf("GetBestProxy with custom proxy failed: %v", err)
+	}
+	if ep.URL != "socks5://127.0.0.1:59998" || !ep.HasSocks {
+		t.Errorf("unexpected custom endpoint: %+v", ep)
+	}
+
+	// "none" switches back to disabled mode
+	if err := SetCustomProxy("none"); err != nil {
+		t.Fatalf("SetCustomProxy(none) failed: %v", err)
+	}
+	if !IsProxyDisabled() {
+		t.Fatal("expected SetCustomProxy(none) to enable disabled mode")
 	}
 }
 

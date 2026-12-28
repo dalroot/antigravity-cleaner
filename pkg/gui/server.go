@@ -177,7 +177,9 @@ func (s *Server) handleDetect(w http.ResponseWriter, r *http.Request) {
 	}
 
 	proxyDesc := "Direct socket (no proxy active)"
-	if best, err := proxy.GetBestProxy(); err == nil {
+	if proxy.IsProxyDisabled() {
+		proxyDesc = "Direct mode (proxy checks skipped)"
+	} else if best, err := proxy.GetBestProxy(); err == nil {
 		proxyDesc = fmt.Sprintf("%s (%s)", best.URL, best.Provider)
 	}
 
