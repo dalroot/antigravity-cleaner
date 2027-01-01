@@ -76,7 +76,11 @@ func main() {
 		} else if ideTargets := patcher.FindAllIdeMainJs(); len(ideTargets) > 0 {
 			lsStatus = lipgloss.NewStyle().Foreground(lipgloss.Color("#00FF9F")).Render("✔ Bundled (Antigravity IDE)")
 		}
-		fmt.Printf("  📊 Core Status: %s | Process: %s\n\n", lsStatus, statusRunning)
+		smartProxyStatus := lipgloss.NewStyle().Foreground(lipgloss.Color("#00FF9F")).Render("ON")
+		if !proxy.IsSmartProxyEnabled() {
+			smartProxyStatus = lipgloss.NewStyle().Foreground(lipgloss.Color("#8BE9FD")).Render("OFF (Direct/DNS)")
+		}
+		fmt.Printf("  📊 Core Status: %s | Process: %s | Smart Proxy: %s\n\n", lsStatus, statusRunning, smartProxyStatus)
 
 		sectionPrimary := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00FF9F")).Render("─── ⚡ Quick Actions ────────────────────────────────────────────────")
 		sectionWorkspace := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F0FF")).Render("─── 🚀 Workspace & Accounts ─────────────────────────────────────────")
@@ -84,8 +88,14 @@ func main() {
 		sectionCommunity := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFD700")).Render("─── ⭐ Community & Support ──────────────────────────────────────────")
 
 		fmt.Println("  " + sectionPrimary)
-		fmt.Printf("  [%s] %s\n", keyStyle.Render("1"), descStyle.Render("⚡ Smart 1-Click Auto-Fix (Recommended: Full Patch + Flags + Proxy)"))
-		fmt.Printf("  [%s] %s\n", keyStyle.Render("2"), descStyle.Render("🚀 Launch Antigravity with Smart Proxy (Direct socket, Zero TUN)"))
+		fmt.Printf("  [%s] %s\n", keyStyle.Render("1"), descStyle.Render("⚡ Smart 1-Click Auto-Fix (Recommended: Full Patch + Flags + Launcher)"))
+		if proxy.IsSmartProxyEnabled() {
+			fmt.Printf("  [%s] %s\n", keyStyle.Render("2"), descStyle.Render("🚀 Launch Antigravity with Smart Proxy (Direct socket, Zero TUN)"))
+			fmt.Printf("  [%s] %s\n", keyStyle.Render("p"), descStyle.Render("🌐 Toggle Smart Proxy (Currently: ON — switch to Direct/DNS mode)"))
+		} else {
+			fmt.Printf("  [%s] %s\n", keyStyle.Render("2"), descStyle.Render("🚀 Launch Antigravity Directly (Smart Proxy OFF — DNS / Direct mode)"))
+			fmt.Printf("  [%s] %s\n", keyStyle.Render("p"), descStyle.Render("🌐 Toggle Smart Proxy (Currently: OFF — switch to Smart Proxy mode)"))
+		}
 		fmt.Println()
 
 		fmt.Println("  " + sectionWorkspace)
@@ -113,6 +123,9 @@ func main() {
 			ui.PromptKey()
 		case "2", "launch", "run":
 			runLaunchProxy()
+			ui.PromptKey()
+		case "p", "P", "smart-proxy", "proxy":
+			runSmartProxy([]string{"toggle"})
 			ui.PromptKey()
 		case "q", "Q", "quota":
 			runQuota()
@@ -242,6 +255,10 @@ func applyPatchOptionFlags(args []string) []string {
 			_ = os.Setenv("AG_CLEANER_NO_ACCOUNT_POPOVER", "1")
 		case "--wsl":
 			_ = os.Setenv("AGC_INCLUDE_STOPPED_WSL", "1")
+		case "--smart-proxy":
+			_ = os.Setenv("AGC_SMART_PROXY", "1")
+		case "--no-smart-proxy":
+			_ = os.Setenv("AGC_SMART_PROXY", "0")
 		default:
 			remaining = append(remaining, a)
 		}
@@ -316,8 +333,12 @@ func handleSubcommand(cmd string, args []string) {
 			_, _ = patcher.PatchAsarRemoteSSH("")
 			_, _ = patcher.PatchRemoteServerLanguageServers()
 			_, _ = proxy.GenerateNoTunDesktopLauncher("")
-			_, _ = proxy.ConfigureEditorProxies("")
-			_, _ = proxy.ConfigureAgyShellProxy()
+			if proxy.IsSmartProxyEnabled() {
+				_, _ = proxy.ConfigureEditorProxies("")
+				_, _ = proxy.ConfigureAgyShellProxy()
+			} else {
+				_, _ = proxy.RemoveAgyShellProxy()
+			}
 			_ = account.SyncTokenBridge(nil)
 			servers := patcher.FindAllLanguageServers(nil)
 			if len(servers) == 0 {
@@ -407,6 +428,8 @@ func handleSubcommand(cmd string, args []string) {
 		runKillProcesses()
 	case "create-launcher":
 		runCreateLauncher()
+	case "smart-proxy":
+		runSmartProxy(args)
 	case "about":
 		printAbout()
 	case "help", "-h", "--help":
@@ -421,7 +444,7 @@ func handleSubcommand(cmd string, args []string) {
 }
 
 func printUsage() {
-	fmt.Printf("Usage: antigravity-cleaner [autofix|gui|doctor|report|update|patch|analyze|install-schedule|uninstall-schedule|schedule-status|launch|cli|clean|quota|account|enterprise|kill|create-launcher|about|version]\n\n" +
+	fmt.Printf("Usage: antigravity-cleaner [autofix|gui|doctor|report|update|patch|analyze|install-schedule|uninstall-schedule|schedule-status|launch|cli|clean|quota|account|enterprise|smart-proxy|kill|create-launcher|about|version]\n\n" +
 		"Subcommands:\n" +
 		"  autofix, fix     One-click auto-fix: patch all targets and create desktop launcher\n" +
 		"  cli, agy         Run agy CLI with auto-detected local proxy environment\n" +
@@ -430,15 +453,16 @@ func printUsage() {
 		"  report           Generate and copy full diagnostic report for support\n" +
 		"  update           Check GitHub for latest releases and self-update\n" +
 		"  patch [all|core] Apply multi-target bytecode and interface unlocks\n" +
-		"                   Flags: --no-ui | --no-panel | --no-account-popover | --wsl\n" +
-		"  launch           Start Antigravity with injected smart No-TUN proxy\n" +
+		"                   Flags: --no-ui | --no-panel | --no-account-popover | --wsl | --no-smart-proxy\n" +
+		"  launch           Start Antigravity (Smart Proxy or Direct/DNS mode)\n" +
+		"  smart-proxy      Configure Smart Proxy mode (status|on|off|toggle)\n" +
 		"  clean            Surgically flush rate-limit and poisoned geo tokens\n" +
 		"  quota            Live real-time monitor for Google Gemini Pro credits & reset timer\n" +
 		"  account          Manage multiple Google accounts (save, switch, list, rm)\n" +
 		"  enterprise       Configure enterprise and zero-telemetry flags\n" +
 		"  unlock-features  Unlock or restore hidden Hub features in app_storage.json\n" +
 		"  kill             Safely terminate hung Antigravity processes\n" +
-		"  create-launcher  Create desktop application shortcut with proxy\n" +
+		"  create-launcher  Create desktop application shortcut\n" +
 		"  about            Show project attribution and architecture overview\n" +
 		"  version          Show installed cleaner version\n")
 }
@@ -582,18 +606,32 @@ func runQuickAutoFix() {
 		ui.PrintStatus("OK", "Remote SSH Bootstrap", "Injected auto-unlock hook into dist/remote/bootstrapScript.js")
 	}
 
+	smartProxyEnabled := proxy.IsSmartProxyEnabled()
 	fmt.Println()
-	fmt.Println(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F0FF")).Render("  Step 2: Smart Proxy & Desktop Launcher Setup..."))
-	if path, err := proxy.GenerateNoTunDesktopLauncher(""); err != nil {
-		ui.PrintStatus("WARN", "Desktop Launcher", err.Error())
+	if smartProxyEnabled {
+		fmt.Println(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F0FF")).Render("  Step 2: Smart Proxy & Desktop Launcher Setup..."))
+		if path, err := proxy.GenerateNoTunDesktopLauncher(""); err != nil {
+			ui.PrintStatus("WARN", "Desktop Launcher", err.Error())
+		} else {
+			ui.PrintStatus("OK", "Desktop Launcher", "Created at "+path)
+		}
+		if updatedEditors, err := proxy.ConfigureEditorProxies(""); err == nil && len(updatedEditors) > 0 {
+			ui.PrintStatus("OK", "Editor Proxy Config", "Configured "+strings.Join(updatedEditors, ", "))
+		}
+		if updatedShells, err := proxy.ConfigureAgyShellProxy(); err == nil && len(updatedShells) > 0 {
+			ui.PrintStatus("OK", "CLI Shell Proxy", "Configured "+strings.Join(updatedShells, ", ")+" (agy → agc cli)")
+		}
 	} else {
-		ui.PrintStatus("OK", "Desktop Launcher", "Created at "+path)
-	}
-	if updatedEditors, err := proxy.ConfigureEditorProxies(""); err == nil && len(updatedEditors) > 0 {
-		ui.PrintStatus("OK", "Editor Proxy Config", "Configured "+strings.Join(updatedEditors, ", "))
-	}
-	if updatedShells, err := proxy.ConfigureAgyShellProxy(); err == nil && len(updatedShells) > 0 {
-		ui.PrintStatus("OK", "CLI Shell Proxy", "Configured "+strings.Join(updatedShells, ", ")+" (agy → agc cli)")
+		fmt.Println(lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F0FF")).Render("  Step 2: Direct / DNS Mode Launcher Setup (Smart Proxy Disabled)..."))
+		if path, err := proxy.GenerateNoTunDesktopLauncher(""); err != nil {
+			ui.PrintStatus("WARN", "Desktop Launcher", err.Error())
+		} else {
+			ui.PrintStatus("OK", "Desktop Launcher", path)
+		}
+		if removedShells, err := proxy.RemoveAgyShellProxy(); err == nil && len(removedShells) > 0 {
+			ui.PrintStatus("OK", "CLI Shell Proxy", "Removed agy shell wrapper from "+strings.Join(removedShells, ", "))
+		}
+		ui.PrintStatus("INFO", "Editor Proxy Config", "Skipped (Smart Proxy disabled)")
 	}
 
 	fmt.Println()
@@ -628,10 +666,14 @@ func runQuickAutoFix() {
 		ui.PrintStatus("INFO", "Enterprise Wrapper", "Standalone mode (Core path detected on launch)")
 	}
 
-	// Dynamic WSL environment healing & mirrored networking on Windows
+	// Dynamic WSL environment healing (skip proxy bridge & autoProxy when Smart Proxy is disabled)
 	if runtime.GOOS == "windows" {
-		if wslReport, err := patcher.PatchAllWsl(nil); err == nil && len(wslReport.DistrosFound) > 0 {
-			ui.PrintStatus("OK", "WSL Environment", fmt.Sprintf("%d distros patched (Mirrored Networking active)", len(wslReport.DistrosFound)))
+		if wslReport, err := patcher.PatchAllWslWithOptions(nil, smartProxyEnabled); err == nil && len(wslReport.DistrosFound) > 0 {
+			if smartProxyEnabled {
+				ui.PrintStatus("OK", "WSL Environment", fmt.Sprintf("%d distros patched (Mirrored Networking active)", len(wslReport.DistrosFound)))
+			} else {
+				ui.PrintStatus("OK", "WSL Environment", fmt.Sprintf("%d distros patched (proxy bridge skipped)", len(wslReport.DistrosFound)))
+			}
 		}
 	}
 
@@ -645,6 +687,10 @@ func runQuickAutoFix() {
 
 	if coreSuccess {
 		fmt.Println()
+		proxySummary := "✔ Smart Proxy:      CONFIGURED (Direct socket, Zero TUN mode needed)"
+		if !smartProxyEnabled {
+			proxySummary = "✔ Smart Proxy:      DISABLED (Direct / DNS mode, --no-proxy-server + NO_PROXY=*)"
+		}
 		successBox := lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(lipgloss.Color("#00FF9F")).
@@ -654,7 +700,7 @@ func runQuickAutoFix() {
 				lipgloss.NewStyle().Foreground(lipgloss.Color("#F8F8F2")).Render("✔ Core Engine:      UNLOCKED (MultiGate hasValidAuth Bypass Active)"),
 				lipgloss.NewStyle().Foreground(lipgloss.Color("#F8F8F2")).Render("✔ Enterprise Tier:  ACTIVATED (Business Licensed Enterprise & Zero-Telemetry)"),
 				lipgloss.NewStyle().Foreground(lipgloss.Color("#F8F8F2")).Render("✔ Quota & DIPS:     PURGED (Corrupted 429 token cache & cookies safely cleaned)"),
-				lipgloss.NewStyle().Foreground(lipgloss.Color("#F8F8F2")).Render("✔ Smart Proxy:      CONFIGURED (Direct socket, Zero TUN mode needed)"),
+				lipgloss.NewStyle().Foreground(lipgloss.Color("#F8F8F2")).Render(proxySummary),
 				lipgloss.NewStyle().Foreground(lipgloss.Color("#F8F8F2")).Render("✔ Desktop Shortcut: READY (Click 'Antigravity' in App Menu or Desktop)"),
 				lipgloss.NewStyle().Foreground(lipgloss.Color("#00F0FF")).Render("🚀 You can now launch Antigravity with full region freedom!"),
 				lipgloss.NewStyle().Foreground(lipgloss.Color("#FFD700")).Render("⭐ If this helped you, star us: https://github.com/dalroot/antigravity-cleaner"),
@@ -723,14 +769,21 @@ func runPatchIde() {
 }
 
 func runLaunchProxy() {
-	ui.PrintSection("Launching with Smart Proxy (No-TUN Mode)")
-	best, err := proxy.GetBestProxy()
-	if err != nil {
-		ui.PrintStatus("FAIL", "Proxy Error", err.Error())
-		return
+	smartProxyEnabled := proxy.IsSmartProxyEnabled()
+	var bestURL string
+	if smartProxyEnabled {
+		ui.PrintSection("Launching with Smart Proxy (No-TUN Mode)")
+		best, err := proxy.GetBestProxy()
+		if err != nil {
+			ui.PrintStatus("FAIL", "Proxy Error", err.Error())
+			return
+		}
+		bestURL = best.URL
+		ui.PrintStatus("OK", "Proxy Detected", fmt.Sprintf("%s (%s)", best.URL, best.Provider))
+	} else {
+		ui.PrintSection("Launching Directly (Smart Proxy Disabled — DNS / Direct Mode)")
+		ui.PrintStatus("INFO", "Smart Proxy", "Disabled (--no-proxy-server + NO_PROXY=*)")
 	}
-
-	ui.PrintStatus("OK", "Proxy Detected", fmt.Sprintf("%s (%s)", best.URL, best.Provider))
 
 	targets := proxy.FindAllAntigravityExecutables()
 	selectedExe := ""
@@ -753,12 +806,20 @@ func runLaunchProxy() {
 		selectedExe = targets[0].ExePath
 	}
 
-	fmt.Printf("  %s\n", lipgloss.NewStyle().Foreground(lipgloss.Color("#6272A4")).Render("Starting Antigravity with injected environment..."))
+	fmt.Printf("  %s\n", lipgloss.NewStyle().Foreground(lipgloss.Color("#6272A4")).Render("Starting Antigravity..."))
 
-	if err := proxy.LaunchAntigravityWithProxy(selectedExe, best.URL, nil); err != nil {
-		ui.PrintStatus("FAIL", "Launch Error", err.Error())
+	var err error
+	if smartProxyEnabled {
+		err = proxy.LaunchAntigravityWithProxy(selectedExe, bestURL, nil)
 	} else {
+		err = proxy.LaunchAntigravityDirect(selectedExe, nil)
+	}
+	if err != nil {
+		ui.PrintStatus("FAIL", "Launch Error", err.Error())
+	} else if smartProxyEnabled {
 		ui.PrintStatus("OK", "Process Spawned", "Antigravity launched successfully without TUN mode!")
+	} else {
+		ui.PrintStatus("OK", "Process Spawned", "Antigravity launched directly (ignoring system proxies)!")
 	}
 }
 
@@ -767,9 +828,63 @@ func runCreateLauncher() {
 	path, err := proxy.GenerateNoTunDesktopLauncher("")
 	if err != nil {
 		ui.PrintStatus("FAIL", "Launcher Error", err.Error())
-	} else {
+	} else if proxy.IsSmartProxyEnabled() {
 		ui.PrintStatus("OK", "Shortcut Created", path)
 		fmt.Printf("  %s\n", lipgloss.NewStyle().Foreground(lipgloss.Color("#00FF9F")).Render("Desktop entry ready! Launch Antigravity without TUN mode anytime."))
+	} else {
+		ui.PrintStatus("OK", "Shortcut Created", path)
+		fmt.Printf("  %s\n", lipgloss.NewStyle().Foreground(lipgloss.Color("#00FF9F")).Render("Direct / No-Proxy desktop entry ready (ignores system proxies)."))
+	}
+}
+
+func runSmartProxy(args []string) {
+	ui.PrintSection("🌐 Smart Proxy Mode")
+	action := "status"
+	if len(args) > 0 {
+		action = strings.ToLower(strings.TrimSpace(args[0]))
+	}
+	if action == "toggle" {
+		if proxy.IsSmartProxyEnabled() {
+			action = "off"
+		} else {
+			action = "on"
+		}
+	}
+
+	switch action {
+	case "status":
+		if proxy.IsSmartProxyEnabled() {
+			ui.PrintStatus("OK", "Smart Proxy", "ENABLED (Routes Antigravity through local proxy apps like v2rayN/Clash)")
+		} else {
+			ui.PrintStatus("INFO", "Smart Proxy", "DISABLED (Direct / DNS mode: --no-proxy-server + NO_PROXY=*)")
+		}
+	case "on", "enable", "enabled", "true", "1":
+		if err := proxy.SetSmartProxyEnabled(true); err != nil {
+			ui.PrintStatus("FAIL", "Smart Proxy", err.Error())
+			os.Exit(1)
+		}
+		ui.PrintStatus("OK", "Smart Proxy", "ENABLED and saved.")
+		if path, err := proxy.GenerateNoTunDesktopLauncher(""); err == nil {
+			ui.PrintStatus("OK", "Desktop Launcher", path)
+		} else {
+			ui.PrintStatus("INFO", "Desktop Launcher", "Will update once a local proxy is active (or run create-launcher).")
+		}
+	case "off", "disable", "disabled", "false", "0":
+		if err := proxy.SetSmartProxyEnabled(false); err != nil {
+			ui.PrintStatus("FAIL", "Smart Proxy", err.Error())
+			os.Exit(1)
+		}
+		if removedShells, err := proxy.RemoveAgyShellProxy(); err == nil && len(removedShells) > 0 {
+			ui.PrintStatus("OK", "CLI Shell Proxy", "Removed agy shell wrapper from "+strings.Join(removedShells, ", "))
+		}
+		ui.PrintStatus("OK", "Smart Proxy", "DISABLED (Direct / DNS mode) and saved.")
+		if path, err := proxy.GenerateNoTunDesktopLauncher(""); err == nil {
+			ui.PrintStatus("OK", "Desktop Launcher", path)
+		}
+		ui.PrintStatus("INFO", "Next Step", "Restart Antigravity once for --no-proxy-server and NO_PROXY=* to apply.")
+	default:
+		fmt.Printf("Unknown action: %s. Use status, on, off, or toggle.\n", action)
+		os.Exit(1)
 	}
 }
 

@@ -35,10 +35,22 @@ mkdir -p "${INSTALL_DIR}"
 
 # 2. Check local build only when invoked directly from a local checkout (never when piped via curl | bash)
 SCRIPT_DIR=""
-if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
+SMART_PROXY_CHOICE=""
+for arg in "$@"; do
+    case "${arg}" in
+        --smart-proxy)
+            SMART_PROXY_CHOICE="on"
+            ;;
+        --no-smart-proxy)
+            SMART_PROXY_CHOICE="off"
+            ;;
+        --local)
+            SCRIPT_DIR="$(pwd)"
+            ;;
+    esac
+done
+if [ -z "${SCRIPT_DIR}" ] && [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "")"
-elif [ "${1:-}" = "--local" ]; then
-    SCRIPT_DIR="$(pwd)"
 fi
 
 if [ -n "${SCRIPT_DIR}" ] && [ -f "${SCRIPT_DIR}/dist/${APP_NAME}" ]; then
@@ -64,6 +76,49 @@ chmod +x "${DEST}"
 # Create convenient aliases
 ln -sf "${DEST}" "${INSTALL_DIR}/ag-cleaner"
 ln -sf "${DEST}" "${INSTALL_DIR}/agc"
+
+# Ask whether to enable Smart Proxy (DNS / direct users can choose 'n')
+if [ -z "${SMART_PROXY_CHOICE}" ] && [ -n "${AGC_SMART_PROXY:-}" ]; then
+    case "$(printf '%s' "${AGC_SMART_PROXY}" | tr '[:upper:]' '[:lower:]')" in
+        0|false|no|off) SMART_PROXY_CHOICE="off" ;;
+        1|true|yes|on)  SMART_PROXY_CHOICE="on" ;;
+    esac
+fi
+
+if [ -z "${SMART_PROXY_CHOICE}" ] && [ -z "${CI:-}" ]; then
+    if [ -t 0 ]; then
+        echo ""
+        echo "Smart Proxy Setup:"
+        echo "  Enable Smart Proxy if you route Antigravity through a local proxy app (e.g. v2ray, Clash)."
+        echo "  Choose 'n' if you use DNS or connect directly without a local proxy."
+        read -r -p "Enable Smart Proxy? [Y/n]: " REPLY || REPLY=""
+        case "$(printf '%s' "${REPLY}" | tr '[:upper:]' '[:lower:]')" in
+            n|no) SMART_PROXY_CHOICE="off" ;;
+            *)    SMART_PROXY_CHOICE="on" ;;
+        esac
+    elif [ -r /dev/tty ]; then
+        echo ""
+        echo "Smart Proxy Setup:"
+        echo "  Enable Smart Proxy if you route Antigravity through a local proxy app (e.g. v2ray, Clash)."
+        echo "  Choose 'n' if you use DNS or connect directly without a local proxy."
+        read -r -p "Enable Smart Proxy? [Y/n]: " REPLY </dev/tty || REPLY=""
+        case "$(printf '%s' "${REPLY}" | tr '[:upper:]' '[:lower:]')" in
+            n|no) SMART_PROXY_CHOICE="off" ;;
+            *)    SMART_PROXY_CHOICE="on" ;;
+        esac
+    fi
+fi
+
+if [ -z "${SMART_PROXY_CHOICE}" ]; then
+    SMART_PROXY_CHOICE="on"
+fi
+
+"${DEST}" smart-proxy "${SMART_PROXY_CHOICE}" >/dev/null 2>&1 || true
+if [ "${SMART_PROXY_CHOICE}" = "off" ]; then
+    echo "ℹ️  Smart Proxy: DISABLED (Direct / DNS mode — --no-proxy-server + NO_PROXY=*)"
+else
+    echo "ℹ️  Smart Proxy: ENABLED (you can disable it anytime from GUI or: agc smart-proxy off)"
+fi
 
 echo "===================================================="
 echo "✅ Installed successfully to: ${DEST}"

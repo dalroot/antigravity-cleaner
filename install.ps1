@@ -1,3 +1,8 @@
+﻿param(
+    [switch]$SmartProxy,
+    [switch]$NoSmartProxy
+)
+
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
@@ -75,6 +80,48 @@ if (($env:PATH -split ';') -notcontains $InstallDir) {
 
 if (-not $Downloaded) {
     return
+}
+
+# 3.5. Ask whether to enable Smart Proxy (useful to disable for DNS / direct users)
+$EnableSmartProxy = $null
+if ($NoSmartProxy) {
+    $EnableSmartProxy = $false
+} elseif ($SmartProxy) {
+    $EnableSmartProxy = $true
+} elseif ($env:AGC_SMART_PROXY) {
+    switch ($env:AGC_SMART_PROXY.Trim().ToLowerInvariant()) {
+        { $_ -in @("0", "false", "no", "off") } { $EnableSmartProxy = $false }
+        { $_ -in @("1", "true", "yes", "on") }  { $EnableSmartProxy = $true }
+    }
+}
+
+if ($null -eq $EnableSmartProxy) {
+    if ($env:CI -or -not [Environment]::UserInteractive -or [Console]::IsInputRedirected) {
+        $EnableSmartProxy = $true
+    } else {
+        Write-Host ""
+        Write-Host "Smart Proxy Setup:" -ForegroundColor Cyan
+        Write-Host "  Enable Smart Proxy if you route Antigravity through a local proxy app (e.g. v2rayN, Clash, PattN)." -ForegroundColor Gray
+        Write-Host "  Choose 'N' if you use DNS (e.g. Shecan/Electro) or connect directly without a local proxy." -ForegroundColor Gray
+        $reply = Read-Host "Enable Smart Proxy? [Y/n]"
+        if ($reply -and $reply.Trim().ToLowerInvariant() -in @("n", "no")) {
+            $EnableSmartProxy = $false
+        } else {
+            $EnableSmartProxy = $true
+        }
+    }
+}
+
+try {
+    $proxyMode = if ($EnableSmartProxy) { "on" } else { "off" }
+    & $TargetFile smart-proxy $proxyMode | Out-Null
+    if ($EnableSmartProxy) {
+        Write-Host "Smart Proxy: ENABLED (you can disable it anytime from GUI/CLI)." -ForegroundColor Green
+    } else {
+        Write-Host "Smart Proxy: DISABLED (Direct / DNS mode — --no-proxy-server + NO_PROXY=*)." -ForegroundColor Cyan
+    }
+} catch {
+    Write-Host "Could not persist Smart Proxy preference: $($_.Exception.Message)" -ForegroundColor Gray
 }
 
 # 4. Create Desktop Shortcut

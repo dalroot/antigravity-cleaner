@@ -211,24 +211,34 @@ func RunDiagnostics(verbose bool) []DiagnosticItem {
 		TargetPaths:  logPaths,
 	})
 
-	// 4. Local Proxy Detection
-	proxies := proxy.DetectActiveProxies()
-	if len(proxies) > 0 {
-		best, _ := proxy.GetBestProxy()
-		summary := fmt.Sprintf("Active on %s (%s)", best.Address, best.Provider)
+	// 4. Local Proxy Detection (respects Smart Proxy setting)
+	smartProxyEnabled := proxy.IsSmartProxyEnabled()
+	if !smartProxyEnabled {
 		items = append(items, DiagnosticItem{
 			Name:         "Proxy Connection",
 			Status:       "OK",
-			HumanSummary: summary,
-			DebugDetails: sanitizeProxyURL(best.URL),
+			HumanSummary: "Disabled (Direct / DNS mode)",
+			DebugDetails: "Smart Proxy is turned off; using direct connections",
 		})
 	} else {
-		items = append(items, DiagnosticItem{
-			Name:         "Proxy Connection",
-			Status:       "FAIL",
-			HumanSummary: "No Proxy Found (Start v2ray/Xray/Clash)",
-			DebugDetails: "Scanned loopback ports 10808, 2080, 7890",
-		})
+		proxies := proxy.DetectActiveProxies()
+		if len(proxies) > 0 {
+			best, _ := proxy.GetBestProxy()
+			summary := fmt.Sprintf("Active on %s (%s)", best.Address, best.Provider)
+			items = append(items, DiagnosticItem{
+				Name:         "Proxy Connection",
+				Status:       "OK",
+				HumanSummary: summary,
+				DebugDetails: sanitizeProxyURL(best.URL),
+			})
+		} else {
+			items = append(items, DiagnosticItem{
+				Name:         "Proxy Connection",
+				Status:       "FAIL",
+				HumanSummary: "No Proxy Found (Start v2ray/Xray/Clash)",
+				DebugDetails: "Scanned loopback ports 10808, 2080, 7890",
+			})
+		}
 	}
 
 	// 5. DNS Sanity Check (Fast 1s timeout)
@@ -262,17 +272,19 @@ func RunDiagnostics(verbose bool) []DiagnosticItem {
 	}()
 
 	// 6. Google Endpoints Reachability (Concurrently executed!)
-	bestProxy, _ := proxy.GetBestProxy()
 	var transport *http.Transport
-	if bestProxy != nil {
-		proxyURL, _ := url.Parse(bestProxy.NetHttpURL())
-		transport = &http.Transport{
-			Proxy: http.ProxyURL(proxyURL),
-			TLSClientConfig: &tls.Config{
-				InsecureSkipVerify: false,
-			},
+	if smartProxyEnabled {
+		if bestProxy, _ := proxy.GetBestProxy(); bestProxy != nil {
+			proxyURL, _ := url.Parse(bestProxy.NetHttpURL())
+			transport = &http.Transport{
+				Proxy: http.ProxyURL(proxyURL),
+				TLSClientConfig: &tls.Config{
+					InsecureSkipVerify: false,
+				},
+			}
 		}
-	} else {
+	}
+	if transport == nil {
 		transport = &http.Transport{}
 	}
 

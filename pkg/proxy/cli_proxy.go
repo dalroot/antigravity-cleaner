@@ -46,9 +46,19 @@ func ResolveProxyEnvURLs(customProxy string) (httpProxy string, allProxy string,
 }
 
 // LaunchAgyWithProxy executes the agy CLI binary with detected or custom proxy environment variables injected.
+// When customProxy is empty and Smart Proxy is disabled, agy runs directly with proxy variables cleared and NO_PROXY=*.
 func LaunchAgyWithProxy(agyPath string, args []string, customProxy string) error {
 	if agyPath == "" {
 		return fmt.Errorf("agy CLI binary not found")
+	}
+
+	if customProxy == "" && !IsSmartProxyEnabled() {
+		cmd := exec.Command(agyPath, args...)
+		cmd.Stdin = os.Stdin
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		cmd.Env = BuildDirectEnv()
+		return cmd.Run()
 	}
 
 	httpProxy, allProxy, err := ResolveProxyEnvURLs(customProxy)
