@@ -41,17 +41,20 @@ type GitHubRelease struct {
 }
 
 func getHTTPClient() *http.Client {
-	bestProxy, _ := proxy.GetBestProxy()
 	var transport *http.Transport
-	if bestProxy != nil {
-		proxyURL, _ := url.Parse(bestProxy.URL)
-		transport = &http.Transport{
-			Proxy: http.ProxyURL(proxyURL),
-			TLSClientConfig: &tls.Config{
-				InsecureSkipVerify: false,
-			},
+	if proxy.IsSmartProxyEnabled() {
+		if bestProxy, _ := proxy.GetBestProxy(); bestProxy != nil {
+			if proxyURL, err := url.Parse(bestProxy.URL); err == nil {
+				transport = &http.Transport{
+					Proxy: http.ProxyURL(proxyURL),
+					TLSClientConfig: &tls.Config{
+						InsecureSkipVerify: false,
+					},
+				}
+			}
 		}
-	} else {
+	}
+	if transport == nil {
 		transport = &http.Transport{}
 	}
 

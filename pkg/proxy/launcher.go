@@ -333,7 +333,97 @@ func BuildAntigravityLaunchArgs(proxyURL string, extraArgs []string) []string {
 	return args
 }
 
-// LaunchAntigravityWithProxy launches Antigravity with injected proxy variables (No TUN needed)
+// BuildDirectEnv constructs a clean environment for direct / DNS mode.
+// It strips proxy URL variables and sensitive tokens, and sets NO_PROXY=*
+// (and no_proxy=*) so both Electron and Go language_server.exe (sysproxy)
+// bypass OS/registry system proxies strictly within the Antigravity process tree.
+func BuildDirectEnv() []string {
+	env := os.Environ()
+
+	leakKeys := map[string]bool{
+		"JETSKI_OAUTH_TOKEN":             true,
+		"JETSKI_TEST_GAIA_TOKEN":        true,
+		"GEMINI_API_KEY":                true,
+		"GOOGLE_API_KEY":                true,
+		"GOOGLE_APPLICATION_CREDENTIALS": true,
+	}
+
+	stripProxyKeys := map[string]bool{
+		"ALL_PROXY":     true,
+		"all_proxy":     true,
+		"HTTPS_PROXY":   true,
+		"https_proxy":   true,
+		"HTTP_PROXY":    true,
+		"http_proxy":    true,
+		"GRPC_PROXY":    true,
+		"grpc_proxy":    true,
+		"AGY_PROXY_URL": true,
+		"NO_PROXY":      true,
+		"no_proxy":      true,
+	}
+
+	cleanEnv := make([]string, 0, len(env)+2)
+	for _, e := range env {
+		parts := strings.SplitN(e, "=", 2)
+		if len(parts) > 0 {
+			key := parts[0]
+			keyUpper := strings.ToUpper(key)
+			if stripProxyKeys[key] || stripProxyKeys[keyUpper] {
+				continue
+			}
+			if leakKeys[key] || leakKeys[keyUpper] {
+				continue
+			}
+		}
+		cleanEnv = append(cleanEnv, e)
+	}
+
+	cleanEnv = append(cleanEnv, "NO_PROXY=*", "no_proxy=*")
+	return cleanEnv
+}
+
+// BuildDirectLaunchArgs constructs launch arguments for direct / DNS mode
+// with --no-proxy-server so Chromium/Electron ignores system proxies.
+func BuildDirectLaunchArgs(extraArgs []string) []string {
+	args := []string{"--no-proxy-server"}
+	for _, flag := range AntigravityBypassAndStabilityFlags() {
+		if !hasFlagKey(extraArgs, flag) {
+			args = append(args, flag)
+		}
+	}
+	args = append(args, extraArgs...)
+	return args
+}
+
+// LaunchAntigravityDirect launches Antigravity directly without any proxy
+// (ignoring both env and OS/registry system proxies via --no-proxy-server + NO_PROXY=*).
+func LaunchAntigravityDirect(appPath string, extraArgs []string) error {
+	if appPath == "" {
+		appPath = FindAntigravityExecutable()
+		if appPath == "" {
+			return fmt.Errorf("Antigravity executable not found")
+		}
+	}
+
+	args := BuildDirectLaunchArgs(extraArgs)
+
+	cmd := exec.Command(appPath, args...)
+	cmd.Dir = filepath.Dir(appPath)
+	cmd.Env = BuildDirectEnv()
+	cmd.Stdout = nil
+	cmd.Stderr = nil
+	cmd.Stdin = nil
+
+	_ = account.SyncTokenBridge(nil)
+
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("failed to start Antigravity directly: %w", err)
+	}
+
+	return nil
+}
+
+// LaunchAntigravityWithProxy launches Antigravity with injected proxy variables (No TUN needed).
 func LaunchAntigravityWithProxy(appPath string, proxyURL string, extraArgs []string) error {
 	if appPath == "" {
 		appPath = FindAntigravityExecutable()
@@ -370,7 +460,99 @@ func LaunchAntigravityWithProxy(appPath string, proxyURL string, extraArgs []str
 	return nil
 }
 
-// GenerateNoTunDesktopLauncher creates .desktop shortcuts for both Antigravity and Antigravity Cleaner GUI
+func renderUnixDirectLauncher(appPath string) string {
+	return fmt.Sprintf(`#!/usr/bin/env bash
+# Direct / No-Proxy Launcher for Google Antigravity (Smart Proxy disabled)
+
+APP_PATH="%s"
+
+# Clean stale singleton locks from ungraceful exits or display disconnects
+LOCK_FILE="$HOME/.config/Antigravity/SingletonLock"
+if [ -L "$LOCK_FILE" ]; then
+    LOCK_TARGET=$(readlink "$LOCK_FILE" 2>/dev/null)
+    LOCK_PID="${LOCK_TARGET##*-}"
+    if [ -n "$LOCK_PID" ] && ! kill -0 "$LOCK_PID" 2>/dev/null; then
+        rm -f "$LOCK_FILE" "$HOME/.config/Antigravity/SingletonSocket" "$HOME/.config/Antigravity/SingletonCookie" 2>/dev/null
+    fi
+fi
+
+# Strip proxy URL variables and bypass system proxies for Antigravity only
+unset ALL_PROXY all_proxy HTTPS_PROXY https_proxy HTTP_PROXY http_proxy GRPC_PROXY grpc_proxy AGY_PROXY_URL
+export NO_PROXY="*"
+export no_proxy="*"
+
+exec "$APP_PATH" --no-proxy-server %s "$@" >/dev/null 2>&1
+`, appPath, strings.Join(AntigravityBypassAndStabilityFlags(), " "))
+}
+
+func renderDarwinDirectLauncher(appPath string) string {
+	return fmt.Sprintf(`#!/usr/bin/env bash
+# macOS Direct / No-Proxy Launcher for Google Antigravity (Smart Proxy disabled)
+APP_PATH="%s"
+if [ ! -f "$APP_PATH" ]; then
+    APP_PATH="/Applications/Antigravity.app/Contents/MacOS/Antigravity"
+fi
+if [ ! -f "$APP_PATH" ]; then
+    APP_PATH="/Applications/Antigravity.app/Contents/MacOS/Electron"
+fi
+
+unset ALL_PROXY all_proxy HTTPS_PROXY https_proxy HTTP_PROXY http_proxy GRPC_PROXY grpc_proxy AGY_PROXY_URL
+export NO_PROXY="*"
+export no_proxy="*"
+
+exec "$APP_PATH" --no-proxy-server %s "$@"
+`, appPath, strings.Join(AntigravityBypassAndStabilityFlags(), " "))
+}
+
+func renderWindowsDirectLauncherPS1(appPath string) string {
+	return fmt.Sprintf(`param(
+    [string]$TargetAppPath = "%s",
+    [string]$ExtraArg = ""
+)
+$ErrorActionPreference = 'SilentlyContinue'
+
+# Remove proxy URL variables inherited from any parent process.
+$proxyEnvVars = @(
+    'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'GRPC_PROXY',
+    'http_proxy', 'https_proxy', 'all_proxy', 'grpc_proxy',
+    'AGY_PROXY_URL'
+)
+foreach ($name in $proxyEnvVars) {
+    Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+}
+
+# Force Go language_server.exe (sysproxy.FromEnvironmentOrOS) to bypass
+# Windows Registry system proxy (HKCU\...\Internet Settings) for Antigravity only.
+$env:NO_PROXY = '*'
+$env:no_proxy = '*'
+
+$appPath = $TargetAppPath
+if (-not $appPath -or -not (Test-Path $appPath)) {
+    $appPath = "%s"
+}
+if (-not (Test-Path $appPath)) {
+    $appPath = "$env:LOCALAPPDATA\Programs\antigravity\Antigravity.exe"
+}
+if (-not (Test-Path $appPath)) {
+    exit 1
+}
+
+$argList = @('--no-proxy-server', %s)
+if ($ExtraArg) {
+    if ($appPath -match 'Antigravity IDE\.exe') {
+        $argList += '--open-url'
+        $argList += '--'
+    }
+    $argList += $ExtraArg
+}
+
+Start-Process -FilePath $appPath -ArgumentList $argList -WorkingDirectory (Split-Path $appPath)
+`, appPath, appPath, psQuoteList(AntigravityBypassAndStabilityFlags()))
+}
+
+// GenerateNoTunDesktopLauncher creates desktop shortcuts/launchers for Antigravity.
+// When Smart Proxy is disabled (and proxyURL is empty), it generates Direct / No-Proxy
+// launchers (--no-proxy-server + NO_PROXY=*) so Antigravity ignores system proxies.
 func GenerateNoTunDesktopLauncher(proxyURL string) (string, error) {
 	appPath := FindAntigravityExecutable()
 	if appPath == "" {
@@ -382,7 +564,9 @@ func GenerateNoTunDesktopLauncher(proxyURL string) (string, error) {
 		appPath = realPath
 	}
 
-	if proxyURL == "" {
+	directMode := proxyURL == "" && !IsSmartProxyEnabled()
+
+	if !directMode && proxyURL == "" {
 		if _, err := GetBestProxy(); err != nil {
 			return "", err
 		}
@@ -408,7 +592,11 @@ func GenerateNoTunDesktopLauncher(proxyURL string) (string, error) {
 
 		// 1. Create Smart Launcher script in ~/.local/bin/antigravity-smart-launcher.sh
 		smartLauncherScript := filepath.Join(binDir, "antigravity-smart-launcher.sh")
-		scriptContent := fmt.Sprintf(`#!/usr/bin/env bash
+		var scriptContent string
+		if directMode {
+			scriptContent = renderUnixDirectLauncher(appPath)
+		} else {
+			scriptContent = fmt.Sprintf(`#!/usr/bin/env bash
 # Smart Proxy Launcher for Google Antigravity
 # Auto-detects running proxy (v2ray, NekoBox, Clash, Hiddify) and launches Antigravity
 
@@ -495,6 +683,7 @@ export no_proxy="$NO_PROXY"
 # Redirect stdout/stderr to /dev/null to prevent electron-log write EIO broken-pipe popups
 exec "$APP_PATH" --proxy-server="$CHROMIUM_PROXY" --proxy-bypass-list="localhost;127.0.0.1;::1" %s "$@" >/dev/null 2>&1
 `, appPath, strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "))
+		}
 
 		_ = os.WriteFile(smartLauncherScript, []byte(scriptContent), 0755)
 
@@ -568,7 +757,11 @@ StartupWMClass=%s
 
 	if runtime.GOOS == "darwin" {
 		cmdPath := filepath.Join(home, "Desktop", "Antigravity-Proxy.command")
-		content := fmt.Sprintf(`#!/usr/bin/env bash
+		var content string
+		if directMode {
+			content = renderDarwinDirectLauncher(appPath)
+		} else {
+			content = fmt.Sprintf(`#!/usr/bin/env bash
 # macOS Smart Proxy Launcher for Google Antigravity
 APP_PATH="%s"
 if [ ! -f "$APP_PATH" ]; then
@@ -628,6 +821,7 @@ export no_proxy="$NO_PROXY"
 
 exec "$APP_PATH" --proxy-server="$CHROMIUM_PROXY" --proxy-bypass-list="localhost;127.0.0.1;::1" %s "$@"
 `, appPath, strings.Join(AntigravityBypassAndStabilityFlags(), " "), strings.Join(AntigravityBypassAndStabilityFlags(), " "))
+		}
 
 		if err := os.WriteFile(cmdPath, []byte(content), 0755); err != nil {
 			return "", err
@@ -643,8 +837,12 @@ exec "$APP_PATH" --proxy-server="$CHROMIUM_PROXY" --proxy-bypass-list="localhost
 		vbsPath := filepath.Join(cleanerAppDir, "run.vbs")
 		batPath := filepath.Join(cleanerAppDir, "launcher.bat")
 
-		// 1. Dynamic silent PowerShell launcher with registry/env/port auto-detection (no hardcoded port or SSH spoofing)
-		launcherPs1Content := fmt.Sprintf(`param([string]$TargetAppPath = "%s")
+		// 1. Dynamic silent PowerShell launcher (Smart Proxy or Direct / No-Proxy when disabled)
+		var launcherPs1Content string
+		if directMode {
+			launcherPs1Content = renderWindowsDirectLauncherPS1(appPath)
+		} else {
+			launcherPs1Content = fmt.Sprintf(`param([string]$TargetAppPath = "%s")
 $ErrorActionPreference = 'SilentlyContinue'
 
 $activeProxy = $null
@@ -768,31 +966,66 @@ if ($argList.Count -gt 0) {
     Start-Process -FilePath $appPath -WorkingDirectory (Split-Path $appPath)
 }
 `, appPath, psQuoteList(AntigravityBypassAndStabilityFlags()), appPath)
+		}
 		_ = os.WriteFile(ps1Path, []byte(launcherPs1Content), 0755)
 
-		// 2. Silent VBS runner (Zero console window flash)
+		// 2. Silent VBS runner (Zero console window flash; supports optional deep-link argument)
 		vbsContent := fmt.Sprintf(`Set shell = CreateObject("WScript.Shell")
 ps1Path = "%s"
 targetApp = ""
+extraArg = ""
 If WScript.Arguments.Count > 0 Then
     targetApp = WScript.Arguments(0)
 End If
-cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & ps1Path & """ -TargetAppPath """ & targetApp & """"
+If WScript.Arguments.Count > 1 Then
+    extraArg = WScript.Arguments(1)
+End If
+cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & ps1Path & """"
+If targetApp <> "" Then
+    cmd = cmd & " -TargetAppPath """ & Replace(targetApp, """", """""") & """"
+End If
+If extraArg <> "" Then
+    cmd = cmd & " -ExtraArg """ & Replace(extraArg, """", """""") & """"
+End If
 shell.Run cmd, 0, False
 `, ps1Path)
 		_ = os.WriteFile(vbsPath, []byte(vbsContent), 0755)
 
 		// 3. Resilient Standalone Batch Launcher (delegates dynamically to launcher.ps1; zero hardcoded ports)
-		batContent := fmt.Sprintf(`@echo off
+		var batContent string
+		if directMode {
+			batContent = fmt.Sprintf(`@echo off
+title Antigravity - Direct / No-Proxy Launcher
+set "HTTP_PROXY="
+set "HTTPS_PROXY="
+set "ALL_PROXY="
+set "GRPC_PROXY="
+set "http_proxy="
+set "https_proxy="
+set "all_proxy="
+set "grpc_proxy="
+set "AGY_PROXY_URL="
+set "NO_PROXY=*"
+set "no_proxy=*"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%%~dp0launcher.ps1" -TargetAppPath "%s"
+`, appPath)
+		} else {
+			batContent = fmt.Sprintf(`@echo off
 title Antigravity - Smart Proxy Launcher
 powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%%~dp0launcher.ps1" -TargetAppPath "%s"
 `, appPath)
+		}
 		_ = os.WriteFile(batPath, []byte(batContent), 0755)
 
 		// 4. Generate & patch all Windows shortcuts (.lnk) across Desktop, Start Menu, and Taskbar Pinned
 		targets := FindAllAntigravityExecutables()
 		if len(targets) == 0 {
 			targets = []AppTarget{{Name: "Antigravity", ExePath: appPath}}
+		}
+
+		shortcutDesc := "Google $appName with Smart Proxy"
+		if directMode {
+			shortcutDesc = "Google $appName (Direct / No-Proxy)"
 		}
 
 		for _, t := range targets {
@@ -811,7 +1044,7 @@ function Set-SmartShortcut([string]$path) {
         $s.Arguments = """$vbsPath"" ""$exePath"""
         $s.WorkingDirectory = $workDir
         $s.IconLocation = "$exePath,0"
-        $s.Description = "Google $appName with Smart Proxy"
+        $s.Description = "%s"
         $s.Save()
     } catch {}
 }
@@ -843,10 +1076,16 @@ foreach ($root in $roots) {
         } catch {}
     }
 }
-`, vbsPath, t.ExePath, filepath.Dir(t.ExePath), t.Name, lnkPath)
+`, vbsPath, t.ExePath, filepath.Dir(t.ExePath), t.Name, shortcutDesc, lnkPath)
 			_ = exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", lnkScript).Run()
 		}
 
+		if directMode {
+			if len(targets) > 1 {
+				return "Official Desktop, Start Menu & Taskbar shortcuts updated in Direct / No-Proxy mode for Antigravity & Antigravity IDE", nil
+			}
+			return "Official Desktop, Start Menu & Taskbar shortcuts updated in Direct / No-Proxy mode (Smart Proxy disabled)", nil
+		}
 		if len(targets) > 1 {
 			return "Official Desktop, Start Menu & Taskbar shortcuts updated for Antigravity & Antigravity IDE", nil
 		}

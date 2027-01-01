@@ -76,6 +76,44 @@ func buildMultiAccountMainScript(cleanerExecPath string) string {
       return path.join(os.homedir(), '.config', 'antigravity-cleaner', 'accounts');
     }
 
+    function getConfigPath() {
+      if (process.env.AGC_CONFIG_PATH && process.env.AGC_CONFIG_PATH.trim()) {
+        return process.env.AGC_CONFIG_PATH.trim();
+      }
+      return path.join(os.homedir(), '.config', 'antigravity-cleaner', 'config.json');
+    }
+
+    function readSmartProxyEnabled() {
+      try {
+        const envVal = String(process.env.AGC_SMART_PROXY || '').trim().toLowerCase();
+        if (envVal === '0' || envVal === 'false' || envVal === 'no' || envVal === 'off') return false;
+        if (envVal === '1' || envVal === 'true' || envVal === 'yes' || envVal === 'on') return true;
+        const cfgPath = getConfigPath();
+        if (fs.existsSync(cfgPath)) {
+          const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+          if (parsed && typeof parsed.smart_proxy_enabled === 'boolean') {
+            return parsed.smart_proxy_enabled;
+          }
+        }
+      } catch (_) {}
+      return true;
+    }
+
+    function writeSmartProxyEnabled(enabled) {
+      const cfgPath = getConfigPath();
+      const dir = path.dirname(cfgPath);
+      fs.mkdirSync(dir, { recursive: true });
+      let cfg = {};
+      try {
+        if (fs.existsSync(cfgPath)) {
+          const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+          if (parsed && typeof parsed === 'object') cfg = parsed;
+        }
+      } catch (_) {}
+      cfg.smart_proxy_enabled = Boolean(enabled);
+      fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
+    }
+
     function getHubDir() {
       if (process.platform === 'win32') {
         return path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Antigravity');
@@ -415,6 +453,10 @@ func buildMultiAccountMainScript(cleanerExecPath string) string {
     }
 
     async function parseProxyTarget() {
+      if (!readSmartProxyEnabled()) {
+        return { direct: true, proxyHost: 'generativelanguage.googleapis.com', proxyPort: 443, label: 'Disabled (Direct)', smartProxyEnabled: false };
+      }
+
       // 1. Live OS-level TUN/VPN detection (works instantly when switching VPN clients, no restart needed)
       const tunLabel = detectActiveTunLabel();
       if (tunLabel) {
@@ -536,13 +578,35 @@ func buildMultiAccountMainScript(cleanerExecPath string) string {
     }
 
     ipcMain.handle('cleaner:ping-proxy', async () => {
+      const smartProxyEnabled = readSmartProxyEnabled();
       const target = await parseProxyTarget();
       const res = await probeProxyPing(target);
       return {
+        smartProxyEnabled,
         proxyLabel: target.label,
         proxyOk: res.ok,
         tunnelOk: res.tunnelOk,
         pingMs: res.ms,
+      };
+    });
+
+    ipcMain.handle('cleaner:toggle-smart-proxy', async (_evt, enabled) => {
+      const next = typeof enabled === 'boolean' ? enabled : !readSmartProxyEnabled();
+      try {
+        writeSmartProxyEnabled(next);
+      } catch (err) {
+        return { ok: false, error: (err && err.message) || 'Failed to save config' };
+      }
+      const cleanerBin = resolveCleanerBinary();
+      await new Promise((resolve) => {
+        execFile(cleanerBin, ['smart-proxy', next ? 'on' : 'off'], { timeout: 15000 }, () => resolve());
+      });
+      return {
+        ok: true,
+        smartProxyEnabled: next,
+        msg: next
+          ? 'Smart Proxy enabled. Restart Antigravity to apply.'
+          : 'Smart Proxy disabled (Direct/DNS mode). Restart Antigravity to apply.',
       };
     });
 
@@ -573,6 +637,7 @@ func buildMultiAccountMainScript(cleanerExecPath string) string {
         }
       } catch (_) {}
 
+      const smartProxyEnabled = readSmartProxyEnabled();
       const target = await parseProxyTarget();
       const ping = await probeProxyPing(target);
 
@@ -580,6 +645,7 @@ func buildMultiAccountMainScript(cleanerExecPath string) string {
         corePatched,
         enterpriseActive,
         antiUpdate,
+        smartProxyEnabled,
         proxyLabel: target.label,
         proxyOk: ping.ok,
         tunnelOk: ping.tunnelOk,
@@ -848,8 +914,12 @@ func buildMultiAccountPreloadScript(opts MultiAccountUIOptions) string {
           const prRight = document.createElement('span');
           prRight.className = 'ag-cp-right';
           const prVal = document.createElement('span');
+          const smartProxyOn = st.smartProxyEnabled !== false;
           const applyPing = (p) => {
-            if (!p || !p.proxyOk) {
+            if (!smartProxyOn || (p && p.smartProxyEnabled === false)) {
+              prVal.className = 'ag-cp-val ag-cp-ok';
+              prVal.textContent = p && p.pingMs ? ('Disabled · ' + p.pingMs + 'ms') : 'Disabled (Direct)';
+            } else if (!p || !p.proxyOk) {
               prVal.className = 'ag-cp-val ag-cp-warn';
               prVal.textContent = 'Offline (' + ((p && p.proxyLabel) || st.proxyLabel) + ')';
             } else if (p.tunnelOk) {
@@ -861,11 +931,26 @@ func buildMultiAccountPreloadScript(opts MultiAccountUIOptions) string {
             }
           };
           applyPing(st);
+          const toggleProxyBtn = document.createElement('button');
+          toggleProxyBtn.type = 'button';
+          toggleProxyBtn.className = 'ag-cp-ping-btn';
+          toggleProxyBtn.textContent = smartProxyOn ? 'Off' : 'On';
+          toggleProxyBtn.title = smartProxyOn
+            ? 'Disable Smart Proxy (use Direct / DNS mode)'
+            : 'Enable Smart Proxy (route through local proxy apps)';
+          toggleProxyBtn.addEventListener('mousedown', (e) => { e.stopPropagation(); });
+          toggleProxyBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleProxyBtn.textContent = '...';
+            const res = await ipcRenderer.invoke('cleaner:toggle-smart-proxy', !smartProxyOn).catch(() => null);
+            await draw(res && res.ok ? res.msg : ('Error: ' + ((res && res.error) || 'failed')));
+          });
           const pingBtn = document.createElement('button');
           pingBtn.type = 'button';
           pingBtn.className = 'ag-cp-ping-btn';
           pingBtn.textContent = 'Ping';
-          pingBtn.title = 'Test proxy latency to Google API';
+          pingBtn.title = smartProxyOn ? 'Test proxy latency to Google API' : 'Test direct latency to Google API';
           let pinging = false;
           pingBtn.addEventListener('mousedown', (e) => { e.stopPropagation(); });
           pingBtn.addEventListener('click', async (e) => {
@@ -880,6 +965,7 @@ func buildMultiAccountPreloadScript(opts MultiAccountUIOptions) string {
             pinging = false;
           });
           prRight.appendChild(prVal);
+          prRight.appendChild(toggleProxyBtn);
           prRight.appendChild(pingBtn);
           proxyRow.appendChild(prLbl);
           proxyRow.appendChild(prRight);

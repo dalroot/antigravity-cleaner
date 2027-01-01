@@ -124,3 +124,80 @@ func TestPsQuoteList(t *testing.T) {
 		t.Fatalf("psQuoteList = %q, want %q", got, want)
 	}
 }
+
+func TestBuildDirectLaunchArgs(t *testing.T) {
+	args := BuildDirectLaunchArgs([]string{"--disable_unleash=false", "--new-window"})
+	if len(args) == 0 || args[0] != "--no-proxy-server" {
+		t.Fatalf("expected --no-proxy-server first, got %v", args)
+	}
+	for _, a := range args {
+		if strings.HasPrefix(a, "--proxy-server=") {
+			t.Fatalf("unexpected --proxy-server flag in direct launch args: %v", args)
+		}
+	}
+	if slices.Contains(args, "--disable_unleash=true") {
+		t.Fatalf("expected extraArgs to override --disable_unleash=true, got %v", args)
+	}
+	if !slices.Contains(args, "--disable_unleash=false") || !slices.Contains(args, "--new-window") {
+		t.Fatalf("expected overrides and extra args preserved in %v", args)
+	}
+}
+
+func TestBuildDirectEnv(t *testing.T) {
+	t.Setenv("HTTP_PROXY", "http://127.0.0.1:10808")
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:10808")
+	t.Setenv("ALL_PROXY", "socks5h://127.0.0.1:10808")
+	t.Setenv("GRPC_PROXY", "http://127.0.0.1:10808")
+	t.Setenv("AGY_PROXY_URL", "http://127.0.0.1:10808")
+	t.Setenv("NO_PROXY", "localhost")
+	t.Setenv("JETSKI_OAUTH_TOKEN", "secret-token")
+
+	env := BuildDirectEnv()
+	var hasUpperNoProxy, hasLowerNoProxy bool
+	for _, e := range env {
+		if e == "NO_PROXY=*" {
+			hasUpperNoProxy = true
+		} else if e == "no_proxy=*" {
+			hasLowerNoProxy = true
+		} else if strings.HasPrefix(e, "HTTP_PROXY=") ||
+			strings.HasPrefix(e, "HTTPS_PROXY=") ||
+			strings.HasPrefix(e, "ALL_PROXY=") ||
+			strings.HasPrefix(e, "GRPC_PROXY=") ||
+			strings.HasPrefix(e, "AGY_PROXY_URL=") ||
+			strings.HasPrefix(e, "JETSKI_OAUTH_TOKEN=") {
+			t.Errorf("expected variable to be stripped in direct mode: %s", e)
+		}
+	}
+	if !hasUpperNoProxy || !hasLowerNoProxy {
+		t.Fatalf("expected NO_PROXY=* and no_proxy=* in BuildDirectEnv (upper=%v lower=%v)", hasUpperNoProxy, hasLowerNoProxy)
+	}
+}
+
+func TestRenderDirectLaunchers(t *testing.T) {
+	win := renderWindowsDirectLauncherPS1(`C:\Antigravity\Antigravity.exe`)
+	for _, want := range []string{"--no-proxy-server", "$env:NO_PROXY = '*'", "$env:no_proxy = '*'", "Remove-Item"} {
+		if !strings.Contains(win, want) {
+			t.Errorf("Windows direct launcher missing %q", want)
+		}
+	}
+	if strings.Contains(win, "10808") || strings.Contains(win, "--proxy-server=") {
+		t.Errorf("Windows direct launcher should not contain proxy scanning or --proxy-server")
+	}
+
+	lin := renderUnixDirectLauncher("/opt/antigravity/antigravity")
+	for _, want := range []string{"--no-proxy-server", `export NO_PROXY="*"`, `export no_proxy="*"`} {
+		if !strings.Contains(lin, want) {
+			t.Errorf("Linux direct launcher missing %q", want)
+		}
+	}
+	if strings.Contains(lin, "10808") || strings.Contains(lin, "--proxy-server=") {
+		t.Errorf("Linux direct launcher should not contain proxy scanning or --proxy-server")
+	}
+
+	mac := renderDarwinDirectLauncher("/Applications/Antigravity.app/Contents/MacOS/Antigravity")
+	for _, want := range []string{"--no-proxy-server", `export NO_PROXY="*"`, `export no_proxy="*"`} {
+		if !strings.Contains(mac, want) {
+			t.Errorf("macOS direct launcher missing %q", want)
+		}
+	}
+}

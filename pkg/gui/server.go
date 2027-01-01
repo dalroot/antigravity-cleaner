@@ -49,16 +49,17 @@ type Response struct {
 
 // DetectResponse represents auto-detection details for the frontend.
 type DetectResponse struct {
-	App            string `json:"app"`
-	Path           string `json:"path"`
-	Detected       bool   `json:"detected"`
-	Proxy          string `json:"proxy"`
-	OS             string `json:"os"`
-	Arch           string `json:"arch"`
-	WrapperActive  bool   `json:"wrapper_active"`
-	RunningPID     int    `json:"running_pid"`
-	ProcessRunning bool   `json:"process_running"`
-	CSRFToken      string `json:"csrf_token,omitempty"`
+	App               string `json:"app"`
+	Path              string `json:"path"`
+	Detected          bool   `json:"detected"`
+	Proxy             string `json:"proxy"`
+	SmartProxyEnabled bool   `json:"smart_proxy_enabled"`
+	OS                string `json:"os"`
+	Arch              string `json:"arch"`
+	WrapperActive     bool   `json:"wrapper_active"`
+	RunningPID        int    `json:"running_pid"`
+	ProcessRunning    bool   `json:"process_running"`
+	CSRFToken         string `json:"csrf_token,omitempty"`
 }
 
 // NewServer initializes a new GUI loopback server on an ephemeral port.
@@ -99,6 +100,7 @@ func NewServer() (*Server, error) {
 	mux.HandleFunc("/api/doctor", s.handleDoctor)
 	mux.HandleFunc("/api/report", s.handleReport)
 	mux.HandleFunc("/api/privacy", s.handlePrivacy)
+	mux.HandleFunc("/api/smart-proxy", s.handleSmartProxy)
 	mux.HandleFunc("/api/open-external", s.handleOpenExternal)
 	mux.HandleFunc("/api/exit", s.handleExit)
 
@@ -176,8 +178,11 @@ func (s *Server) handleDetect(w http.ResponseWriter, r *http.Request) {
 		targetPath = patcher.FindAgy()
 	}
 
+	smartProxyEnabled := proxy.IsSmartProxyEnabled()
 	proxyDesc := "Direct socket (no proxy active)"
-	if best, err := proxy.GetBestProxy(); err == nil {
+	if !smartProxyEnabled {
+		proxyDesc = "Disabled (Direct / DNS mode)"
+	} else if best, err := proxy.GetBestProxy(); err == nil {
 		proxyDesc = fmt.Sprintf("%s (%s)", best.URL, best.Provider)
 	}
 
@@ -189,16 +194,17 @@ func (s *Server) handleDetect(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp := DetectResponse{
-		App:            "Google Antigravity 2.x (IDE & Language Server)",
-		Path:           targetPath,
-		Detected:       detected,
-		Proxy:          proxyDesc,
-		OS:             runtime.GOOS,
-		Arch:           runtime.GOARCH,
-		WrapperActive:  wrapperActive,
-		RunningPID:     runningPID,
-		ProcessRunning: runningPID > 0,
-		CSRFToken:      s.csrfToken,
+		App:               "Google Antigravity 2.x (IDE & Language Server)",
+		Path:              targetPath,
+		Detected:          detected,
+		Proxy:             proxyDesc,
+		SmartProxyEnabled: smartProxyEnabled,
+		OS:                runtime.GOOS,
+		Arch:              runtime.GOARCH,
+		WrapperActive:     wrapperActive,
+		RunningPID:        runningPID,
+		ProcessRunning:    runningPID > 0,
+		CSRFToken:         s.csrfToken,
 	}
 
 	_ = json.NewEncoder(w).Encode(resp)
@@ -254,6 +260,21 @@ func (s *Server) handleLaunch(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if !proxy.IsSmartProxyEnabled() {
+		if err := proxy.LaunchAntigravityDirect("", nil); err != nil {
+			_ = json.NewEncoder(w).Encode(Response{
+				Success: false,
+				Message: err.Error(),
+			})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(Response{
+			Success: true,
+			Message: "Antigravity launched directly (Smart Proxy disabled — DNS / direct mode)!",
+		})
 		return
 	}
 
@@ -433,6 +454,55 @@ func (s *Server) handlePrivacy(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(Response{
 		Success: true,
 		Message: "Zero-Telemetry & Enterprise wrapper enabled (7 privacy flags injected)!",
+	})
+}
+
+func (s *Server) handleSmartProxy(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var body struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+	}
+
+	next := !proxy.IsSmartProxyEnabled()
+	if body.Enabled != nil {
+		next = *body.Enabled
+	}
+
+	if err := proxy.SetSmartProxyEnabled(next); err != nil {
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"enabled": proxy.IsSmartProxyEnabled(),
+			"message": "Failed to save Smart Proxy setting: " + err.Error(),
+		})
+		return
+	}
+
+	msg := ""
+	if next {
+		msg = "Smart Proxy enabled."
+		if _, err := proxy.GenerateNoTunDesktopLauncher(""); err == nil {
+			msg = "Smart Proxy enabled & launcher updated."
+		}
+	} else {
+		_, _ = proxy.RemoveAgyShellProxy()
+		msg = "Smart Proxy disabled (Direct / DNS mode: --no-proxy-server + NO_PROXY=*)."
+		if _, err := proxy.GenerateNoTunDesktopLauncher(""); err == nil {
+			msg = "Smart Proxy disabled & shortcuts switched to Direct / No-Proxy mode."
+		}
+	}
+
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"enabled": next,
+		"message": msg,
 	})
 }
 

@@ -507,9 +507,16 @@ export no_proxy="localhost,127.0.0.1"
 // PatchAllWsl executes the complete dynamic WSL self-healing and anti-sanction suite:
 // 1. Discovers all installed distributions dynamically without hardcoding.
 // 2. Discovers and patches all Linux ELF language_server binaries in all distributions.
-// 3. Deploys Mirrored Networking in %USERPROFILE%\.wslconfig to connect loopback seamlessly.
-// 4. Injects dynamic proxy environment into all Linux shell configuration files.
+// PatchAllWsl runs the full dynamic WSL2 patch cycle with proxy configuration enabled.
 func PatchAllWsl(logger LogFunc) (WslReport, error) {
+	return PatchAllWslWithOptions(logger, true)
+}
+
+// PatchAllWslWithOptions runs the WSL2 patch cycle:
+// 1. Discovers running WSL2 distributions.
+// 2. Patches all Linux ELF language_server binaries inside WSL2.
+// 3. Optionally configures Mirrored Networking (.wslconfig) and shell proxy env vars when configureProxy is true.
+func PatchAllWslWithOptions(logger LogFunc, configureProxy bool) (WslReport, error) {
 	if logger == nil {
 		logger = defaultLogger
 	}
@@ -528,11 +535,7 @@ func PatchAllWsl(logger LogFunc) (WslReport, error) {
 		report.DistrosFound = append(report.DistrosFound, fmt.Sprintf("%s (%s)", d.Name, d.RootPath))
 	}
 
-	// 1. Dynamic Port Discovery
-	port, scheme := DetectActiveLocalPort()
-	logger("Active local proxy detected for WSL bridge: %s://127.0.0.1:%d", scheme, port)
-
-	// 2. Patch all Linux ELF language_server binaries
+	// 1. Patch all Linux ELF language_server binaries
 	servers := FindAllWslLanguageServers(logger)
 	for _, s := range servers {
 		if msg, err := PatchSingleLanguageServer(s); err == nil {
@@ -541,6 +544,15 @@ func PatchAllWsl(logger LogFunc) (WslReport, error) {
 			logger("Warning: failed to patch WSL language_server %s: %v", s, err)
 		}
 	}
+
+	if !configureProxy {
+		logger("Smart Proxy disabled: skipping WSL proxy bridge and .wslconfig autoProxy setup")
+		return report, nil
+	}
+
+	// 2. Dynamic Port Discovery
+	port, scheme := DetectActiveLocalPort()
+	logger("Active local proxy detected for WSL bridge: %s://127.0.0.1:%d", scheme, port)
 
 	// 3. Configure Mirrored Networking
 	if updated, err := ConfigureWslMirroredNetworking(logger); err == nil && updated {

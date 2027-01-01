@@ -762,3 +762,19 @@ func TestPatchAsarMultiAccountOptOutOptions(t *testing.T) {
 		t.Fatalf("expected remark-gfm hook preserved when DisableAll=true")
 	}
 }
+
+func TestMultiAccountScriptsIncludeSmartProxyToggle(t *testing.T) {
+	mainScript := buildMultiAccountMainScript("")
+	for _, want := range []string{"readSmartProxyEnabled", "writeSmartProxyEnabled", "cleaner:toggle-smart-proxy", "Disabled (Direct)"} {
+		if !strings.Contains(mainScript, want) {
+			t.Errorf("multi-account main script missing %q", want)
+		}
+	}
+
+	preloadScript := buildMultiAccountPreloadScript(MultiAccountUIOptions{})
+	for _, want := range []string{"cleaner:toggle-smart-proxy", "toggleProxyBtn", "Disabled (Direct)"} {
+		if !strings.Contains(preloadScript, want) {
+			t.Errorf("multi-account preload script missing %q", want)
+		}
+	}
+}

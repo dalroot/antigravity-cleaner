@@ -314,10 +314,13 @@
       </div>
 
       <!-- Clean Consolidated System & Privacy Status Panel -->
-      <div class="info-panel">
+      <div class="info-panel" style="gap:6px; flex-wrap:wrap;">
         <span id="archBadge">⚙️ Linux / x86_64</span>
-        <label style="cursor:pointer; display:flex; align-items:center; gap:4px; color:#005500; font-weight:bold; user-select:none;">
+        <label style="cursor:pointer; display:flex; align-items:center; gap:3px; color:#005500; font-weight:bold; user-select:none;" title="Toggle Zero-Telemetry &amp; Enterprise wrapper">
           <input type="checkbox" id="chkPrivacy" onchange="actionTogglePrivacy()"> 🛡️ Zero-Telemetry
+        </label>
+        <label style="cursor:pointer; display:flex; align-items:center; gap:3px; color:#000080; font-weight:bold; user-select:none;" title="Disable if you use DNS or direct connection without a local proxy">
+          <input type="checkbox" id="chkSmartProxy" onchange="actionToggleSmartProxy()"> 🌐 Smart Proxy
         </label>
         <span id="pidBadge" style="color:#000080;">🟢 PID: --</span>
       </div>
@@ -490,11 +493,41 @@
           chkPrivacy.checked = data.wrapper_active;
         }
 
+        const chkSmartProxy = document.getElementById('chkSmartProxy');
+        const smartProxyOn = data.smart_proxy_enabled !== false;
+        if (chkSmartProxy) {
+          chkSmartProxy.checked = smartProxyOn;
+        }
+
+        const bPatch = document.getElementById('btnPatch');
+        const bLaunch = document.getElementById('btnLaunch');
+        const bShortcut = document.getElementById('btnShortcut');
+        if (bPatch) {
+          bPatch.title = smartProxyOn
+            ? 'Step 1: Patch Core, CLI, IDE & VS Code + Setup Smart Proxy'
+            : 'Step 1: Patch Core, CLI, IDE & VS Code (Direct / DNS mode, no proxy)';
+        }
+        if (bLaunch) {
+          bLaunch.title = smartProxyOn
+            ? 'Step 2: Start Antigravity with injected proxy'
+            : 'Step 2: Start Antigravity directly (ignoring system proxies)';
+        }
+        if (bShortcut) {
+          bShortcut.title = smartProxyOn
+            ? 'Step 3: Create Desktop Shortcut with Smart Proxy'
+            : 'Step 3: Create Desktop Shortcut in Direct / No-Proxy mode';
+        }
+
         if (data.detected) {
           detectedBadge.innerText = '✔ [ AUTO-DETECTED ]';
           detectedBadge.style.color = '#008000';
           setStep(1);
-          setStatus('READY: Click [ ① ⚡ Auto-Fix ] to unlock targets & proxy', '#00ff00');
+          setStatus(
+            smartProxyOn
+              ? 'READY: Click [ ① ⚡ Auto-Fix ] to unlock targets & proxy'
+              : 'READY: Smart Proxy OFF (Direct / DNS mode) — click [ ① ⚡ Auto-Fix ]',
+            '#00ff00'
+          );
         } else {
           detectedBadge.innerText = '⚠️ [ NOT FOUND ]';
           detectedBadge.style.color = '#c00000';
@@ -533,6 +566,35 @@
       }
     }
 
+    // Toggle Smart Proxy Mode (persistent config; disable for DNS / direct users)
+    async function actionToggleSmartProxy() {
+      soundBeep(700, 0.09);
+      const chk = document.getElementById('chkSmartProxy');
+      const desired = chk ? chk.checked : true;
+      setStatus('🌐 PROXY: Updating Smart Proxy mode...', '#ffff00');
+      try {
+        const res = await fetch('/api/smart-proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: desired })
+        });
+        const data = await res.json();
+        if (data.success) {
+          soundBeep(1100, 0.14);
+          setStatus('✔ ' + (data.message || 'Smart Proxy mode updated'), '#00ff00');
+          loadDetection();
+        } else {
+          soundBeep(250, 0.2);
+          setStatus('ERROR: ' + (data.message || 'Smart Proxy toggle failed'), '#ff0055');
+          if (chk) chk.checked = !desired;
+        }
+      } catch (err) {
+        soundBeep(250, 0.2);
+        setStatus('ERROR: Communication failure', '#ff0055');
+        if (chk) chk.checked = !desired;
+      }
+    }
+
     // Patch Action (Step 1)
     async function actionPatch() {
       soundBeep(880, 0.12);
@@ -555,7 +617,14 @@
     // Launch Action (Step 2)
     async function actionLaunch() {
       soundBeep(659, 0.1);
-      setStatus('🚀 LAUNCHING: Spawning Antigravity with smart proxy...', '#00ffea');
+      const chkSmartProxy = document.getElementById('chkSmartProxy');
+      const smartProxyOn = !chkSmartProxy || chkSmartProxy.checked;
+      setStatus(
+        smartProxyOn
+          ? '🚀 LAUNCHING: Spawning Antigravity with smart proxy...'
+          : '🚀 LAUNCHING: Spawning Antigravity directly (no proxy)...',
+        '#00ffea'
+      );
       try {
         const res = await fetch('/api/launch', { method: 'POST' });
         const data = await res.json();
